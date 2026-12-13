@@ -1,1 +1,65 @@
-/* Populated By Code */
+/* Most layout rules are added by cssSetup.js. These rules cover the page
+   itself and the optional touch controls. */
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: #101820;
+    font-family: Arial, Helvetica, sans-serif;
+    overscroll-behavior: none;
+}
+
+.touchControls {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    div#playerHud {
+        width: 112px;
+        font-size: 12px;
+    }
+
+    div#messageArea {
+        top: 24%;
+        font-size: 14px;
+    }
+
+    div#messageArea h1 {
+        font-size: 24px;
+    }
+}
+
+@media (pointer: coarse) {
+    .touchControls {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        z-index: 5;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .touchButton {
+        min-width: 58px;
+        min-height: 52px;
+        padding: 8px 12px;
+        border: 2px solid rgba(255, 255, 255, 0.75);
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.45);
+        color: white;
+        font-size: 18px;
+        pointer-events: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .touchButton:active {
+        background: rgba(255, 255, 255, 0.35);
+    }
+}

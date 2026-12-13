@@ -7,13 +7,20 @@ let gameState = {
     debug: false,
     objectFocus: true,
     pausePhysics: false,
+    startRequested: false,
 
-    level: 2,
+    level: 1,
     score: 0,
+    falls: 0,
     frame: 0,
 
     gameTime: 0,
     gameTimeDelta: 0,
+    levelElapsedSeconds: 0,
+    timeRemainingSeconds: 0,
+    completionTimeSeconds: 0,
+    checkpointReached: false,
+    resetGraceSeconds: 0,
 
     collisionImpulse: 0,
     collisionImpulseMax: 0,

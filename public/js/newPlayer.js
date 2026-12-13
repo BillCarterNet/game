@@ -2,6 +2,8 @@
 import { levels } from './levels.js';
 import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
+import { newGround } from './newGround.js';
+import { horizontalVelocity } from './playerMovement.js';
 
 // Private properties
 let playerGraphics = {};
@@ -12,51 +14,34 @@ let xAxisDebug = {};
 let yAxisDebug = {};
 let zAxisDebug = {};
 
-let pos = {x: 0, y: 15, z: 0};
 let quat = {x: 0, y: 0, z: 0, w: 1};
 let mass = gameConfig.player.physics.mass;
 
 let moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+let groundedTimer = 0;
+let jumpBufferTimer = 0;
 
 const STATE = {
 
-    DISABLE_DEACTIVATION: 4 
-
-};
-
-const FLAGS = {
-
-    CF_KINEMATIC_OBJECT: 2 
+    DISABLE_DEACTIVATION: 4
 
 };
 
 // Private methods
-function getUrlsFromLevel(level) { return [
+function spawnPosition() {
 
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_ft.${levels.eMapFormatForLevel(level)}`,
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_bk.${levels.eMapFormatForLevel(level)}`,
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_up.${levels.eMapFormatForLevel(level)}`,
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_dn.${levels.eMapFormatForLevel(level)}`,
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_rt.${levels.eMapFormatForLevel(level)}`,
-    `../images/environment_map/${levels.eMapNameForLevel(level)}_lf.${levels.eMapFormatForLevel(level)}`,
+    return levels.getLevel(gameState.level).spawn;
 
-]};
+}
 
-function getCubemap(urls) {
+function getPlayerMaterial() {
 
-    let cubemap = THREE.ImageUtils.loadTextureCube(urls);
-    cubemap.format = THREE.RGBFormat;
-    return cubemap;
+    return new THREE.MeshPhongMaterial({
 
-};
+        color: 0x00b7ff,
+        emissive: 0x005577,
+        shininess: 80,
 
-function getReflectionMaterial(cubemap) {
-
-    return new THREE.MeshBasicMaterial({
-
-        color: 0x00AAEE,
-        envMap: cubemap,
-    
     })
 
 };
@@ -68,28 +53,37 @@ function radiansToDegrees(radians) {
 
 };
 
+function setVelocity(x, y, z) {
+
+    const velocity = new Ammo.btVector3(x, y, z);
+    playerPhysics.setLinearVelocity(velocity);
+    Ammo.destroy(velocity);
+
+}
+
 let newPlayer = {
 
     createPlayerGraphics: function() {
 
+        const pos = spawnPosition();
         let geometry = new THREE.BoxGeometry(
             gameConfig.player.dimensions.width,
             gameConfig.player.dimensions.height,
             gameConfig.player.dimensions.length,
         );
 
-        reflectionMaterial = getReflectionMaterial(
-            getCubemap(
-                getUrlsFromLevel(
-                    gameState.level
-                )
-            )
-        );
+        reflectionMaterial = getPlayerMaterial();
 
         playerGraphics = new THREE.Mesh(geometry, reflectionMaterial);
         playerGraphics.health = gameConfig.player.health.initial;
         playerGraphics.thrust = gameConfig.player.thrust.initial;
         playerGraphics.position.set(pos.x, pos.y, pos.z);
+
+        const edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(geometry),
+            new THREE.LineBasicMaterial({color: 0x06324a})
+        );
+        playerGraphics.add(edges);
 
     },
 
@@ -103,7 +97,7 @@ let newPlayer = {
         xAxisGeometry.vertices.push(new THREE.Vector3(-length, 0, 0));
         let xAxisMaterial = new THREE.LineBasicMaterial({color: 0xff0000});
         xAxisDebug = new THREE.Line(xAxisGeometry, xAxisMaterial);
-    
+
         // Y Axis
         let yAxisGeometry = new THREE.Geometry();
         yAxisGeometry.vertices.push(new THREE.Vector3(0, length, 0));
@@ -117,7 +111,7 @@ let newPlayer = {
         zAxisGeometry.vertices.push(new THREE.Vector3(0, 0, -length));
         let zAxisMaterial = new THREE.LineBasicMaterial({color: 0x0000ff});
         zAxisDebug = new THREE.Line(zAxisGeometry, zAxisMaterial);
-        
+
     },
 
     addDebugAxesToPlayer: function() {
@@ -138,7 +132,7 @@ let newPlayer = {
 
     createPlayerPhysics: function() {
 
-        //Ammojs Section
+        const pos = spawnPosition();
         let transform = new Ammo.btTransform();
         transform.setIdentity();
         transform.setOrigin(new Ammo.btVector3(pos.x, pos.y, pos.z));
@@ -147,12 +141,12 @@ let newPlayer = {
 
         let colShape = new Ammo.btBoxShape(
             new Ammo.btVector3(
-                gameConfig.player.dimensions.width * 0.5, 
-                gameConfig.player.dimensions.height * 0.5, 
+                gameConfig.player.dimensions.width * 0.5,
+                gameConfig.player.dimensions.height * 0.5,
                 gameConfig.player.dimensions.length * 0.5,
             )
         );
-        colShape.setMargin(0.05);
+        colShape.setMargin(0.04);
 
         let localInertia = new Ammo.btVector3(0, 0, 0);
         colShape.calculateLocalInertia(mass, localInertia);
@@ -162,9 +156,22 @@ let newPlayer = {
 
         playerPhysics.setFriction(gameConfig.player.physics.friction);
         playerPhysics.setRollingFriction(gameConfig.player.physics.rollingFriction);
+        // Ammo combines restitution by multiplying the two bodies, so the
+        // player needs a high value for bouncy blocks to have any effect.
+        // Ordinary blocks have zero restitution and therefore do not bounce.
+        playerPhysics.setRestitution(0.85);
+        playerPhysics.setDamping(0.02, 0.9);
+        playerPhysics.setActivationState(STATE.DISABLE_DEACTIVATION);
 
-        playerPhysics.setActivationState(STATE.DISABLE_DEACTIVATION)
-        
+        // Keep the slab upright. Tipping over made the prototype hard to
+        // control and would make judging landings frustrating.
+        const angularFactor = new Ammo.btVector3(0, 0, 0);
+        playerPhysics.setAngularFactor(angularFactor);
+        Ammo.destroy(angularFactor);
+
+        playerPhysics.setCcdMotionThreshold(0.5);
+        playerPhysics.setCcdSweptSphereRadius(1.2);
+
         playerGraphics.userData.physicsBody = playerPhysics;
 
     },
@@ -187,23 +194,114 @@ let newPlayer = {
 
     },
 
-    move: function() {
+    queueJump: function() {
 
-        let scalingFactor = 5;
+        jumpBufferTimer = 0.18;
 
-        let moveX = moveDirection.right - moveDirection.left;
-        let moveZ = moveDirection.back - moveDirection.forward;
-        let moveY = moveDirection.up; 
+    },
 
-        if (playerGraphics.thrust <= gameConfig.player.thrust.cutOff) {moveY = 0;}
-    
-        if (moveX == 0 && moveY == 0 && moveZ == 0) {return};
-    
-        let resultantImpulse = new Ammo.btVector3(moveX, moveY, moveZ)
-        resultantImpulse.op_mul(scalingFactor);
-    
-        let physicsBody = playerGraphics.userData.physicsBody;
-        physicsBody.setLinearVelocity(resultantImpulse);
+    isGrounded: function() {
+
+        return groundedTimer > 0;
+
+    },
+
+    move: function(deltaTime) {
+
+        const currentVelocity = playerPhysics.getLinearVelocity();
+        const current = {
+            x: currentVelocity.x(),
+            y: currentVelocity.y(),
+            z: currentVelocity.z(),
+        };
+
+        groundedTimer = Math.max(0, groundedTimer - deltaTime);
+        jumpBufferTimer = Math.max(0, jumpBufferTimer - deltaTime);
+
+        // Only count the player as grounded when their feet are close to
+        // the block. A generous threshold would allow repeated mid-air jumps.
+        const supportingBlock = newGround.getBlockAtPosition(
+            playerGraphics.position,
+            0.35
+        );
+        if (supportingBlock && current.y <= 1.0) {
+            groundedTimer = 0.12;
+        }
+
+        const target = horizontalVelocity(
+            moveDirection,
+            gameConfig.player.movement.speed
+        );
+        const hasHorizontalInput =
+            moveDirection.left || moveDirection.right ||
+            moveDirection.forward || moveDirection.back;
+
+        // Preserve momentum in the air if the player lets go of the keys,
+        // but stop promptly when standing on a block.
+        let nextX = hasHorizontalInput || groundedTimer > 0 ? target.x : current.x;
+        let nextZ = hasHorizontalInput || groundedTimer > 0 ? target.z : current.z;
+        let nextY = current.y;
+
+        if (jumpBufferTimer > 0 && groundedTimer > 0) {
+            nextY = gameConfig.player.movement.jumpVelocity;
+            groundedTimer = 0;
+            jumpBufferTimer = 0;
+        } else if (
+            moveDirection.up &&
+            playerGraphics.thrust > gameConfig.player.thrust.cutOff
+        ) {
+            nextY = Math.max(nextY, gameConfig.player.thrust.upwardVelocity);
+            playerGraphics.thrust = Math.max(
+                0,
+                playerGraphics.thrust -
+                    (gameConfig.player.thrust.usageRate * deltaTime)
+            );
+        }
+
+        setVelocity(nextX, nextY, nextZ);
+
+    },
+
+    reset: function(position, resetMeters) {
+
+        const pos = position || spawnPosition();
+        const transform = new Ammo.btTransform();
+        transform.setIdentity();
+        transform.setOrigin(new Ammo.btVector3(pos.x, pos.y, pos.z));
+        transform.setRotation(new Ammo.btQuaternion(0, 0, 0, 1));
+
+        playerPhysics.setWorldTransform(transform);
+        const motionState = playerPhysics.getMotionState();
+        if (motionState) {
+            motionState.setWorldTransform(transform);
+        }
+        Ammo.destroy(transform);
+
+        playerPhysics.clearForces();
+        setVelocity(0, 0, 0);
+        const angularVelocity = new Ammo.btVector3(0, 0, 0);
+        playerPhysics.setAngularVelocity(angularVelocity);
+        Ammo.destroy(angularVelocity);
+        playerPhysics.activate(true);
+
+        playerGraphics.position.set(pos.x, pos.y, pos.z);
+        playerGraphics.quaternion.set(0, 0, 0, 1);
+        groundedTimer = 0;
+        jumpBufferTimer = 0;
+        moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+
+        if (resetMeters) {
+            playerGraphics.health = gameConfig.player.health.initial;
+            playerGraphics.thrust = gameConfig.player.thrust.initial;
+        }
+
+    },
+
+    stop: function() {
+
+        moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+        const currentVelocity = playerPhysics.getLinearVelocity();
+        setVelocity(0, Math.min(0, currentVelocity.y()), 0);
 
     },
 
@@ -246,6 +344,10 @@ let newPlayer = {
 
     regenThrust: function (deltaTime) {
 
+        if (moveDirection.up) {
+            return;
+        }
+
         playerGraphics.thrust += gameConfig.player.thrust.regenRate * deltaTime;
         if (playerGraphics.thrust >= gameConfig.player.thrust.max) {playerGraphics.thrust = gameConfig.player.thrust.max;}
 
@@ -254,7 +356,7 @@ let newPlayer = {
     getMoveDirection: function () {
 
         return {
-            
+
             left: moveDirection.left,
             right: moveDirection.right,
             forward: moveDirection.forward,
@@ -284,7 +386,7 @@ let newPlayer = {
             playerGraphics.quaternion.x,
             playerGraphics.quaternion.y,
             playerGraphics.quaternion.z,
-            playerGraphics.quaternion.z,
+            playerGraphics.quaternion.w,
 
         );
 
@@ -330,7 +432,7 @@ let newPlayer = {
 
         moveDirection.up = up;
 
-    },   
+    },
 
 };
 

@@ -6,6 +6,7 @@ import { htmlSetup } from './htmlSetup.js';
 import { cssSetup } from './cssSetup.js';
 import { keyPresses } from './keyPresses.js';
 import { gameConfig } from './gameConfig.js';
+import { levels } from './levels.js';
 import { skybox } from './skybox.js';
 import { newGround } from './newGround.js';
 import { gameState } from './gameState.js';
@@ -14,65 +15,155 @@ import { gameCamera } from './gameCamera.js';
 import { hud } from './hud.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
+import { scoreForCompletion } from './playerMovement.js';
 
 // Set up page
 htmlSetup.addHtml();
 cssSetup.addCss();
 
-// Listen for keyboard input 
+// Listen for keyboard input
 keyPresses.process();
 
 // SET UP SCENE, RENDERER, CLOCK AND PHYSICS
 
-// Clock 
 let clock = new THREE.Clock();
-
-// scene
 let scene = new THREE.Scene();
 
-// Renderer
-let renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(gameConfig.window.width, gameConfig.window.height);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 0.95));
+let sunlight = new THREE.DirectionalLight(0xffffff, 0.75);
+sunlight.position.set(20, 40, 15);
+scene.add(sunlight);
 
-// Attach renderer to page
+let renderer = new THREE.WebGLRenderer({antialias:true});
 document.getElementById('gameArea').appendChild(renderer.domElement);
 
+function resizeRenderer() {
+
+    const gameArea = document.getElementById('gameArea');
+    const width = gameArea.clientWidth || gameConfig.window.width;
+    const height = gameArea.clientHeight || gameConfig.window.height;
+    renderer.setSize(width, height, false);
+    gameCamera.resize(width, height);
+
+}
+
+window.addEventListener('resize', resizeRenderer);
+resizeRenderer();
+
 // Physics
-let physicsWorld, rigidBodies = [], tmpTrans = null;
-let tmpPos = new THREE.Vector3(), tmpQuat = new THREE.Quaternion();
-let ammoTmpPos = null, ammoTmpQuat = null;
-let playerObject = null;
+let physicsWorld;
+let rigidBodies = [];
+let tmpTrans = null;
 let collisionConfiguration;
 let dispatcher;
 let overlappingPairCache;
 let solver;
+let displayedMessageState = null;
+let respawnPosition = null;
 
-const STATE = {
-    DISABLE_DEACTIVATION : 4 
+function currentLevel() {
+
+    return levels.getLevel(gameState.level);
+
 }
 
-const FLAGS = {
-    CF_KINEMATIC_OBJECT: 2 
+function resetLevel(startImmediately) {
+
+    const level = currentLevel();
+    respawnPosition = Object.assign({}, level.spawn);
+
+    gameState.preGame = !startImmediately;
+    gameState.gameRunning = startImmediately;
+    gameState.levelComplete = false;
+    gameState.gameOver = false;
+    gameState.score = 0;
+    gameState.falls = 0;
+    gameState.levelElapsedSeconds = 0;
+    gameState.timeRemainingSeconds = level.timeLimitSeconds;
+    gameState.completionTimeSeconds = 0;
+    gameState.checkpointReached = false;
+    gameState.resetGraceSeconds = 0.3;
+    gameState.collisionImpulse = 0;
+    gameState.collisionImpulseMax = 0;
+    displayedMessageState = null;
+
+    newPlayer.reset(level.spawn, true);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
+    clock.getDelta();
+
+}
+
+function respawnPlayer() {
+
+    gameState.resetGraceSeconds = 0.3;
+    newPlayer.reset(respawnPosition, true);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
+
+}
+
+function finishLevel() {
+
+    gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
+    gameState.score = scoreForCompletion(
+        gameState.timeRemainingSeconds,
+        gameState.falls
+    );
+    gameState.levelComplete = true;
+    gameState.gameRunning = false;
+    newPlayer.stop();
+
+}
+
+function timeOut() {
+
+    gameState.timeRemainingSeconds = 0;
+    gameState.gameOver = true;
+    gameState.gameRunning = false;
+    newPlayer.stop();
+
+}
+
+function updateMessageArea() {
+
+    let messageState = null;
+
+    if (gameState.preGame) {
+        messageState = 'preGame';
+    } else if (gameState.levelComplete) {
+        messageState = 'levelComplete';
+    } else if (gameState.gameOver) {
+        messageState = 'gameOver';
+    }
+
+    const messageArea = document.getElementById('messageArea');
+    messageArea.hidden = messageState === null;
+
+    if (messageState && messageState !== displayedMessageState) {
+        htmlSetup.populatePlayerArea(messageState);
+        displayedMessageState = messageState;
+    }
+
+    if (!messageState) {
+        displayedMessageState = null;
+    }
+
 }
 
 // Start
 let start = function () {
 
     tmpTrans = new Ammo.btTransform();
-    ammoTmpPos = new Ammo.btVector3();
-    ammoTmpQuat = new Ammo.btQuaternion();
 
-    gameState.preGame = true;
     gameState.initFpsHistory();
-    let intervalId = window.setInterval( () => gameState.writeFpsHistory(), 1000);
+    window.setInterval( () => gameState.writeFpsHistory(), 1000);
 
     setupPhysicsWorld();
-    
+
     skybox.addToScene(scene);
 
-    newGround.createGroundGraphics();
+    newGround.createLevelGraphics();
     newGround.addToScene(scene);
-    newGround.createGroundPhysics();
+    newGround.createLevelPhysics();
     newGround.addToPhysics(physicsWorld);
 
     newPlayer.createPlayerGraphics();
@@ -83,6 +174,7 @@ let start = function () {
     newPlayer.addToScene(scene);
 
     eventHandlers.setup();
+    resetLevel(false);
 
     renderFrame();
 
@@ -96,86 +188,108 @@ let renderFrame = function () {
 
     gameState.frame++;
 
-    let deltaTime = clock.getDelta();
+    // Clamp long frames, such as returning from another browser tab, so
+    // physics and the timer do not jump forwards all at once.
+    let deltaTime = Math.min(clock.getDelta(), 0.05);
     gameState.gameTimeDelta = deltaTime;
     gameState.gameTime += deltaTime;
 
     if (deltaTime > 0) {
-
         gameState.fps = 1 / deltaTime;
-
     }
 
     if (gameState.frame > 100) {
-
         if (gameState.fps > gameState.fpsMax) {gameState.fpsMax = gameState.fps;}
         if (gameState.fps < gameState.fpsMin) {gameState.fpsMin = gameState.fps;}
-
     }
 
-    if (gameState.preGame) {
-
-        document.getElementById('messageArea').hidden = false;
-        htmlSetup.populatePlayerArea('preGame');
-
-    } else {
-
-        document.getElementById('messageArea').hidden = true;
-
+    if (gameState.startRequested) {
+        gameState.startRequested = false;
+        resetLevel(true);
+        deltaTime = 0;
     }
 
     if (gameState.gameRunning) {
 
-        newPlayer.move();
+        const level = currentLevel();
+        gameState.levelElapsedSeconds += deltaTime;
+        gameState.timeRemainingSeconds =
+            level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        gameState.resetGraceSeconds = Math.max(
+            0,
+            gameState.resetGraceSeconds - deltaTime
+        );
+
+        newPlayer.move(deltaTime);
         newPlayer.regenHealth(deltaTime);
         newPlayer.regenThrust(deltaTime);
-        
-    }
 
-    if (gameState.levelComplete) {
-
-        // ground.removeLevelFromScene(scene);
-        // skybox.removeFromScene(scene);
-        // gameState.level++;
-        // gameState.levelComplete = false;
-        // ground.createLevel();
-        // ground.addLevelToScene(scene);
-        // skybox.setTexturesForLevel();
-        // skybox.addToScene(scene);
+        if (gameState.timeRemainingSeconds <= 0) {
+            timeOut();
+        }
 
     }
 
-    if ((newPlayer.getHealth() <= 0 ) || (newPlayer.getPosVector().y < -50)) {
+    if (!gameState.pausePhysics) {
+        updatePhysics(deltaTime);
+        detectCollisions(deltaTime);
+    }
 
-        gameState.gameOver = true;
-        gameState.gameRunning = false;
+    // Ammo's motion state can report the pre-reset position for a frame.
+    // Ignore finish/fall checks briefly after a reset so restarting from
+    // the finish block does not immediately complete the new attempt.
+    if (gameState.gameRunning && gameState.resetGraceSeconds <= 0) {
+
+        const playerPosition = newPlayer.getPosVector();
+        const currentBlock = newGround.getBlockAtPosition(playerPosition);
+
+        if (
+            currentBlock &&
+            currentBlock.type === 'checkpoint' &&
+            newPlayer.isGrounded() &&
+            !gameState.checkpointReached
+        ) {
+            gameState.checkpointReached = true;
+            respawnPosition = {
+                x: currentBlock.x,
+                y: currentBlock.top + 2,
+                z: currentBlock.z,
+            };
+        }
+
+        if (currentBlock && currentBlock.type === 'finish') {
+            finishLevel();
+        } else if (
+            playerPosition.y < gameConfig.player.movement.fallY ||
+            newPlayer.getHealth() <= 0
+        ) {
+            gameState.falls++;
+            gameState.levelElapsedSeconds +=
+                gameConfig.player.movement.fallTimePenaltySeconds;
+            gameState.timeRemainingSeconds =
+                currentLevel().timeLimitSeconds - gameState.levelElapsedSeconds;
+
+            if (gameState.timeRemainingSeconds <= 0) {
+                timeOut();
+            } else {
+                respawnPlayer();
+            }
+        }
 
     }
 
-    if (gameState.gameOver) {
+    if (gameState.objectFocus) {
+        gameCamera.follow(newPlayer.getPosVector(), deltaTime, false);
+    } else {
+        gameCamera.setLookAtVector(newPlayer.getPosVector());
+    }
 
-        document.getElementById('messageArea').hidden = false;
-        htmlSetup.populatePlayerArea('gameOver');
-        
-    } 
-
-    updatePhysics(deltaTime);
-    
-    detectCollisions(deltaTime);
-
+    updateMessageArea();
     gameCamera.render(renderer, scene);
-
-    requestAnimationFrame(renderFrame);  
-
     debug.write();
     hud.write();
 
-
-    if (gameState.objectFocus) {
-
-        gameCamera.setLookAtVector(newPlayer.getPosVector());
-
-    }
+    requestAnimationFrame(renderFrame);
 
 };
 
@@ -186,17 +300,20 @@ function setupPhysicsWorld() {
     overlappingPairCache = new Ammo.btDbvtBroadphase();
     solver = new Ammo.btSequentialImpulseConstraintSolver();
 
-    physicsWorld = new Ammo.btDiscreteDynamicsWorld(dispatcher, overlappingPairCache, solver, collisionConfiguration);
-    physicsWorld.setGravity(new Ammo.btVector3(0, -10, 0));
+    physicsWorld = new Ammo.btDiscreteDynamicsWorld(
+        dispatcher,
+        overlappingPairCache,
+        solver,
+        collisionConfiguration
+    );
+    physicsWorld.setGravity(new Ammo.btVector3(0, gameConfig.physics.gravity, 0));
 
 };
 
 function updatePhysics(deltaTime){
 
-    // Step world
     physicsWorld.stepSimulation(deltaTime, 10);
 
-    // Update rigid bodies
     for ( let i = 0; i < rigidBodies.length; i++ ) {
 
         let objThree = rigidBodies[i];
@@ -218,40 +335,32 @@ function updatePhysics(deltaTime){
 
 function detectCollisions(deltaTime) {
 
-//https://stackoverflow.com/questions/31991267/bullet-physicsammo-js-in-asm-js-how-to-get-collision-impact-force
+    gameState.collisionImpulse = 0;
 
-    let i;
-    let dp = dispatcher;
-    let num = dp.getNumManifolds();
-    let manifold, num_contacts, j, pt;
+    for (let i = 0; i < dispatcher.getNumManifolds(); i++) {
 
-    for (i = 0; i < num; i++) {
-        manifold = dp.getManifoldByIndexInternal(i);
+        const manifold = dispatcher.getManifoldByIndexInternal(i);
 
-        num_contacts = manifold.getNumContacts();
-        if (num_contacts === 0) {
-            continue;
-        }
+        for (let j = 0; j < manifold.getNumContacts(); j++) {
 
-        for (j = 0; j < num_contacts; j++) {
+            const point = manifold.getContactPoint(j);
+            const impulse = point.getAppliedImpulse();
+            gameState.collisionImpulse = Math.max(
+                gameState.collisionImpulse,
+                impulse
+            );
 
-            pt = manifold.getContactPoint(j);
-            gameState.collisionImpulse = pt.getAppliedImpulse();
-
-            if (gameState.collisionImpulse > gameState.collisionImpulseMax) {
-
-                gameState.collisionImpulseMax = pt.getAppliedImpulse();
-
+            if (impulse > gameState.collisionImpulseMax) {
+                gameState.collisionImpulseMax = impulse;
             }
 
-            if (gameState.collisionImpulse > 100) {
-
-                newPlayer.decreaseHealth(gameConfig.player.health.collisionHealthLoss * deltaTime);
-
+            if (gameState.gameRunning && impulse > 250) {
+                newPlayer.decreaseHealth(
+                    gameConfig.player.health.collisionHealthLoss * deltaTime
+                );
             }
 
         }
     }
 
 };
-
