@@ -5,15 +5,17 @@ A browser platform game built with Three.js and Ammo.js.
 Level 1, **First Steps**, is a course of twelve blocks. Reach the gold finish
 block before the 75-second timer runs out. The blue block halfway through is a
 checkpoint; pale-blue blocks are slippery and purple blocks are bouncy.
+Several platforms are angled, the coloured blocks use reflective
+environment mapping, and the player slab can tip when its centre of
+gravity moves beyond an edge.
 Falling respawns you at the start or checkpoint and costs five seconds.
 
 ## Controls
 
 - **WASD** or arrow keys: move
-- **Space**: jump
-- **Shift**: thrust
+- **Space**: thrust
 - **R**: restart
-- **F**: toggle the debug display
+- **F**: toggle the debug display and adjustable thrust settings
 - **T**: toggle camera follow
 
 Touch controls appear on devices with a coarse pointer.
@@ -46,6 +48,6 @@ Run:
 npm test
 ```
 
-The tests check the level layout and jump reachability, movement arithmetic,
+The tests check the level layout and thrust reachability, movement arithmetic,
 scoring, and a small headless Ammo.js simulation in which the player settles
-on a block and jumps.
+on a block, thrusts and tips over an edge.

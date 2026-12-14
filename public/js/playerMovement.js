@@ -18,23 +18,18 @@ function horizontalVelocity(moveDirection, speed) {
 
 }
 
-function jumpHeight(jumpVelocity, gravity) {
+function thrustDurationSeconds(thrust) {
 
-    return (jumpVelocity * jumpVelocity) / (2 * Math.abs(gravity));
+    const usableThrust = Math.max(0, thrust.initial - thrust.cutOff);
+    return thrust.usageRate > 0 ? usableThrust / thrust.usageRate : Infinity;
 
 }
 
-function timeToReachHeight(jumpVelocity, gravity, heightGain) {
+function thrustHeightGain(thrust) {
 
-    const g = Math.abs(gravity);
-    const discriminant = (jumpVelocity * jumpVelocity) - (2 * g * heightGain);
-
-    if (discriminant < 0) {
-        return null;
-    }
-
-    // The later root is when the player comes back down to the target height.
-    return (jumpVelocity + Math.sqrt(discriminant)) / g;
+    // Approximate: the game holds the player at upwardVelocity while thrust
+    // remains, ignoring the short time taken to reach that velocity.
+    return thrust.upwardVelocity * thrustDurationSeconds(thrust);
 
 }
 
@@ -46,7 +41,7 @@ function scoreForCompletion(timeRemainingSeconds, falls) {
 
 export {
     horizontalVelocity,
-    jumpHeight,
-    timeToReachHeight,
+    thrustDurationSeconds,
+    thrustHeightGain,
     scoreForCompletion,
 };

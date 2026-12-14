@@ -4,6 +4,7 @@ import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
 import { newGround } from './newGround.js';
 import { horizontalVelocity } from './playerMovement.js';
+import { getEnvironmentMap } from './environmentMap.js';
 
 // Private properties
 let playerGraphics = {};
@@ -19,7 +20,6 @@ let mass = gameConfig.player.physics.mass;
 
 let moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 let groundedTimer = 0;
-let jumpBufferTimer = 0;
 
 const STATE = {
 
@@ -39,8 +39,13 @@ function getPlayerMaterial() {
     return new THREE.MeshPhongMaterial({
 
         color: 0x00b7ff,
-        emissive: 0x005577,
-        shininess: 80,
+        emissive: 0x003a55,
+        emissiveIntensity: 0.35,
+        specular: 0xffffff,
+        shininess: 90,
+        envMap: getEnvironmentMap(gameState.level),
+        reflectivity: 0.8,
+        combine: THREE.MixOperation,
 
     })
 
@@ -160,12 +165,12 @@ let newPlayer = {
         // player needs a high value for bouncy blocks to have any effect.
         // Ordinary blocks have zero restitution and therefore do not bounce.
         playerPhysics.setRestitution(0.85);
-        playerPhysics.setDamping(0.02, 0.9);
+        playerPhysics.setDamping(0.02, 0.12);
         playerPhysics.setActivationState(STATE.DISABLE_DEACTIVATION);
 
-        // Keep the slab upright. Tipping over made the prototype hard to
-        // control and would make judging landings frustrating.
-        const angularFactor = new Ammo.btVector3(0, 0, 0);
+        // Allow the slab to tip and roll. In particular, moving its centre
+        // of gravity beyond a platform edge should let gravity take over.
+        const angularFactor = new Ammo.btVector3(1, 1, 1);
         playerPhysics.setAngularFactor(angularFactor);
         Ammo.destroy(angularFactor);
 
@@ -194,12 +199,6 @@ let newPlayer = {
 
     },
 
-    queueJump: function() {
-
-        jumpBufferTimer = 0.18;
-
-    },
-
     isGrounded: function() {
 
         return groundedTimer > 0;
@@ -216,10 +215,10 @@ let newPlayer = {
         };
 
         groundedTimer = Math.max(0, groundedTimer - deltaTime);
-        jumpBufferTimer = Math.max(0, jumpBufferTimer - deltaTime);
 
-        // Only count the player as grounded when their feet are close to
-        // the block. A generous threshold would allow repeated mid-air jumps.
+        // Only count the player as grounded when their centre is close to
+        // the block surface. This is used for checkpoints and for damping
+        // movement when the player lets go of the direction keys.
         const supportingBlock = newGround.getBlockAtPosition(
             playerGraphics.position,
             0.35
@@ -236,17 +235,22 @@ let newPlayer = {
             moveDirection.left || moveDirection.right ||
             moveDirection.forward || moveDirection.back;
 
-        // Preserve momentum in the air if the player lets go of the keys,
-        // but stop promptly when standing on a block.
-        let nextX = hasHorizontalInput || groundedTimer > 0 ? target.x : current.x;
-        let nextZ = hasHorizontalInput || groundedTimer > 0 ? target.z : current.z;
+        // Preserve momentum in the air if the player lets go of the keys.
+        // On a block, damp movement rather than cancelling it outright:
+        // slopes, edges and tipping should still be able to move the slab.
+        let nextX = current.x;
+        let nextZ = current.z;
+        if (hasHorizontalInput) {
+            nextX = target.x;
+            nextZ = target.z;
+        } else if (groundedTimer > 0) {
+            const damping = Math.exp(-7 * deltaTime);
+            nextX = current.x * damping;
+            nextZ = current.z * damping;
+        }
         let nextY = current.y;
 
-        if (jumpBufferTimer > 0 && groundedTimer > 0) {
-            nextY = gameConfig.player.movement.jumpVelocity;
-            groundedTimer = 0;
-            jumpBufferTimer = 0;
-        } else if (
+        if (
             moveDirection.up &&
             playerGraphics.thrust > gameConfig.player.thrust.cutOff
         ) {
@@ -287,7 +291,6 @@ let newPlayer = {
         playerGraphics.position.set(pos.x, pos.y, pos.z);
         playerGraphics.quaternion.set(0, 0, 0, 1);
         groundedTimer = 0;
-        jumpBufferTimer = 0;
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 
         if (resetMeters) {

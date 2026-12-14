@@ -6,9 +6,9 @@ import {gameConfig} from '../public/js/gameConfig.js';
 import {levelOne} from '../public/js/levels.js';
 import {
     horizontalVelocity,
-    jumpHeight,
     scoreForCompletion,
-    timeToReachHeight,
+    thrustDurationSeconds,
+    thrustHeightGain,
 } from '../public/js/playerMovement.js';
 
 const require = createRequire(import.meta.url);
@@ -29,27 +29,39 @@ test('level one has one start, checkpoint and finish', () => {
     assert.equal(levelOne.blocks[0].type, 'start');
     assert.equal(levelOne.blocks.at(-1).type, 'finish');
     assert.ok(levelOne.timeLimitSeconds > 0);
+
+    const angled = levelOne.blocks.filter(
+        (block) => block.rotationX || block.rotationZ
+    );
+    assert.ok(angled.length >= 5, 'expected several angled platform blocks');
+    for (const type of ['start', 'checkpoint', 'finish']) {
+        const block = levelOne.blocks.find((candidate) => candidate.type === type);
+        assert.equal(block.rotationX || 0, 0);
+        assert.equal(block.rotationZ || 0, 0);
+    }
 });
 
-test('every consecutive jump is within the configured jump range', () => {
-    const {speed, jumpVelocity} = gameConfig.player.movement;
-    const gravity = gameConfig.physics.gravity;
-    const maxJumpHeight = jumpHeight(jumpVelocity, gravity);
+test('thrust can cross every consecutive gap and height gain', () => {
+    const {speed} = gameConfig.player.movement;
+    const thrust = gameConfig.player.thrust;
+    const duration = thrustDurationSeconds(thrust);
+    const heightGainAvailable = thrustHeightGain(thrust);
+
+    assert.ok(duration > 2, `thrust only lasts ${duration} seconds`);
 
     for (let i = 1; i < levelOne.blocks.length; i++) {
         const previous = levelOne.blocks[i - 1];
         const next = levelOne.blocks[i];
         const heightGain = next.top - previous.top;
-        const airTime = timeToReachHeight(jumpVelocity, gravity, heightGain);
 
         assert.ok(
-            heightGain < maxJumpHeight,
-            `block ${i + 1} is too high: gain ${heightGain}, max ${maxJumpHeight}`
+            heightGain < heightGainAvailable,
+            `block ${i + 1} is too high: gain ${heightGain}, ` +
+                `thrust height ${heightGainAvailable}`
         );
-        assert.notEqual(airTime, null);
         assert.ok(
-            edgeGap(previous, next) < airTime * speed,
-            `gap before block ${i + 1} is too wide`
+            edgeGap(previous, next) < duration * speed,
+            `gap before block ${i + 1} is too wide for the thrust duration`
         );
     }
 });
@@ -72,7 +84,7 @@ test('score rewards remaining time and penalises falls', () => {
     assert.equal(scoreForCompletion(1, 10), 0);
 });
 
-test('bundled Ammo.js settles the player on a block and jumps', async () => {
+test('bundled Ammo.js settles, thrusts and tips over an edge', async () => {
     // Ammo's module object is itself thenable, so awaiting it directly
     // makes Promise resolution try to adopt it forever. Wrap it first.
     const {Ammo} = await new Promise((resolve) => {
@@ -118,7 +130,8 @@ test('bundled Ammo.js settles the player on a block and jumps', async () => {
         mass: gameConfig.player.physics.mass,
     });
     player.setActivationState(4);
-    player.setAngularFactor(new Ammo.btVector3(0, 0, 0));
+    player.setAngularFactor(new Ammo.btVector3(1, 1, 1));
+    player.setDamping(0.02, 0.12);
 
     const transform = new Ammo.btTransform();
     const playerY = () => {
@@ -132,17 +145,41 @@ test('bundled Ammo.js settles the player on a block and jumps', async () => {
 
     assert.ok(Math.abs(playerY() - 0.5) < 0.08, `settled at y=${playerY()}`);
 
-    player.setLinearVelocity(new Ammo.btVector3(
-        0,
-        gameConfig.player.movement.jumpVelocity,
-        0
-    ));
-
     let highestY = playerY();
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 60; i++) {
+        const velocity = player.getLinearVelocity();
+        player.setLinearVelocity(new Ammo.btVector3(
+            velocity.x(),
+            gameConfig.player.thrust.upwardVelocity,
+            velocity.z()
+        ));
         world.stepSimulation(1 / 60, 10);
         highestY = Math.max(highestY, playerY());
     }
 
-    assert.ok(highestY > 3.0, `jump only reached y=${highestY}`);
+    assert.ok(highestY > 4.5, `thrust only reached y=${highestY}`);
+
+    // Put the centre of gravity beyond the platform edge. With angular
+    // movement enabled, gravity should tip the slab rather than leaving it
+    // floating horizontally.
+    const edgeTransform = new Ammo.btTransform();
+    edgeTransform.setIdentity();
+    edgeTransform.setOrigin(new Ammo.btVector3(5.2, 0.6, 0));
+    player.setWorldTransform(edgeTransform);
+    player.getMotionState().setWorldTransform(edgeTransform);
+    player.setLinearVelocity(new Ammo.btVector3(0, 0, 0));
+    player.setAngularVelocity(new Ammo.btVector3(0, 0, 0));
+    player.activate(true);
+
+    for (let i = 0; i < 120; i++) {
+        world.stepSimulation(1 / 60, 10);
+    }
+
+    player.getMotionState().getWorldTransform(transform);
+    const rotation = transform.getRotation();
+    const tipAmount = Math.abs(rotation.z());
+    assert.ok(
+        tipAmount > 0.15 || playerY() < 0,
+        `player did not tip: quaternion z=${rotation.z()}, y=${playerY()}`
+    );
 });

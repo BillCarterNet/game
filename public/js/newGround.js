@@ -2,6 +2,7 @@
 import { levels } from './levels.js';
 import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
+import { getEnvironmentMap } from './environmentMap.js';
 
 // Private properties
 let levelGroup = null;
@@ -21,6 +22,30 @@ const blockStyles = {
 function styleFor(block) {
 
     return blockStyles[block.type] || blockStyles.normal;
+
+}
+
+function degreesToRadians(degrees) {
+
+    return (degrees || 0) * Math.PI / 180;
+
+}
+
+function surfaceHeightAt(block, position) {
+
+    let height = block.top;
+
+    if (block.rotationX) {
+        height -= Math.tan(degreesToRadians(block.rotationX)) *
+            (position.z - block.z);
+    }
+
+    if (block.rotationZ) {
+        height += Math.tan(degreesToRadians(block.rotationZ)) *
+            (position.x - block.x);
+    }
+
+    return height;
 
 }
 
@@ -52,10 +77,24 @@ var newGround = {
 
             const style = styleFor(block);
             const geometry = new THREE.BoxGeometry(block.width, thickness, block.depth);
-            const material = new THREE.MeshLambertMaterial({color: style.color});
+            const material = new THREE.MeshPhongMaterial({
+                color: style.color,
+                emissive: style.color,
+                emissiveIntensity: 0.12,
+                specular: 0xffffff,
+                shininess: 90,
+                envMap: getEnvironmentMap(gameState.level),
+                reflectivity: 0.75,
+                combine: THREE.MixOperation,
+            });
             const mesh = new THREE.Mesh(geometry, material);
 
             mesh.position.set(block.x, block.top - (thickness / 2), block.z);
+            mesh.rotation.set(
+                degreesToRadians(block.rotationX),
+                0,
+                degreesToRadians(block.rotationZ)
+            );
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.userData.block = block;
@@ -96,7 +135,14 @@ var newGround = {
                 block.top - (thickness / 2),
                 block.z
             ));
-            transform.setRotation(new Ammo.btQuaternion(0, 0, 0, 1));
+            const rotation = new Ammo.btQuaternion(0, 0, 0, 1);
+            rotation.setEulerZYX(
+                degreesToRadians(block.rotationZ),
+                0,
+                degreesToRadians(block.rotationX)
+            );
+            transform.setRotation(rotation);
+            Ammo.destroy(rotation);
 
             const motionState = new Ammo.btDefaultMotionState(transform);
             const colShape = new Ammo.btBoxShape(new Ammo.btVector3(
@@ -175,12 +221,13 @@ var newGround = {
             const block = levelBlock.definition;
             const withinX = Math.abs(position.x - block.x) <= block.width / 2;
             const withinZ = Math.abs(position.z - block.z) <= block.depth / 2;
+            const surfaceHeight = surfaceHeightAt(block, position);
             const justAboveTop =
-                feetY >= block.top - 0.25 &&
-                feetY <= block.top + maxHeightAboveTop;
+                feetY >= surfaceHeight - 0.35 &&
+                feetY <= surfaceHeight + maxHeightAboveTop;
 
             if (withinX && withinZ && justAboveTop) {
-                if (!bestMatch || block.top > bestMatch.top) {
+                if (!bestMatch || surfaceHeight > surfaceHeightAt(bestMatch, position)) {
                     bestMatch = block;
                 }
             }

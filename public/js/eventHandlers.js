@@ -10,8 +10,7 @@ const movementKeys = {
     ArrowLeft: 'left',
     KeyD: 'right',
     ArrowRight: 'right',
-    ShiftLeft: 'up',
-    ShiftRight: 'up',
+    Space: 'up',
 };
 
 function setDirection(direction, value) {
@@ -44,16 +43,23 @@ function clearDirections() {
 
 }
 
+function isFormControl(event) {
+
+    return event.target && event.target.closest &&
+        event.target.closest('input, select, textarea');
+
+}
+
 function handleKeyDown(event) {
 
-    if (event.code === 'Space') {
+    if (isFormControl(event)) {
+        return;
+    }
+
+    if (event.code === 'Space' && !gameState.gameRunning) {
         event.preventDefault();
         if (!event.repeat) {
-            if (gameState.gameRunning) {
-                newPlayer.queueJump();
-            } else {
-                gameState.startRequested = true;
-            }
+            gameState.startRequested = true;
         }
         return;
     }
@@ -76,6 +82,10 @@ function handleKeyDown(event) {
 }
 
 function handleKeyUp(event) {
+
+    if (isFormControl(event)) {
+        return;
+    }
 
     const direction = movementKeys[event.code];
     if (direction) {
@@ -100,19 +110,13 @@ function setupTouchControls() {
                 return;
             }
 
-            if (control === 'jump') {
-                newPlayer.queueJump();
-            } else {
-                setDirection(control, 1);
-            }
+            setDirection(control, 1);
         });
 
         ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(type) {
             button.addEventListener(type, function(event) {
                 event.preventDefault();
-                if (control !== 'jump') {
-                    setDirection(control, 0);
-                }
+                setDirection(control, 0);
             });
         });
 

@@ -52,17 +52,16 @@ let gameConfig = {
 
             initial: 100,
             max: 100,
-            regenRate: 18, // per sec
-            usageRate: 38, // per sec while thrusting
-            cutOff: 5,
-            upwardVelocity: 4.5,
+            regenRate: 16, // per sec
+            usageRate: 42, // per sec while thrusting
+            cutOff: 0,
+            upwardVelocity: 5.2,
 
         },
 
         movement: {
 
             speed: 7.5,
-            jumpVelocity: 8.2,
             fallY: -14,
             fallTimePenaltySeconds: 5,
 
@@ -79,8 +78,8 @@ let gameConfig = {
         physics: {
 
             mass: 100,
-            friction: 0.8,
-            rollingFriction: 0.1,
+            friction: 0.65,
+            rollingFriction: 0.02,
 
         },
     },

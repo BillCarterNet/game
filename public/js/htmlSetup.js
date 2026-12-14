@@ -1,4 +1,5 @@
 import { gameState } from './gameState.js';
+import { gameConfig } from './gameConfig.js';
 
 function addDivToBody(divId, divClass) {
 
@@ -93,7 +94,6 @@ function populateTouchControls() {
         ['forward', '▲'],
         ['back', '▼'],
         ['right', '▶'],
-        ['jump', 'Jump'],
         ['up', 'Thrust'],
     ];
 
@@ -125,6 +125,85 @@ function populateMessageArea() {
 
 }
 
+
+function populateThrustControls(debugArea) {
+
+    const section = document.createElement('div');
+    section.className = 'thrustControls';
+
+    const heading = document.createElement('h2');
+    heading.innerText = 'THRUST';
+    section.appendChild(heading);
+
+    const controls = [
+        {
+            key: 'upwardVelocity',
+            label: 'Upward velocity',
+            min: 2,
+            max: 10,
+            step: 0.1,
+        },
+        {
+            key: 'usageRate',
+            label: 'Usage / sec',
+            min: 5,
+            max: 90,
+            step: 1,
+        },
+        {
+            key: 'regenRate',
+            label: 'Regen / sec',
+            min: 0,
+            max: 50,
+            step: 1,
+        },
+        {
+            key: 'cutOff',
+            label: 'Cut-off',
+            min: 0,
+            max: 80,
+            step: 1,
+        },
+    ];
+
+    controls.forEach(function(control) {
+
+        const row = document.createElement('label');
+        row.className = 'thrustControl';
+
+        const label = document.createElement('span');
+        label.innerText = control.label;
+        row.appendChild(label);
+
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = control.min;
+        input.max = control.max;
+        input.step = control.step;
+        input.value = gameConfig.player.thrust[control.key];
+        input.id = `thrust-${control.key}`;
+        input.setAttribute('data-thrust-key', control.key);
+        row.appendChild(input);
+
+        const value = document.createElement('output');
+        value.id = `thrust-${control.key}-value`;
+        value.innerText = gameConfig.player.thrust[control.key];
+        row.appendChild(value);
+
+        input.addEventListener('input', function() {
+            const newValue = Number(input.value);
+            gameConfig.player.thrust[control.key] = newValue;
+            value.innerText = newValue;
+        });
+
+        section.appendChild(row);
+
+    });
+
+    debugArea.appendChild(section);
+
+}
+
 function populateDebugArea() {
 
     const debugArea = document.getElementById('debugHud');
@@ -133,6 +212,8 @@ function populateDebugArea() {
     const title = document.createElement('h1');
     title.innerText = '-[DEBUG]-';
     debugArea.appendChild(title);
+
+    populateThrustControls(debugArea);
 
     const headingsPlayer = ['VECTOR', 'X', 'Y', 'Z', 'W', ];
     let table = createTable('PLAYER', 'player', 4, 5, headingsPlayer);
@@ -208,8 +289,8 @@ function writePlayerArea(state) {
             h1.innerText = 'Level 1: First Steps';
             text = 'Reach the gold finish block before the timer runs out.<br><br>';
             text += '<strong>WASD / arrow keys</strong> — move<br>';
-            text += '<strong>Space</strong> — jump<br>';
-            text += '<strong>Shift</strong> — thrust<br>';
+            text += '<strong>Space</strong> — thrust<br>';
+            text += '<strong>F</strong> — debug and thrust settings<br>';
             text += '<strong>R</strong> — restart<br><br>';
             text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
             text += 'and purple is bouncy. Falling costs five seconds.<br><br>';

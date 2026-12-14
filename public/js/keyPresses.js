@@ -1,13 +1,20 @@
 import { gameState } from './gameState.js';
 import { newPlayer } from './newPlayer.js';
 
-// Secondary keys only. Movement, jumping, thrust and starting/restarting
+// Secondary keys only. Movement, thrust and starting/restarting
 // are handled in eventHandlers.js.
 let keyPresses = {
     process: function() {
         window.addEventListener('keydown', function(event) {
 
             if (event.repeat) {
+                return;
+            }
+
+            if (
+                event.target && event.target.closest &&
+                event.target.closest('input, select, textarea')
+            ) {
                 return;
             }
 
