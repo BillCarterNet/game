@@ -12,6 +12,112 @@
   </head>
 
   <body>
+    <!--
+      The splash is in the initial HTML, before Three.js, Ammo.js and the
+      game module, so it can be displayed while those scripts load and
+      initialise. The small inline script below starts the independent
+      four-second minimum-display timer as soon as the splash markup has
+      been parsed.
+    -->
+    <div id="loadingScreen" class="loadingScreen" role="status" aria-live="polite">
+      <svg class="loadingLogo" viewBox="0 0 1920 1080" role="img"
+           aria-label="Carter Computing Company">
+        <path d="M 995 337 A 330 330 0 1 0 995 743"
+              fill="none" stroke="#000" stroke-width="55"/>
+        <path d="M 725 295 A 245 245 0 1 1 725 785"
+              fill="none" stroke="#000" stroke-width="55"/>
+        <rect x="725" y="512" width="260" height="56" fill="#000"/>
+        <rect x="1025" y="512" width="520" height="56" fill="#000"/>
+        <text x="1045" y="550" fill="#fff"
+              font-family="Arial, Helvetica, sans-serif"
+              font-size="34" font-weight="700">Carter Computing Company</text>
+      </svg>
+
+      <div id="loadingIndicator" class="loadingIndicator">
+        <div id="loadingSpinner" class="loadingSpinner" aria-hidden="true"></div>
+        <div class="loadingText">LOADING</div>
+      </div>
+
+      <div id="loadingError" class="loadingError" hidden>
+        <h1>The game could not start</h1>
+        <p id="loadingErrorMessage">
+          Something went wrong while loading. Please reload the page and try again.
+        </p>
+        <button id="loadingReload" type="button">Reload</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var minimumDisplayMs = 4000;
+        var resolveMinimum;
+        var minimumElapsed = new Promise(function (resolve) {
+          resolveMinimum = resolve;
+        });
+
+        window.blockLoadingScreen = {
+          shownAt: performance.now(),
+          minimumDisplayMs: minimumDisplayMs,
+          minimumElapsed: minimumElapsed,
+          ready: false,
+          failed: false
+        };
+
+        window.setTimeout(resolveMinimum, minimumDisplayMs);
+
+        function showLoadingError(message) {
+          var state = window.blockLoadingScreen;
+          if (state.ready || state.failed) {
+            return;
+          }
+
+          state.failed = true;
+          var screen = document.getElementById('loadingScreen');
+          var indicator = document.getElementById('loadingIndicator');
+          var error = document.getElementById('loadingError');
+          var errorMessage = document.getElementById('loadingErrorMessage');
+
+          screen.hidden = false;
+          screen.classList.remove('is-hidden');
+          indicator.hidden = true;
+          error.hidden = false;
+          if (message) {
+            errorMessage.textContent = message;
+          }
+        }
+
+        window.blockLoadingScreen.showError = showLoadingError;
+
+        document.getElementById('loadingReload').addEventListener('click', function () {
+          window.location.reload();
+        });
+
+        // Catch failures in the classic scripts and the game module before
+        // the module has had a chance to install its own error handling.
+        window.addEventListener('error', function (event) {
+          var target = event.target;
+          if (target && target !== window && target.tagName === 'SCRIPT') {
+            showLoadingError(
+              'A required game file could not be loaded. ' +
+              'Please check your connection, then reload the page.'
+            );
+          } else if (event.message) {
+            showLoadingError(
+              'Something went wrong while starting the game. ' +
+              'Please reload the page and try again.'
+            );
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function () {
+          showLoadingError(
+            'Something went wrong while starting the game. ' +
+            'Please reload the page and try again.'
+          );
+        });
+      }());
+    </script>
+
     <!-- Load three.js -->
     <script src="./js/lib/three.js"></script>
     <!-- Load ammo.js -->
