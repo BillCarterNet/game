@@ -30,6 +30,7 @@ npm install
 
 ## Hosted at
 Master: https://block-8mx.pages.dev/
+Development: https://development.block-8mx.pages.dev/
 
 ## Local Execution
 
