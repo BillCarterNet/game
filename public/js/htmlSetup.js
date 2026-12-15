@@ -1,4 +1,5 @@
 import { gameState } from './gameState.js';
+import { gameConfig } from './gameConfig.js';
 
 function addDivToBody(divId, divClass) {
 
@@ -65,6 +66,46 @@ function populatePlayerHud() {
     level.innerText = gameState.level;
     playerHud.appendChild(level);
 
+    let timeLabel = document.createElement('p');
+    timeLabel.innerText = 'Time left';
+    playerHud.appendChild(timeLabel);
+
+    let time = document.createElement('p');
+    time.setAttribute('id', 'timeRemaining');
+    time.innerText = '75.0';
+    playerHud.appendChild(time);
+
+    let fallsLabel = document.createElement('p');
+    fallsLabel.innerText = 'Falls';
+    playerHud.appendChild(fallsLabel);
+
+    let falls = document.createElement('p');
+    falls.setAttribute('id', 'playerFalls');
+    falls.innerText = '0';
+    playerHud.appendChild(falls);
+
+}
+
+function populateTouchControls() {
+
+    const touchControls = document.getElementById('touchControls');
+    const controls = [
+        ['left', '◀'],
+        ['forward', '▲'],
+        ['back', '▼'],
+        ['right', '▶'],
+        ['up', 'Thrust'],
+    ];
+
+    controls.forEach(function(control) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'touchButton';
+        button.setAttribute('data-control', control[0]);
+        button.setAttribute('aria-label', control[0]);
+        button.innerText = control[1];
+        touchControls.appendChild(button);
+    });
 
 }
 
@@ -84,6 +125,85 @@ function populateMessageArea() {
 
 }
 
+
+function populateThrustControls(debugArea) {
+
+    const section = document.createElement('div');
+    section.className = 'thrustControls';
+
+    const heading = document.createElement('h2');
+    heading.innerText = 'THRUST';
+    section.appendChild(heading);
+
+    const controls = [
+        {
+            key: 'upwardVelocity',
+            label: 'Upward velocity',
+            min: 2,
+            max: 10,
+            step: 0.1,
+        },
+        {
+            key: 'usageRate',
+            label: 'Usage / sec',
+            min: 5,
+            max: 90,
+            step: 1,
+        },
+        {
+            key: 'regenRate',
+            label: 'Regen / sec',
+            min: 0,
+            max: 50,
+            step: 1,
+        },
+        {
+            key: 'cutOff',
+            label: 'Cut-off',
+            min: 0,
+            max: 80,
+            step: 1,
+        },
+    ];
+
+    controls.forEach(function(control) {
+
+        const row = document.createElement('label');
+        row.className = 'thrustControl';
+
+        const label = document.createElement('span');
+        label.innerText = control.label;
+        row.appendChild(label);
+
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.min = control.min;
+        input.max = control.max;
+        input.step = control.step;
+        input.value = gameConfig.player.thrust[control.key];
+        input.id = `thrust-${control.key}`;
+        input.setAttribute('data-thrust-key', control.key);
+        row.appendChild(input);
+
+        const value = document.createElement('output');
+        value.id = `thrust-${control.key}-value`;
+        value.innerText = gameConfig.player.thrust[control.key];
+        row.appendChild(value);
+
+        input.addEventListener('input', function() {
+            const newValue = Number(input.value);
+            gameConfig.player.thrust[control.key] = newValue;
+            value.innerText = newValue;
+        });
+
+        section.appendChild(row);
+
+    });
+
+    debugArea.appendChild(section);
+
+}
+
 function populateDebugArea() {
 
     const debugArea = document.getElementById('debugHud');
@@ -92,6 +212,8 @@ function populateDebugArea() {
     const title = document.createElement('h1');
     title.innerText = '-[DEBUG]-';
     debugArea.appendChild(title);
+
+    populateThrustControls(debugArea);
 
     const headingsPlayer = ['VECTOR', 'X', 'Y', 'Z', 'W', ];
     let table = createTable('PLAYER', 'player', 4, 5, headingsPlayer);
@@ -164,25 +286,27 @@ function writePlayerArea(state) {
     
     switch (state) {
         case 'preGame':
-            h1.innerText = 'A game by William Carter';
-            text = 'Press any key to start<br><br>';
-            text += '<u>CONTROLS</u><br><br>';
-            text += '<u>Player</u><br><br>'; 
-            text += 'Direction - Forward / Back - W / S<br>';
-            text += 'Direction - Left / Right - A / D<br>';
-            text += 'Thrust - SPACE<br><br>';
-            text += '<u>Debug</u><br><br>'; 
-            text += 'Window - Toggle - F<br>';
-            text += 'GameState - Trigger GameOver - H<br><br>';
-            text += '<u>Camera</u><br><br>';
-            text += 'Focus On Player - Toggle - T<br>';
-            text += 'Direction - Forward / Back - U / J<br>';
-            text += 'Direction - Left / Right - O / P<br>';
-            text += 'Direction - Up / Down - I / K<br>';
+            h1.innerText = 'Level 1: First Steps';
+            text = 'Reach the gold finish block before the timer runs out.<br><br>';
+            text += '<strong>WASD / arrow keys</strong> — move<br>';
+            text += '<strong>Space</strong> — thrust<br>';
+            text += '<strong>F</strong> — debug and thrust settings<br>';
+            text += '<strong>R</strong> — restart<br><br>';
+            text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
+            text += 'and purple is bouncy. Falling costs five seconds.<br><br>';
+            text += '<strong>Press Enter or tap here to start</strong>';
+            break;
+        case 'levelComplete':
+            h1.innerText = 'Level complete!';
+            text = `Time: ${gameState.completionTimeSeconds.toFixed(1)} seconds<br>`;
+            text += `Falls: ${gameState.falls}<br>`;
+            text += `Score: ${gameState.score}<br><br>`;
+            text += '<strong>Press Enter or tap here to play again</strong>';
             break;
         case 'gameOver':
-            h1.innerText = 'GAME OVER';
-            text += 'Please try again';
+            h1.innerText = 'Out of time';
+            text = `Falls: ${gameState.falls}<br><br>`;
+            text += '<strong>Press Enter or tap here to try again</strong>';
             break;
     }
 
@@ -231,9 +355,11 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'playerHud', 'hud');
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
+        addDivToDiv('gameArea', 'touchControls', 'touchControls');
         populatePlayerHud();
         populateMessageArea();
         populateDebugArea();
+        populateTouchControls();
 
     },
 
@@ -253,17 +379,7 @@ let htmlSetup = {
 
     populatePlayerArea: function(state) {
 
-        switch (state) {
-            case 'preGame':
-                writePlayerArea('preGame');
-                break;
-            case 'gameOver':
-                writePlayerArea('gameOver');
-                break;
-            default:
-                break;
-
-        }
+        writePlayerArea(state);
 
     },
 

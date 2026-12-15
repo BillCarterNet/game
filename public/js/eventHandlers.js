@@ -1,79 +1,137 @@
 import {newPlayer} from './newPlayer.js';
 import { gameState } from './gameState.js';
 
-function handleKeyDown(event){
+const movementKeys = {
+    KeyW: 'forward',
+    ArrowUp: 'forward',
+    KeyS: 'back',
+    ArrowDown: 'back',
+    KeyA: 'left',
+    ArrowLeft: 'left',
+    KeyD: 'right',
+    ArrowRight: 'right',
+    Space: 'up',
+};
 
-    let keyCode = event.keyCode;
+function setDirection(direction, value) {
 
-    if(gameState.gameRunning) {
+    switch (direction) {
+        case 'forward':
+            newPlayer.setMoveDirectionForward(value);
+            break;
+        case 'back':
+            newPlayer.setMoveDirectionBack(value);
+            break;
+        case 'left':
+            newPlayer.setMoveDirectionLeft(value);
+            break;
+        case 'right':
+            newPlayer.setMoveDirectionRight(value);
+            break;
+        case 'up':
+            newPlayer.setMoveDirectionUp(value);
+            break;
+    }
 
-        switch(keyCode){
+}
 
-            case 87: //W: FORWARD
-                newPlayer.setMoveDirectionForward(1);
-                break;
+function clearDirections() {
 
-            case 83: //S: BACK
-                newPlayer.setMoveDirectionBack(1);
-                break;
+    ['forward', 'back', 'left', 'right', 'up'].forEach(function(direction) {
+        setDirection(direction, 0);
+    });
 
-            case 65: //A: LEFT
-                newPlayer.setMoveDirectionLeft(1);
-                break;
+}
 
-            case 68: //D: RIGHT
-                newPlayer.setMoveDirectionRight(1);
-                break;
+function isFormControl(event) {
 
-            case 32: //SPACE: UP
-                if (newPlayer.getThrust() > 0) {
+    return event.target && event.target.closest &&
+        event.target.closest('input, select, textarea');
 
-                        if (newPlayer.getThrust() > 0) {
+}
 
-                            newPlayer.setMoveDirectionUp(1);
-                            newPlayer.decreaseThrust(10);
+function handleKeyDown(event) {
 
-                        } else {
+    if (isFormControl(event)) {
+        return;
+    }
 
-                            newPlayer.setMoveDirectionUp(0);
+    if (event.code === 'Space' && !gameState.gameRunning) {
+        event.preventDefault();
+        if (!event.repeat) {
+            gameState.startRequested = true;
+        }
+        return;
+    }
 
-                        }
-                        break;
+    if (event.code === 'Enter' || event.code === 'KeyR') {
+        if (!event.repeat && (!gameState.gameRunning || event.code === 'KeyR')) {
+            gameState.startRequested = true;
+        }
+        return;
+    }
 
-                }
+    const direction = movementKeys[event.code];
+    if (direction) {
+        event.preventDefault();
+        if (gameState.gameRunning) {
+            setDirection(direction, 1);
         }
     }
+
 }
 
-function handleKeyUp(event){
+function handleKeyUp(event) {
 
-    let keyCode = event.keyCode;
+    if (isFormControl(event)) {
+        return;
+    }
 
-    switch(keyCode){
-
-        case 87: //FORWARD
-            newPlayer.setMoveDirectionForward(0);
-            break;
-
-        case 83: //BACK
-            newPlayer.setMoveDirectionBack(0);
-            break;
-
-        case 65: //LEFT
-            newPlayer.setMoveDirectionLeft(0);
-            break;
-
-        case 68: //RIGHT
-            newPlayer.setMoveDirectionRight(0);
-            break;
-        case 32: //SPACE: UP
-            newPlayer.setMoveDirectionUp(0);
-            break;
-
+    const direction = movementKeys[event.code];
+    if (direction) {
+        event.preventDefault();
+        setDirection(direction, 0);
     }
 
 }
 
+function setupTouchControls() {
+
+    document.querySelectorAll('[data-control]').forEach(function(button) {
+
+        const control = button.getAttribute('data-control');
+
+        button.addEventListener('pointerdown', function(event) {
+            event.preventDefault();
+            button.setPointerCapture(event.pointerId);
+
+            if (!gameState.gameRunning) {
+                gameState.startRequested = true;
+                return;
+            }
+
+            setDirection(control, 1);
+        });
+
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(type) {
+            button.addEventListener(type, function(event) {
+                event.preventDefault();
+                setDirection(control, 0);
+            });
+        });
+
+    });
+
+    const messageArea = document.getElementById('messageArea');
+    if (messageArea) {
+        messageArea.addEventListener('click', function() {
+            if (!gameState.gameRunning) {
+                gameState.startRequested = true;
+            }
+        });
+    }
+
+}
 
 let eventHandlers = {
 
@@ -81,6 +139,8 @@ let eventHandlers = {
 
         window.addEventListener('keydown', handleKeyDown, false);
         window.addEventListener('keyup', handleKeyUp, false);
+        window.addEventListener('blur', clearDirections, false);
+        setupTouchControls();
 
     }
 

@@ -2,38 +2,39 @@ import { gameConfig } from './gameConfig.js';
 
 let camera = new THREE.PerspectiveCamera(
 
-    gameConfig.camera.fov, // fov
-    (window.innerWidth)/(window.innerHeight), // aspect ratio
-    gameConfig.camera.nearClip, // near clipping plane
-    gameConfig.camera.farClip // far clipping plane
+    gameConfig.camera.fov,
+    (window.innerWidth)/(window.innerHeight),
+    gameConfig.camera.nearClip,
+    gameConfig.camera.farClip
 
 );
 
-camera.position.x = 0;
-camera.position.y = 5;
-camera.position.z = 20;
+camera.position.set(0, 15, 23);
+let lookAtVector = new THREE.Vector3(0, 0, -7);
+camera.lookAt(lookAtVector);
 
 let gameCamera = {
 
     init: function() {
 
-        camera.position.x = 0;
-        camera.position.y = 1;
-        camera.position.z = 20;
-
+        camera.position.set(
+            gameConfig.camera.followOffset.x,
+            gameConfig.camera.followOffset.y,
+            gameConfig.camera.followOffset.z
+        );
+        lookAtVector.set(
+            gameConfig.camera.lookAhead.x,
+            gameConfig.camera.lookAhead.y,
+            gameConfig.camera.lookAhead.z
+        );
+        camera.lookAt(lookAtVector);
         return camera;
 
     },
 
     getPosVector: function() {
 
-        return new THREE.Vector3(
-
-            camera.position.x,
-            camera.position.y,
-            camera.position.z,
-
-        );
+        return camera.position.clone();
 
     },
 
@@ -47,31 +48,51 @@ let gameCamera = {
 
     getLookAtVector: function() {
 
-        //console.log(camera.lookAt);
-
-        return new THREE.Vector3(
-
-            camera.lookAt.x,
-            camera.lookAt.y,
-            camera.lookAt.z,
-
-        )
-
-    },
-
-    moveLookAtVector: function(x, y, z) {
-
-
+        return lookAtVector.clone();
 
     },
 
     setLookAtVector: function(vector) {
 
-        camera.lookAt(vector);
-        // Have to set these are they are not a property of camera
-        camera.lookAt.x = vector.x;
-        camera.lookAt.y = vector.y;
-        camera.lookAt.z = vector.z;
+        lookAtVector.copy(vector);
+        camera.lookAt(lookAtVector);
+
+    },
+
+    follow: function(playerPosition, deltaTime, snap) {
+
+        const offset = gameConfig.camera.followOffset;
+        const desiredPosition = new THREE.Vector3(
+            playerPosition.x + offset.x,
+            playerPosition.y + offset.y,
+            playerPosition.z + offset.z
+        );
+        const desiredLookAt = new THREE.Vector3(
+            playerPosition.x + gameConfig.camera.lookAhead.x,
+            playerPosition.y + gameConfig.camera.lookAhead.y,
+            playerPosition.z + gameConfig.camera.lookAhead.z
+        );
+
+        if (snap) {
+            camera.position.copy(desiredPosition);
+            lookAtVector.copy(desiredLookAt);
+        } else {
+            // Frame-rate independent smoothing.
+            const amount = 1 - Math.exp(-5 * Math.max(deltaTime, 0));
+            camera.position.lerp(desiredPosition, amount);
+            lookAtVector.lerp(desiredLookAt, amount);
+        }
+
+        camera.lookAt(lookAtVector);
+
+    },
+
+    resize: function(width, height) {
+
+        if (width > 0 && height > 0) {
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+        }
 
     },
 

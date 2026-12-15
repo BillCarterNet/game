@@ -9,9 +9,17 @@ let gameConfig = {
 
     camera: {
 
-        fov: 90,
+        fov: 70,
         nearClip: 0.1,
         farClip: 10001,
+        followOffset: {x: 0, y: 13, z: 20},
+        lookAhead: {x: 0, y: 0, z: -6},
+
+    },
+
+    physics: {
+
+        gravity: -12,
 
     },
 
@@ -25,6 +33,7 @@ let gameConfig = {
         },
 
         length: 5,
+        thickness: 2,
 
     },
 
@@ -35,33 +44,42 @@ let gameConfig = {
             initial: 100,
             max: 100,
             regenRate: 10, // per sec
-            collisionHealthLoss: 50,
+            collisionHealthLoss: 10,
 
         },
 
         thrust: {
 
-            initial: 80,
+            initial: 100,
             max: 100,
-            regenRate: 10, // per sec
-            usageRate: 25, // per sec, not applied yet
-            cutOff: 20,
+            regenRate: 16, // per sec
+            usageRate: 42, // per sec while thrusting
+            cutOff: 0,
+            upwardVelocity: 5.2,
+
+        },
+
+        movement: {
+
+            speed: 7.5,
+            fallY: -14,
+            fallTimePenaltySeconds: 5,
 
         },
 
         dimensions: {
 
-            width: 4,
+            width: 3,
             height: 1,
-            length: 4,
+            length: 3,
 
         },
-        
+
         physics: {
 
             mass: 100,
-            friction: 0.1,
-            rollingFriction: 0.1,
+            friction: 0.65,
+            rollingFriction: 0.02,
 
         },
     },

@@ -26,16 +26,19 @@ function editElementCSS(id, property, value) {
        
 function addCanvas() {
 
-    addRule('canvas', `width: ${gameConfig.window.width}px;`); 
-    addRule('canvas', `height: ${gameConfig.window.height}px;`);     
+    addRule('canvas', 'display: block;');
+    addRule('canvas', 'width: 100%;');
+    addRule('canvas', 'height: 100%;');
 
 }
 
 function addGameArea() {
 
     addRule('div.gameArea', 'position: relative;');
-    addRule('div.gameArea', `width: ${gameConfig.window.width}px;`);
-    addRule('div.gameArea', `height: ${gameConfig.window.height}px;`);
+    addRule('div.gameArea', `width: min(${gameConfig.window.width}px, 100vw);`);
+    addRule('div.gameArea', `height: min(${gameConfig.window.height}px, 100vh);`);
+    addRule('div.gameArea', 'margin: 0 auto;');
+    addRule('div.gameArea', 'overflow: hidden;');
     addRule('div.gameArea', 'background-image: url("../images/background.jpg");');
 
 }
@@ -64,16 +67,21 @@ function addPlayerHud() {
 
     addRule('#playerHud', 'top: 0;')
     addRule('#playerHud', 'left: 0;')
-    addRule('#playerHud', 'width: 200px;')
+    addRule('#playerHud', 'width: 170px;')
+    addRule('#playerHud p', 'margin: 4px 0;')
 
 }
 
 function addMessageArea() {
 
-    addRule('#messageArea', 'top: 50px;');
-    addRule('#messageArea', 'right: 200px;');
-    addRule('#messageArea', 'left: 400px;');
-    addRule('#messageArea', 'width: 480px;');
+    addRule('#messageArea', 'top: 7%;');
+    addRule('#messageArea', 'left: 50%;');
+    addRule('#messageArea', 'transform: translateX(-50%);');
+    addRule('#messageArea', 'width: min(520px, 92vw);');
+    addRule('#messageArea', 'box-sizing: border-box;');
+    addRule('#messageArea', 'padding: 12px 20px;');
+    addRule('#messageArea', 'cursor: pointer;');
+    addRule('#messageArea', 'z-index: 3;');
 
 }
 
@@ -81,8 +89,9 @@ function addDebugHud() {
 
     addRule('#debugHud', 'top: 0;');
     addRule('#debugHud', 'right: 0;');
-    addRule('#debugHud', 'left: 1000px;');
+    addRule('#debugHud', 'width: min(300px, 70vw);');
     addRule('#debugHud', 'font-size: 10px;');
+    addRule('#debugHud', 'z-index: 4;');
     addRule('#tableContainer', 'margin: 5px;');
     addRule('#tableContainer', 'text-align: center;');
     addRule('h1', 'margin: 5px;');

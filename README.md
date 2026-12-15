@@ -1,10 +1,56 @@
 # A game
-An attempt at making a game that runs in a web browser using three.js and ammo.js
+
+A browser platform game built with Three.js and Ammo.js.
+
+Level 1, **First Steps**, is a course of twelve blocks. Reach the gold finish
+block before the 75-second timer runs out. The blue block halfway through is a
+checkpoint; pale-blue blocks are slippery and purple blocks are bouncy.
+Several platforms are angled, the coloured blocks use reflective
+environment mapping, and the player slab can tip when its centre of
+gravity moves beyond an edge.
+Falling respawns you at the start or checkpoint and costs five seconds.
+
+## Controls
+
+- **WASD** or arrow keys: move
+- **Space**: thrust
+- **R**: restart
+- **F**: toggle the debug display and adjustable thrust settings
+- **T**: toggle camera follow
+
+Touch controls appear on devices with a coarse pointer.
 
 ## Installation
-After cloning run `npm install` to get the dependencies installed (not many)  
 
-## Execution
-Run `node localServer.js`
-This will run a local server on `http://localhost:8081`
-Visit `http://localhost:8081` to see the game
+After cloning, run:
+
+```sh
+npm install
+```
+
+## Hosted at
+Master: https://block-8mx.pages.dev/
+
+## Local Execution
+
+Run:
+
+```sh
+npm start
+```
+
+Then visit <http://localhost:8081>.
+
+`node localServer.js` also starts the game on port 8081.
+
+## Tests
+
+Run:
+
+```sh
+npm test
+```
+
+The tests check the level layout and thrust reachability, movement arithmetic,
+scoring, and a small headless Ammo.js simulation in which the player settles
+on a block, thrusts and tips over an edge.
