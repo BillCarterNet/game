@@ -28,7 +28,10 @@ After cloning, run:
 npm install
 ```
 
-## Execution
+## Hosted at
+Master: https://block-8mx.pages.dev/
+
+## Local Execution
 
 Run:
 
