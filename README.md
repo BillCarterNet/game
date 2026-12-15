@@ -10,6 +10,18 @@ environment mapping, and the player slab can tip when its centre of
 gravity moves beyond an edge.
 Falling respawns you at the start or checkpoint and costs five seconds.
 
+## Loading screen
+
+The Carter Computing Company splash screen is included in `index.html`, so it
+appears before Three.js, Ammo.js and the game module initialise. It uses an
+indeterminate spinner rather than a percentage bar. The splash disappears
+only when both conditions are met: Ammo.js and the game have initialised,
+the level and player have been created and the first frame has rendered; and
+at least four seconds have elapsed since the splash was displayed. If
+initialisation takes longer than four seconds, the splash remains visible
+until the game is ready. Startup failures replace the spinner with an error
+message and a reload button.
+
 ## Controls
 
 - **WASD** or arrow keys: move

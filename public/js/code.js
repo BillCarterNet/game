@@ -16,13 +16,17 @@ import { hud } from './hud.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
 import { scoreForCompletion } from './playerMovement.js';
+import {
+    hideLoadingScreenWhenReady,
+    showLoadingError
+} from './loadingScreen.js';
 
 // Set up page
 htmlSetup.addHtml();
 cssSetup.addCss();
 
-// Listen for keyboard input
-keyPresses.process();
+// Keyboard and game input are registered after the loading screen is
+// revealed, so input during the splash cannot start the game unseen.
 
 // SET UP SCENE, RENDERER, CLOCK AND PHYSICS
 
@@ -173,15 +177,62 @@ let start = function () {
     newPlayer.addToRigidBodies(rigidBodies);
     newPlayer.addToScene(scene);
 
-    eventHandlers.setup();
     resetLevel(false);
 
     renderFrame();
 
 }
 
-// Ammojs Initialization
-Ammo().then(start);
+// Ammo.js initialisation. The game is ready only after Ammo has loaded,
+// start() has created the physics world, level and player, reset the game
+// to its pre-game state and rendered the first frame. The loading screen
+// independently enforces its four-second minimum display time.
+function initialiseGame() {
+
+    // Wrap Ammo in a native promise. Ammo's Emscripten module is itself
+    // thenable and Ammo().then(...) returns that module, so passing it to
+    // Promise.all or awaiting it can prevent the promise from settling.
+    return new Promise((resolve, reject) => {
+        try {
+            Ammo().then(() => {
+                try {
+                    start();
+                    resolve();
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        } catch (error) {
+            reject(error);
+        }
+    });
+
+}
+
+hideLoadingScreenWhenReady(initialiseGame())
+    .then(() => {
+        startRenderLoop();
+        keyPresses.process();
+        eventHandlers.setup();
+    })
+    .catch(showLoadingError);
+
+// The first frame is rendered during initialisation to prove the game is
+// ready, but the continuous render loop and input registration wait until
+// the loading screen has been revealed.
+let renderLoopStarted = false;
+
+function startRenderLoop() {
+
+    if (renderLoopStarted) {
+        return;
+    }
+
+    renderLoopStarted = true;
+    clock.getDelta();
+    requestAnimationFrame(renderFrame);
+
+}
 
 // Render Frame
 let renderFrame = function () {
@@ -289,7 +340,9 @@ let renderFrame = function () {
     debug.write();
     hud.write();
 
-    requestAnimationFrame(renderFrame);
+    if (renderLoopStarted) {
+        requestAnimationFrame(renderFrame);
+    }
 
 };
 
