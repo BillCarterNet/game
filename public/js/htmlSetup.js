@@ -230,20 +230,8 @@ function populateDebugArea() {
 
     populateThrustControls(debugArea);
 
-    const headingsPlayer = ['VECTOR', 'X', 'Y', 'Z', 'W', ];
-    let table = createTable('PLAYER', 'player', 4, 5, headingsPlayer);
-    debugArea.appendChild(table);
-
-    const headingsPlayerMovement = ['LEFT', 'RIGHT', 'FORWARD', 'BACK', 'UP', ];
-    table = createTable('PLAYER MOVEMENT', 'playerMovement', 1, 5, headingsPlayerMovement);
-    debugArea.appendChild(table);
-
-    const headingsCamera = ['VECTOR', 'X', 'Y', 'Z', ];
-    table = createTable('CAMERA', 'camera', 2, 4, headingsCamera);
-    debugArea.appendChild(table);
-
     const headingCollision = ['COLLISION', 'VALUE', ];
-    table = createTable('COLLISION', 'collision', 4, 2, headingCollision);
+    let table = createTable('COLLISION', 'collision', 4, 2, headingCollision);
     debugArea.appendChild(table);
 
     const eventsTitle = document.createElement('h2');
