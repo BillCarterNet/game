@@ -11,9 +11,14 @@ function horizontalVelocity(moveDirection, speed) {
         return {x: 0, z: 0};
     }
 
+    // Preserve analogue magnitude up to full speed. Keyboard input and
+    // diagonal joystick input can exceed a unit vector, so cap those at
+    // the same maximum speed as a single direction key.
+    const scale = Math.min(1, 1 / length);
+
     return {
-        x: (x / length) * speed,
-        z: (z / length) * speed,
+        x: x * scale * speed,
+        z: z * scale * speed,
     };
 
 }

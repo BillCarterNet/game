@@ -25,11 +25,13 @@ function populatePlayerHud() {
     const playerHud = document.getElementById('playerHud');
 
     let healthLabel = document.createElement('p');
+    healthLabel.className = 'hudLabel hudHealthLabel';
     healthLabel.innerText = 'Health';
     playerHud.appendChild(healthLabel);
 
     let healthBarContainer = document.createElement('div');
     healthBarContainer.setAttribute('id', 'healthBarContainer');
+    healthBarContainer.className = 'hudMeter hudHealthMeter';
     playerHud.appendChild(healthBarContainer);
 
     let healthBar = document.createElement('div');
@@ -37,11 +39,13 @@ function populatePlayerHud() {
     healthBarContainer.appendChild(healthBar);
 
     let thrustLabel = document.createElement('p');
+    thrustLabel.className = 'hudLabel hudThrustLabel';
     thrustLabel.innerText = 'Thrust';
     playerHud.appendChild(thrustLabel);
 
     let thrustBarContainer = document.createElement('div');
     thrustBarContainer.setAttribute('id', 'thrustBarContainer');
+    thrustBarContainer.className = 'hudMeter hudThrustMeter';
     playerHud.appendChild(thrustBarContainer);
 
     let thrustBar = document.createElement('div');
@@ -49,37 +53,45 @@ function populatePlayerHud() {
     thrustBarContainer.appendChild(thrustBar);
 
     let scoreLabel = document.createElement('p');
+    scoreLabel.className = 'hudLabel hudStatLabel';
     scoreLabel.innerText = 'Score';
     playerHud.appendChild(scoreLabel);
 
     let score = document.createElement('p');
+    score.className = 'hudValue hudStatValue';
     score.setAttribute('id', 'playerScore');
     score.innerText = '0';
     playerHud.appendChild(score);
 
     let levelLabel = document.createElement('p');
+    levelLabel.className = 'hudLabel hudStatLabel';
     levelLabel.innerText = 'Level';
     playerHud.appendChild(levelLabel);
 
     let level = document.createElement('p');
+    level.className = 'hudValue hudStatValue';
     level.setAttribute('id', 'playerLevel');
     level.innerText = gameState.level;
     playerHud.appendChild(level);
 
     let timeLabel = document.createElement('p');
+    timeLabel.className = 'hudLabel hudStatLabel';
     timeLabel.innerText = 'Time left';
     playerHud.appendChild(timeLabel);
 
     let time = document.createElement('p');
+    time.className = 'hudValue hudStatValue';
     time.setAttribute('id', 'timeRemaining');
     time.innerText = '75.0';
     playerHud.appendChild(time);
 
     let fallsLabel = document.createElement('p');
+    fallsLabel.className = 'hudLabel hudStatLabel';
     fallsLabel.innerText = 'Falls';
     playerHud.appendChild(fallsLabel);
 
     let falls = document.createElement('p');
+    falls.className = 'hudValue hudStatValue';
     falls.setAttribute('id', 'playerFalls');
     falls.innerText = '0';
     playerHud.appendChild(falls);
@@ -89,23 +101,26 @@ function populatePlayerHud() {
 function populateTouchControls() {
 
     const touchControls = document.getElementById('touchControls');
-    const controls = [
-        ['left', '◀'],
-        ['forward', '▲'],
-        ['back', '▼'],
-        ['right', '▶'],
-        ['up', 'Thrust'],
-    ];
 
-    controls.forEach(function(control) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'touchButton';
-        button.setAttribute('data-control', control[0]);
-        button.setAttribute('aria-label', control[0]);
-        button.innerText = control[1];
-        touchControls.appendChild(button);
-    });
+    const joystick = document.createElement('div');
+    joystick.id = 'touchJoystick';
+    joystick.className = 'touchJoystick';
+    joystick.setAttribute('role', 'application');
+    joystick.setAttribute('aria-label', 'Movement joystick');
+
+    const joystickKnob = document.createElement('div');
+    joystickKnob.id = 'touchJoystickKnob';
+    joystickKnob.className = 'touchJoystickKnob';
+    joystick.appendChild(joystickKnob);
+    touchControls.appendChild(joystick);
+
+    const thrustButton = document.createElement('button');
+    thrustButton.type = 'button';
+    thrustButton.id = 'touchThrustButton';
+    thrustButton.className = 'touchThrustButton';
+    thrustButton.setAttribute('aria-label', 'Hold to thrust');
+    thrustButton.innerText = 'THRUST';
+    touchControls.appendChild(thrustButton);
 
 }
 
@@ -288,10 +303,15 @@ function writePlayerArea(state) {
         case 'preGame':
             h1.innerText = 'Level 1: First Steps';
             text = 'Reach the gold finish block before the timer runs out.<br><br>';
-            text += '<strong>WASD / arrow keys</strong> — move<br>';
-            text += '<strong>Space</strong> — thrust<br>';
-            text += '<strong>F</strong> — debug and thrust settings<br>';
-            text += '<strong>R</strong> — restart<br><br>';
+            if (window.matchMedia('(pointer: coarse)').matches) {
+                text += '<strong>Joystick</strong> — move<br>';
+                text += '<strong>Hold THRUST</strong> — thrust<br><br>';
+            } else {
+                text += '<strong>WASD / arrow keys</strong> — move<br>';
+                text += '<strong>Space</strong> — thrust<br>';
+                text += '<strong>F</strong> — debug and thrust settings<br>';
+                text += '<strong>R</strong> — restart<br><br>';
+            }
             text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
             text += 'and purple is bouncy. Falling costs five seconds.<br><br>';
             text += '<strong>Press Enter or tap here to start</strong>';
