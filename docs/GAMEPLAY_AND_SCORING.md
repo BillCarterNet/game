@@ -55,11 +55,11 @@ cleanly. It has not been removed as part of this documentation task.
 **Agreed decisions:**
 
 - Falling out of the playable world does not end the level or the run.
-- Falling applies the larger of a **percentage reduction** and a **fixed
-  minimum penalty**, so score can be driven negative.
-- The percentage is defined in level data; 10% is the current starting value
-  for playtesting. Percentage and fixed minimum are good debug-menu tuning
-  values.
+- Falling penalty is `max(1000, 10% of current score)` for now: calculate
+  10% of current score; if that is less than 1000, subtract 1000, otherwise
+  subtract the 10% amount. This can drive score negative.
+- Percentage and fixed minimum are debug-menu tuning values; percentage is
+  also level data.
 - The player respawns and gameplay continues.
 - Falling **breaks the current combo**.
 - Unbanked combo points are lost when the combo is broken.
@@ -76,9 +76,9 @@ possible future idea, not a current requirement.
 
 Remaining **open questions**:
 
-- Exact fall-penalty formula at zero/negative banked score, including
-  whether percentage is calculated from banked score only. Unbanked combo
-  points are already lost separately.
+- Whether “current score” for the fall formula means banked score only.
+  Unbanked combo points are already lost separately, so banked score is the
+  practical interpretation for implementation.
 - Respawn lockout duration and exact presentation; current proposal is
   central `Respawn` text while control is locked out, disappearing when
   control returns.
@@ -99,7 +99,7 @@ level-type framework.
 - The level is time-limited, with the limit defined in level data.
 - It cannot be ended early voluntarily.
 - The score is finalised when the timer expires.
-- Falling applies the level's percentage score penalty, breaks the combo, respawns the
+- Falling applies the level's percentage/fixed-minimum score penalty, breaks the combo, respawns the
   player and does not end the level early.
 
 **Proposal:**
@@ -130,7 +130,7 @@ Open questions:
   the player's go and the score does not count.
 - The score counts only on successful completion.
 - Completing the level awards a time bonus.
-- Falling applies the level's percentage score penalty, breaks the combo, respawns the
+- Falling applies the level's percentage/fixed-minimum score penalty, breaks the combo, respawns the
   player and does not automatically invalidate the run.
 - Checkpoints, including the final checkpoint, can be reached by flying
   through them. The player must not be required to land on a checkpoint.
@@ -181,9 +181,9 @@ system, described in sections 4 and 7.
 - Fast spinning should make the rotation count increase quickly and visibly.
 - Rotation tricks normally require a successful landing before they score.
 - For now, a successful landing for pending rotations means another contact
-  with a top surface. Required top-contact duration should be a debug
-  parameter, including a value that makes it instant. This is deliberately
-  simpler than the stable-landing definition in section 3.3.
+  with a top surface. Top-contact duration defaults to **instant** and should
+  remain a debug parameter. This is deliberately simpler than the
+  stable-landing definition in section 3.3.
 - Passing through an ordinary checkpoint adds pending rotations to the
   current combo; they bank only when that combo completes.
 - Passing through the final/end checkpoint as part of a successful finish
@@ -284,8 +284,10 @@ Design requirements:
   additional points for face exploration. The all-six-faces bonus is part of
   that final breakdown rather than the live combo.
 - Final-breakdown face points apply in both trick and goal levels, but only
-  for successful/finalised results. Exact values are unknown and should be
-  debug-menu tuning values.
+  for successful/finalised results.
+- Default final-breakdown face values for playtesting: **top 100, side 250,
+  underneath/bottom 1000**. These are debug-menu tuning values. All-six-faces
+  completion value is not yet specified.
 
 #### Avoiding double-counting
 
@@ -320,8 +322,8 @@ could farm the same faces repeatedly within one level.
 Open questions:
 
 - Are face values defined globally, per block type, or per level?
-- Exact final-breakdown values for faces touched and all-six-faces
-  completion; these are debug tuning values for now.
+- All-six-faces completion value and whether live face-contact values use
+  the same 100/250/1000 defaults as the final breakdown.
 - Which future block types, indicated by colour, should participate in
   six-face scoring beyond normal blocks? To be decided when new block types
   are introduced.
@@ -338,13 +340,13 @@ Possible awards:
 
 A landing should be stable, not merely a momentary collision.
 
-**Agreed direction:** duration and velocity thresholds need tuning and are
-good candidates for adjustable debug values. Final values are not invented
-here.
+**Agreed direction:** stable-landing/stillness duration defaults to
+**0.3 seconds** for playtesting. Velocity and other thresholds need tuning
+and are good candidates for adjustable debug values.
 
 Parameters that may be useful to expose in debug controls:
 
-- Minimum stable-contact duration.
+- Minimum stable-contact/stillness duration, default 0.3 seconds.
 - Maximum linear velocity for a stable landing.
 - Maximum angular velocity for a stable landing.
 - Maximum vertical velocity, if separate from total linear velocity.
@@ -409,13 +411,13 @@ final checkpoint points =
   + time bonus
 ```
 
-The exact formulae are not settled. Velocity uses overall speed. Height is
-measured from the centre of the checkpoint block to the centre of the player
-block at the time of passing the qualifying checkpoint geometry. Whether
-that is signed vertical difference or absolute centre distance still needs
-defining in implementation. Checkpoint points enter the unbanked combo and
-are affected by
-the combo multiplier when the combo banks. The final time bonus is also
+Checkpoint “height” is the **magnitude of the vector separating the centres**
+of the checkpoint block and player block at the time of passing the
+qualifying checkpoint geometry: `|playerCentre - checkpointCentre|`.
+Velocity bonus uses **overall speed**, the magnitude of the velocity vector:
+`|velocity|`. Exact point coefficients/formulae remain debug tuning values.
+Checkpoint points enter the unbanked combo and are affected by the combo
+multiplier when the combo banks. The final time bonus is also
 affected by the combo multiplier; on successful completion the active combo
 is banked before final score calculation.
 
@@ -457,7 +459,7 @@ Uncapped bonuses are an agreed principle, but they create predictable risks:
 Bill is open to player exploration here and does not currently see a need to
 prevent every possible route to height or speed. Possible formula choices
 that do not impose a hard cap include linear rather than exponential
-formulae and height formula based on centre-to-centre measurement. Directional velocity
+formulae and height formula based on centre-separation magnitude. Directional velocity
 and excluding bonuses from multipliers are no longer the chosen direction:
 overall speed is used and bonuses are multiplied.
 
@@ -532,12 +534,12 @@ Open questions:
 
 **Agreed decisions:**
 
-- Penalty is the larger of a percentage reduction and a fixed minimum value.
-  Percentage is stored in level data, starting at 10%; percentage and fixed
-  minimum are debug tuning candidates.
+- Penalty defaults to `max(1000, 10% of current score)`. Percentage is
+  stored in level data; percentage and fixed minimum are debug tuning
+  values.
 - Score may go below zero.
 - Falling breaks the combo and loses unbanked combo points.
-- Banked points from completed combos are retained apart from the percentage
+- Banked points from completed combos are retained apart from the fall
   penalty.
 - Player respawns at the most recently passed checkpoint, thrust is restored
   initially, timer keeps running, and gameplay continues.
@@ -545,13 +547,12 @@ Open questions:
   locked out; the text disappears when control returns. Duration is a tuning
   question.
 
-The fixed minimum ensures falling can drive score negative even when a
-percentage of current score would be small or zero. Exact formula still needs
-care: for example, penalty magnitude could be
-`max(fixedMinimum, percentage * max(bankedScore, 0))`, subtracted from banked
-score. That formula is a proposal, not yet agreed. A possible future silly
-achievement for a particularly bad negative score is noted but not designed
-here.
+The fixed minimum of 1000 ensures falling can drive score negative even when
+10% of current score is small, zero or negative. Implementation should treat
+current score as banked score unless Bill decides otherwise, because unbanked
+combo points are already discarded when the combo breaks. A possible future
+silly achievement for a particularly bad negative score is noted but not
+designed here.
 
 ---
 
@@ -587,8 +588,8 @@ bonuses.
 The scoring model therefore needs at least two distinct values:
 
 - **Banked score:** points already secured for the current level attempt.
-  The fall percentage penalty applies to current score, and banked score may
-  go below zero.
+  The fall penalty defaults to `max(1000, 10% of current score)` and banked
+  score may go below zero.
 - **Unbanked combo points:** base potential points accumulated by the current
   combo before the multiplier is applied. They are displayed as at risk and
   are multiplied and added to banked score only when the combo completes
@@ -611,8 +612,7 @@ the distinction clear, although the exact layout is not decided.
   playtesting.
 - Successful goal completion banks the active combo before final score
   calculation.
-- Falling breaks the combo: unbanked points are discarded, the percentage
-  fall penalty applies, and the player respawns.
+- Falling breaks the combo: unbanked points are discarded, the fall penalty applies, and the player respawns.
 - Trick-level timer expiry during an active combo loses the unbanked points.
   The player is expected to watch the timer and finish the combo.
 - Goal-level hard timer expiry is an unsuccessful run; unbanked points do
@@ -636,13 +636,15 @@ the whole combo.
 - The HUD communicates multiplier and time remaining.
 - A large impact extends the timer.
 
-A **0.5-second combo window** has been suggested, but its value is not known
-and needs playtesting. It is short, so implementation and playtesting need
-to check whether airborne rotations, checkpoint approaches and impact
-recovery can realistically chain within it. Pending rotations may need to
+Default playtesting values are a **0.6-second combo window** and
+**0.3-second stillness/stable-landing duration**. Stillness is deliberately
+shorter than the combo window. Both need playtesting: implementation should
+check whether airborne rotations, checkpoint approaches and impact recovery
+can realistically chain within 0.6 seconds. Pending rotations may need to
 extend the window or count as combo activity, but that is not decided.
-Deliberately staying still is an intended way to bank a combo, so stillness
-or stable-landing detection should not be treated as accidental expiry.
+Deliberately staying still for 0.3 seconds is an intended way to bank a
+combo, so stillness/stable-landing detection should not be treated as
+accidental expiry.
 
 ### Variety bonus
 
@@ -666,6 +668,9 @@ tracking should not accidentally make those one-time events repeatable.
 - A new combo starts with multiplier **1**.
 - For each subsequent trick completed in the combo, **1 is added** to the
   multiplier.
+- Anything performed in active gameplay counts as a completed trick/action
+  for multiplier growth, including rotations, face contacts, checkpoints,
+  impacts and landings when they emit scoring events.
 - Each trick/action adds base points to the combo.
 - When the combo banks, the combo score is multiplied by the multiplier.
 - The multiplier has **no cap** currently; uncapped growth is considered
@@ -677,13 +682,11 @@ tracking should not accidentally make those one-time events repeatable.
 
 Open questions:
 
-- Which scoring events count as a completed trick for multiplier growth:
-  rotations only, or also face contacts, checkpoints, impacts and landings?
-  Highest-combo records count all scoring actions, but multiplier growth
-  wording still needs implementation definition.
+- How are passive or repeated contact events prevented from counting as
+  “performed in active gameplay” and inflating the multiplier?
 - Does the displayed unbanked value show base points, multiplied potential,
   or both base points and multiplier separately?
-- With a short combo window and uncapped multiplier, how are very rapid
+- With a 0.6-second combo window and uncapped multiplier, how are very rapid
   repeated impact/contact events prevented from creating absurd multipliers
   without removing the intended chaos?
 
@@ -1342,9 +1345,9 @@ Height and speed scoring are feasible after adding:
 - Previous and current player positions, so crossing can be tested as a
   segment rather than only a point in a volume.
 - Player linear velocity getter.
-- Height from checkpoint block centre to player block centre at qualifying
-  geometry crossing; signed versus absolute difference still to define.
-- Overall speed magnitude.
+- Magnitude of vector separating checkpoint and player centres at
+  qualifying geometry crossing.
+- Overall speed: magnitude of velocity vector.
 - Once-only visited/scored state per checkpoint.
 
 Segment-based crossing detection is preferable for high-speed fly-throughs,
@@ -1354,7 +1357,7 @@ gate may not be.
 
 The agreed design adds further requirements: all checkpoints required, in
 any order, once-only scoring into the unbanked combo, uncapped
-centre-to-centre height and overall-speed bonuses multiplied on banking, a
+centre-separation magnitude and overall-speed bonuses multiplied on banking, a
 multiplied goal-level time bonus, respawn updating to the most recently
 passed checkpoint, visible visited-state changes, a visually distinct
 chequered final checkpoint, and early final-checkpoint entry terminating the
@@ -1528,8 +1531,8 @@ than exposing the camera object broadly.
 | Checkpoint height/velocity | Player position, finish volume, velocity in Ammo | Checkpoint IDs/volumes, velocity getter, crossing segment, visited state | Uncapped-bonus exploits, tunnelling and crossing-point measurement |
 | Impacts | Applied impulse already scanned | Pre-step velocity, contact identity, aggregation, combo extension | Avoiding per-point/per-frame scoring |
 | Recovery bonus | Respawn and movement state | Impact threshold and not-falling recovery rule | Defining impact severity and farming limits |
-| Falling penalty | Fall detection and respawn | Banked/unbanked score, percentage/fixed-minimum penalty, combo break | Exact zero/negative formula; global fall threshold |
-| Combos | Timer and score fields | Scoring events, playtest window, multiplier starts 1 and +1 per subsequent trick, banking/breaking | Which events increment multiplier; rapid-event farming |
+| Falling penalty | Fall detection and respawn | Banked/unbanked score, `max(1000, 10% current score)`, combo break | Current-score definition; global fall threshold |
+| Combos | Timer and score fields | Scoring events, 0.6s window, 0.3s stillness, multiplier starts 1 and +1 per subsequent active-gameplay trick | Passive/repeated event farming |
 | Notifications | DOM HUD and follow camera | Projection helper, pooled notification layer, banked/unbanked display | Overlap and DOM update cost |
 | Trick levels | Timer and timeout state | Mode definition and score finalisation | Active combo is lost at expiry; level lifecycle |
 | Goal levels | Finish volume and completion state | Required checkpoints in any order, early-final termination, time bonus | Warning presentation; hard-timer failure |
@@ -1585,31 +1588,31 @@ These are documented for future work. They were not fixed in this task.
 
 Potential design contradictions needing resolution are not hidden in the
 implementation list; they are recorded as open questions in section 11. The
-most important are exact fall-penalty formula at zero/negative score, which
-events increment the uncapped multiplier, combo-window/stillness tuning, and
-checkpoint height/overall-speed formulae. None of these prevents starting
-the contact-event and scoring-state steps if values are parameterised.
+most important are passive/repeated events inflating the uncapped multiplier,
+combo-window/stillness tuning, checkpoint bonus coefficients and impact
+thresholds/formula. Step 1 defaults are now sufficient to start Step 2 and
+Step 3 if values are parameterised.
 
 ---
 
 ## 10. Suggested implementation order
 
-### Step 1: Settle the remaining prototype rules
+### Step 1: Prototype rules settled for implementation
 
-The major decisions are now recorded. Before coding the first scoring slice,
-settle:
+Step 1 is settled enough to start implementing:
 
-- Exact percentage/fixed-minimum fall-penalty formula at zero and negative
-  banked score.
-- Which scoring events count as completed tricks for multiplier growth.
-- Combo-window value and stillness/stable-landing banking behaviour for
-  playtesting.
-- Checkpoint centre-to-centre height definition and height/overall-speed
-  formulae.
-- Final-breakdown face/all-six-faces debug values.
-- Stable-landing and top-contact duration debug parameters.
+- Fall penalty defaults to `max(1000, 10% of current score)`.
+- Anything performed in active gameplay counts for multiplier growth.
+- Combo window defaults to 0.6 seconds; stillness/stable-landing duration
+  defaults to 0.3 seconds.
+- Checkpoint height is magnitude of centre-separation vector; overall speed
+  is magnitude of velocity vector. Point coefficients remain debug tuning
+  values.
+- Final-breakdown face defaults are top 100, side 250, underneath/bottom
+  1000. All-six-faces value remains to be chosen.
+- Top-surface contact for pending rotations defaults to instant.
 
-Exact point values can remain tuning constants.
+Exact point values remain tuning constants.
 
 ### Step 2: Add contact identity and gameplay events
 
@@ -1629,10 +1632,10 @@ and sound.
 - Create a scoring module separate from rendering and Ammo.
 - Accept scoring events with type, base points, block/face/checkpoint
   identity and time.
-- Implement playtest combo window, timer-expiry banking, deliberate
-  stillness/stable-landing completion, falling break, trick-expiry loss,
-  goal-completion banking, variety and uncapped multiplier starting at 1
-  with +1 per subsequent trick.
+- Implement 0.6-second combo window, timer-expiry banking, 0.3-second
+  deliberate stillness/stable-landing completion, falling break, trick-expiry
+  loss, goal-completion banking, variety and uncapped multiplier starting at
+  1 with +1 per subsequent active-gameplay trick.
 - Keep banked score, unbanked base combo points, multiplier and level
   finalisation distinct.
 - Unit-test combo sequences without needing a browser or physics world.
@@ -1641,8 +1644,8 @@ and sound.
 
 - Remove health dependencies listed in section 7.1.
 - Remove falls as a displayed statistic.
-- Apply the larger of percentage and fixed-minimum fall penalty once;
-  percentage initially 10%, both debug-tunable.
+- Apply `max(1000, 10% of current score)` fall penalty once; percentage and
+  minimum debug-tunable.
 - Break the combo and discard unbanked points.
 - Preserve banked score and level progress through respawn.
 - Respawn at the most recently passed checkpoint, restore thrust, keep timer
@@ -1680,8 +1683,8 @@ and sound.
 - Record all-six-faces completion for final breakdown, not live combo.
 - Add uncapped impact awards above a minimum threshold; bigger impacts award
   more and qualifying large impacts extend the combo.
-- Add stable-landing detection with debug-tunable thresholds; stable landing
-  probably completes the combo immediately.
+- Add stable-landing detection with 0.3-second default stillness duration
+  and debug-tunable thresholds; stable landing probably completes the combo.
 
 ### Step 8: Generalise checkpoints
 
@@ -1692,8 +1695,8 @@ and sound.
 - Update respawn to the most recently passed checkpoint.
 - Add segment crossing detection and crossing-point height/overall-speed
   sampling.
-- Add uncapped centre-to-centre height and overall-speed bonuses and
-  multiplied goal time bonus.
+- Add uncapped centre-separation magnitude and overall-speed magnitude
+  bonuses and multiplied goal time bonus; coefficients debug-tunable.
 - Add visited-state visuals, chequered final checkpoint, clear early-final
   warning, and early-final termination with no score counted.
 
@@ -1726,36 +1729,33 @@ debug interface, but it is not a prerequisite for the scoring model itself.
 
 ### Step 11: Tune and expand
 
-- Playtest scoring values, combo window, uncapped multiplier,
-  percentage/fixed-minimum fall penalty and stable-landing thresholds.
+- Playtest scoring values, 0.6-second combo window, 0.3-second stillness,
+  uncapped multiplier, fall penalty and stable-landing thresholds.
 - Check for farming loops and uncapped checkpoint/impact exploits.
 - Consider the negative-score achievement.
 - Consider sound effects driven by the same scoring events.
 
 ---
 
-## 11. Remaining design questions and implementation readiness
+## 11. Remaining questions and implementation readiness
 
-This is probably the last design pass for now. The remaining items are mostly
-tuning values or implementation definitions that can be parameterised in
-debug controls. None is an urgent blocker to starting Step 2 (contact identity
-and gameplay events) or Step 3 (banked/unbanked scoring state), provided the
-implementation does not hard-code speculative values.
+Yes: Step 1 is clear enough to start implementing Step 2 (contact identity
+and gameplay events) and Step 3 (banked/unbanked scoring state). Remaining
+items are tuning values or implementation safeguards, not design blockers,
+provided defaults are parameterised in debug controls.
 
-Questions that will need answers during implementation/playtesting:
+Questions to answer during implementation/playtesting:
 
-1. Exact fall-penalty formula: is percentage calculated from banked score
-   only, and is penalty magnitude
-   `max(fixedMinimum, percentage * max(bankedScore, 0))`?
-2. Which scoring events count as a completed trick for multiplier growth:
-   rotations only, or also face contacts, checkpoints, impacts and landings?
-3. What combo-window value works in practice, do pending rotations extend it,
-   and how exactly does deliberately staying still bank a combo?
-4. Checkpoint height is centre-to-centre, but is it signed vertical
-   difference or absolute distance, and what height/overall-speed formulae
-   should be used?
-5. Exact face, final-breakdown and all-six-faces values; debug tuning values
-   for now.
+1. Does “current score” in `max(1000, 10% of current score)` mean banked
+   score only? Practical interpretation is yes, because unbanked combo points
+   are already lost when falling breaks the combo.
+2. How are passive or repeated contact events prevented from counting as
+   active-gameplay tricks and inflating the uncapped multiplier?
+3. Do pending rotations extend the 0.6-second combo window?
+4. What point coefficients convert checkpoint centre-separation magnitude and
+   overall-speed magnitude into bonuses?
+5. What is the all-six-faces completion value, and do live face-contact
+   values use the same 100/250/1000 defaults as final breakdown?
 6. Which future block types participate in six-face scoring? To be decided
    when those types are introduced.
 7. Exact impact measure, threshold series and unbounded formula, ensuring
@@ -1769,9 +1769,7 @@ Questions that will need answers during implementation/playtesting:
 
 The agreed direction now has a clear scoring shape: banked score is secured,
 combo base points are at risk until the combo completes and are then
-multiplied without a cap, falling applies the larger of a level-defined
-percentage penalty and a fixed minimum
-and breaks the combo, trick-timer expiry loses an active combo, successful
+multiplied without a cap, falling applies `max(1000, 10% of current score)` and breaks the combo, trick-timer expiry loses an active combo, successful
 goal completion banks it, rotations count regardless of axis and normally
 need top-surface contact or a checkpoint to enter the combo, normal-block
 faces score once per level with all-six completion in the final breakdown,
