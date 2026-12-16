@@ -336,6 +336,9 @@ function createFpsGraph() {
 
     let fpsGraphContainer = document.createElement('div');
     fpsGraphContainer.setAttribute('id','fpsGraphContainer');
+    // Hidden for now: the bars do not sit correctly inside their box.
+    // Keep the graph code and FPS history so it can be re-examined later.
+    fpsGraphContainer.hidden = true;
 
     let bars = document.createElement('ul');
     bars.setAttribute('id','bars');
