@@ -92,6 +92,9 @@ function addDebugHud() {
     addRule('#debugHud', 'width: min(300px, 70vw);');
     addRule('#debugHud', 'font-size: 10px;');
     addRule('#debugHud', 'z-index: 4;');
+    addRule('#debugHud', 'max-height: calc(100% - 16px);');
+    addRule('#debugHud', 'overflow-y: auto;');
+    addRule('#debugHud', 'box-sizing: border-box;');
     addRule('#tableContainer', 'margin: 5px;');
     addRule('#tableContainer', 'text-align: center;');
     addRule('h1', 'margin: 5px;');
