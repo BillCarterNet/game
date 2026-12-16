@@ -12,8 +12,8 @@ This document uses four labels:
 - **Open question** — a decision that still needs to be made.
 - **Current implementation** — what the code does today.
 
-Exact point values, combo timings and multipliers are deliberately not settled
-in this document. The examples are illustrative.
+Exact point values and formulae remain tuning decisions unless explicitly
+recorded below. The examples are illustrative.
 
 ---
 
@@ -55,8 +55,9 @@ cleanly. It has not been removed as part of this documentation task.
 **Agreed decisions:**
 
 - Falling out of the playable world does not end the level or the run.
-- Falling applies a **fixed score penalty**.
-- The penalty amount is defined in the level data.
+- Falling applies a **percentage reduction to current score**.
+- The percentage is defined in the level data; 10% is the current starting
+  value for playtesting.
 - The player respawns and gameplay continues.
 - Falling **breaks the current combo**.
 - Unbanked combo points are lost when the combo is broken.
@@ -73,10 +74,11 @@ possible future idea, not a current requirement.
 
 Remaining **open questions**:
 
-- What fixed penalty values are appropriate for different levels?
-- Is the respawn point always the start or latest checkpoint, or could some
-  levels define another recovery point?
+- Does the percentage apply to banked score only, and how is it calculated
+  when banked score is zero or negative?
 - Should there be a brief control lockout or visual transition after respawn?
+  This is currently favoured because it may limit bugs, but its form and
+  duration are undecided.
 - Should thrust restoration become a debug option, a level option, or remain
   a fixed rule after playtesting?
 
@@ -94,7 +96,7 @@ level-type framework.
 - The level is time-limited, with the limit defined in level data.
 - It cannot be ended early voluntarily.
 - The score is finalised when the timer expires.
-- Falling applies the level's fixed penalty, breaks the combo, respawns the
+- Falling applies the level's percentage score penalty, breaks the combo, respawns the
   player and does not end the level early.
 
 **Proposal:**
@@ -110,8 +112,8 @@ Open questions:
 - Does reaching an optional target add time or points?
 - Is there a target score or medal thresholds, in addition to per-level
   records?
-- When the timer expires during an active combo, is that combo banked,
-  lost, or partially banked? This needs an explicit decision; see section 4.
+- If the timer expires during an active combo, unbanked combo points are
+  lost. The player is expected to watch the timer and finish the combo.
 
 ### 2.2 Goal-based levels
 
@@ -121,11 +123,11 @@ Open questions:
 - All required checkpoints must be visited for successful completion.
 - Required checkpoints do **not** need to be visited in a prescribed order.
 - The final/end checkpoint completes the level only when the other required
-  checkpoints have also been visited. If the player reaches the final
-  checkpoint first, the exact behaviour still needs deciding; see below.
+  checkpoints have also been visited. Reaching it before then terminates
+  the player's go and the score does not count.
 - The score counts only on successful completion.
 - Completing the level awards a time bonus.
-- Falling applies the level's fixed penalty, breaks the combo, respawns the
+- Falling applies the level's percentage score penalty, breaks the combo, respawns the
   player and does not automatically invalidate the run.
 - Checkpoints, including the final checkpoint, can be reached by flying
   through them. The player must not be required to land on a checkpoint.
@@ -134,19 +136,14 @@ Additional checkpoints may be placed at opposite sides of a level to create
 exploration or challenge: the player chooses the route and order, but must
 visit all required checkpoints.
 
-Open questions:
+Further agreed decisions:
 
-- If the hard timer expires before completion, is the run simply failed with
-  no final score, or is some record still updated?
-- If the player passes through the final checkpoint before visiting all
-  required checkpoints, does it score but not complete, remain unvisited
-  until requirements are met, or complete only on a later pass?
-- Are all checkpoints required, or can a level also contain optional
-  checkpoints?
-- Does passing a checkpoint always update the respawn point, or are scoring
-  checkpoints and respawn checkpoints separate concepts?
-- Can the player choose a respawn checkpoint, or is it always the most
-  recently visited one?
+- All checkpoints are required; there are no optional checkpoints in the
+  current design.
+- Every ordinary checkpoint updates respawn to the most recently passed
+  checkpoint. The player does not choose the respawn checkpoint.
+- If the hard timer expires before completion, the run is not successful and
+  does not update combo records.
 
 ### 2.3 Important current-code clarification
 
@@ -180,8 +177,14 @@ system, described in sections 4 and 7.
 - Avoid double-counting and avoid overloading the detection system.
 - Fast spinning should make the rotation count increase quickly and visibly.
 - Rotation tricks normally require a successful landing before they score.
-- A possible exception is passing through the final/end checkpoint: a
-  rotation completed as part of that successful finish may still count.
+- For now, a successful landing for pending rotations means another contact
+  with a top surface. This is deliberately simpler than the stable-landing
+  definition in section 3.3 and may be revisited.
+- Passing through an ordinary checkpoint adds pending rotations to the
+  current combo; they bank only when that combo completes.
+- Passing through the final/end checkpoint as part of a successful finish
+  can also count pending rotations, and the combo is banked before final
+  score calculation.
 
 Possible awards:
 
@@ -210,13 +213,17 @@ Design requirements:
 period:
 
 1. Completed rotations increment a pending rotation count.
-2. A successful stable landing converts pending rotations into one scoring
-   event, or one event per rotation if combo variety requires it.
+2. Contact with a top surface converts pending rotations into combo points.
+   If that contact also qualifies as a stable landing, the combo completes
+   and banks immediately under the current tentative rule in section 4.
 3. Falling out of the world discards pending rotations and breaks the combo.
-4. Passing through the final checkpoint in a way that successfully completes
-   the level can convert pending rotations before finalisation.
-5. Ordinary block contact, impact or checkpoint crossing can extend the
-   combo without necessarily banking the pending rotation points.
+4. Passing through an ordinary checkpoint adds pending rotations to the
+   current combo; they remain unbanked until combo completion.
+5. Passing through the final checkpoint in a way that successfully completes
+   the level converts pending rotations and banks the combo before
+   finalisation.
+6. If a trick-level timer expires with rotations pending or in an active
+   combo, those unbanked points are lost.
 
 This keeps rotation detection separate from combo banking. The rotation
 system reports completed rotations and landing/finish outcomes; the scoring
@@ -227,15 +234,13 @@ Open questions:
 - Does a 180-degree flip that lands upside down count as a rotation trick, a
   landing, or both? It is not a completed 360-degree rotation under the
   current decision.
-- What exactly counts as a successful landing for pending rotations: stable
-  landing as defined in section 3.3, any sustained contact, or remaining in
-  the world after contact?
 - If the player completes rotations, hits a block, bounces and rotates again
-  before landing, is that one pending sequence or several?
-- Does passing an ordinary checkpoint bank pending rotations, or only the
-  final checkpoint on successful completion?
-- If the timer expires while rotations are pending in a trick level, are
-  they lost?
+  before top-surface contact or a checkpoint, is that one pending sequence
+  or several?
+- Does top-surface contact need any minimum duration or orientation check,
+  or is any clear top-face contact sufficient?
+- How are pending rotations counted as combo actions for records: one action
+  per rotation, or one action for the whole pending sequence?
 
 ### 3.2 Block interaction and six-face exploration
 
@@ -263,7 +268,18 @@ Design requirements:
 - Contact with different blocks and faces can still contribute to combo
   variety when those faces have not already scored.
 - The all-six-faces bonus is awarded once per block per level, when the
-  sixth distinct face is first scored.
+  sixth distinct face is first touched.
+- For now, six-face scoring is limited to **normal blocks**. Start, finish
+  and checkpoint blocks are excluded. Block type is ultimately expected to
+  be indicated by colour.
+- Face contact should be lenient: if the player thinks they touched the
+  face, it should normally count. No high minimum impact speed or long
+  contact duration is intended.
+- A face or checkpoint remains consumed for the level even if its unbanked
+  combo points are later lost by falling.
+- Final score calculation may include a breakdown of faces touched and
+  additional points for face exploration. The all-six-faces bonus is part of
+  that post-completion/final breakdown rather than the live combo.
 
 #### Avoiding double-counting
 
@@ -278,12 +294,18 @@ bit 4: local +Z side
 bit 5: local -Z side
 ```
 
-When a clear face contact is detected:
+When a clear face contact is detected on a normal block:
 
-1. If that face bit is already set, award no face points.
-2. If it is not set, set it and emit one face-scoring event.
-3. If the mask becomes all six bits and the completion bonus has not yet
-   been awarded for that block, emit one additional completion event.
+1. If that face bit is already set, award no further face points.
+2. If it is not set, set it and emit one face-scoring event into the current
+   combo.
+3. If the mask becomes all six bits, record the block as complete for the
+   final score breakdown. Do not emit the all-six-faces bonus into the live
+   combo.
+4. If the combo is later broken, the face bit and completion record remain
+   consumed/recorded for the level, even though unbanked face points are
+   lost. The final breakdown can still recognise faces touched and completed
+   blocks according to the finalisation rules.
 
 The mask and completion flag reset when a new level attempt starts. They do
 not reset on respawn, combo expiry or combo break; otherwise the player
@@ -291,17 +313,14 @@ could farm the same faces repeatedly within one level.
 
 Open questions:
 
-- Do start, checkpoint and finish blocks participate in six-face scoring, or
-  are some blocks excluded?
-- Does face contact need a minimum impact speed or contact duration?
-- If a face is touched during a combo that is later broken by falling, the
-  face points are unbanked and lost, but the face has still been used for
-  the level. Is that intended, or should face availability be restored?
-  The current once-per-level decision suggests it remains used, but this
-  interaction with combo banking needs explicit confirmation.
-- Does the all-six-faces bonus enter the current combo, or is it banked
-  immediately as an exploration bonus?
 - Are face values defined globally, per block type, or per level?
+- How much additional final-breakdown value is given for faces touched and
+  all-six-faces completion, and does that breakdown apply in trick levels as
+  well as successful goal levels?
+- If a goal run fails by timer expiry or early final-checkpoint entry, does
+  the face breakdown count for anything, or is it only shown as information?
+- Which future block types, identified by colour, should participate in
+  six-face scoring beyond normal blocks?
 
 ### 3.3 Stable landings
 
@@ -345,8 +364,16 @@ Open questions:
 
 - Preserve fly-through checkpoint behaviour.
 - Checkpoints do not need to be visited in a prescribed order.
-- All required checkpoints must be visited for successful goal-level
-  completion.
+- All checkpoints are required and must be visited for successful goal-level
+  completion; there are no optional checkpoints currently.
+- Ordinary checkpoint points enter the unbanked combo.
+- Checkpoint height/velocity bonuses and the goal time bonus are affected by
+  combo multipliers.
+- Velocity bonus uses overall speed, not only directional speed.
+- Every ordinary checkpoint updates respawn to the most recently passed
+  checkpoint; the player does not choose.
+- Entering the final checkpoint before all required checkpoints are visited
+  terminates the player's go and the score does not count.
 - Each checkpoint scores only once per level.
 - Height and velocity bonuses are uncapped in principle.
 - Goal-based levels award a time bonus.
@@ -378,21 +405,16 @@ final checkpoint points =
   + time bonus
 ```
 
-The exact formulae are not settled. Height might be measured relative to the
-checkpoint centre or gate, and velocity might be total speed or speed in a
-defined crossing direction. Those choices affect exploits and must be made
-explicitly before implementation.
+The exact formulae are not settled. Velocity uses overall speed. Height
+still needs a defined reference point, such as checkpoint centre, gate or
+block top. Checkpoint points enter the unbanked combo and are affected by
+the combo multiplier when the combo banks. The final time bonus is also
+affected by the combo multiplier; on successful completion the active combo
+is banked before final score calculation.
 
-It also needs deciding whether checkpoint points:
-
-- Enter the current combo as unbanked points;
-- Are banked immediately because the checkpoint can score only once; or
-- Use a hybrid, such as base points banked immediately and height/velocity
-  bonuses entering the combo.
-
-The same question applies to the final time bonus, although successful
-completion is a natural point at which to bank everything that is allowed to
-count.
+A checkpoint remains consumed for the level even if its unbanked points are
+later lost by falling. The same applies to face points. Final score
+breakdown may still recognise exploration, as described in section 3.2.
 
 #### Risks of uncapped height and velocity bonuses
 
@@ -419,15 +441,18 @@ Uncapped bonuses are an agreed principle, but they create predictable risks:
 - **Measurement timing:** height and velocity must be sampled at the
   crossing point, interpolated between frames if necessary, not simply at
   the next rendered frame after the player has travelled beyond the gate.
-- **Combo interaction:** if uncapped checkpoint bonuses enter a combo and
-  are then multiplied, the result can grow much faster than the underlying
-  height or velocity. Whether checkpoint bonuses are multiplied needs a
-  decision.
+- **Combo interaction:** uncapped checkpoint bonuses enter a combo and are
+  multiplied when it banks. Because the multiplier itself is currently
+  uncapped, the result can grow much faster than the underlying height or
+  velocity. This is accepted as potentially more interesting, but it makes
+  formula choice and playtesting important.
 
-Possible mitigations that do not impose a hard cap include linear rather
-than exponential formulae, diminishing returns, directional velocity,
-height measured only above a defined gate, and excluding checkpoint bonuses
-from combo multipliers. None of these is decided yet.
+Bill is open to player exploration here and does not currently see a need to
+prevent every possible route to height or speed. Possible formula choices
+that do not impose a hard cap include linear rather than exponential
+formulae and height measured only above a defined gate. Directional velocity
+and excluding bonuses from multipliers are no longer the chosen direction:
+overall speed is used and bonuses are multiplied.
 
 #### Checkpoint visibility and presentation
 
@@ -439,10 +464,12 @@ from combo multipliers. None of these is decided yet.
   translucent, changes colour, or otherwise visibly changes state.
 - The final checkpoint uses a black-and-white chequered finish banner or
   equivalent finish-line presentation.
-- If required checkpoints remain unvisited, the final checkpoint should
-  communicate that it is not yet active for completion, without becoming
-  invisible. For example, the chequered banner could be dimmed or show a
-  remaining-checkpoint count nearby.
+- If required checkpoints remain unvisited, the final checkpoint is
+  dangerous: entering it terminates the go with no score counted. Its
+  presentation should communicate that clearly, for example by dimming the
+  chequered banner, using a warning state, or showing a
+  remaining-checkpoint count nearby. It should not look safely inactive if
+  entering it actually ends the attempt.
 - Checkpoint state should be readable from a distance and in both portrait
   and landscape mobile layouts.
 
@@ -452,10 +479,11 @@ Open questions:
   entered from any direction, or beacons above blocks?
 - Does a visited checkpoint disappear completely or remain as a faint marker
   for navigation/respawn?
-- Does the final checkpoint score height/velocity if visited before all
-  required checkpoints, or only when it completes the level?
-- Does an ordinary checkpoint update respawn even if crossed at high speed
-  or from an unusual direction?
+- How clearly should the final checkpoint warn that entering it early ends
+  the attempt?
+- Does an ordinary checkpoint update respawn even if crossed backwards or
+  from an unusual direction? Current decision is every checkpoint updates
+  respawn, but trigger-volume direction rules still need defining.
 
 ### 3.5 Impacts
 
@@ -472,37 +500,44 @@ Possible awards:
   part of a combo.
 
 Impact scoring must be event-based. It must not reward every contact point
-or every frame of sustained contact. It also needs protection against
-farming by repeatedly dropping a short distance onto the same block.
+or every frame of sustained contact. There should be a minimum threshold to
+register an impact. Above that threshold, bigger impacts award bigger
+scores and impact awards are uncapped.
 
-Unlike checkpoint height/velocity bonuses, no decision has been made that
-impact points are uncapped. Impact caps or diminishing returns remain open.
+**Current decision:** recovery is broadly anything other than falling out of
+the world. A qualifying large impact extends the combo; if the player does
+not fall, continuing play counts as recovery for this purpose.
 
 Open questions:
 
 - Is impact severity based mainly on normal closing speed, applied impulse,
-  or a combination?
+  overall speed change, or a combination?
 - Does a glancing impact score differently from a head-on impact?
-- What counts as recovery: remaining in the world, regaining control,
-  landing stably, or performing another scoring action within a window?
-- Should very large impacts have diminishing returns beyond a cap?
-- Does every qualifying impact extend the combo timer, or only impacts above
-  a severity threshold?
+- What minimum threshold registers an impact, and what threshold counts as a
+  large impact that extends the combo?
+- How is repeated short-drop impact farming limited if awards are uncapped?
+  The minimum threshold and event aggregation are the first protections.
 
 ### 3.6 Falling penalties
 
 **Agreed decisions:**
 
-- Fixed penalty defined in level data.
+- Percentage reduction in current score, with the percentage stored in level
+  data. 10% is the current starting value.
 - Score may go below zero.
 - Falling breaks the combo and loses unbanked combo points.
-- Banked points from completed combos are retained apart from the penalty.
-- Player respawns, thrust is restored initially, timer keeps running, and
-  gameplay continues.
+- Banked points from completed combos are retained apart from the percentage
+  penalty.
+- Player respawns at the most recently passed checkpoint, thrust is restored
+  initially, timer keeps running, and gameplay continues.
+- A brief respawn control lockout or visual transition is favoured because
+  it may limit bugs, but its exact form is undecided.
 
-The penalty amount itself is level data and a tuning decision. A possible
-future silly achievement for a particularly bad negative score is noted but
-not designed here.
+The percentage formula needs care at zero and negative scores. For example,
+reducing a negative banked score by 10% could mean making it more negative,
+moving it towards zero, or applying a minimum penalty. That is an open
+question. A possible future silly achievement for a particularly bad
+negative score is noted but not designed here.
 
 ---
 
@@ -519,7 +554,8 @@ Example sequence:
 2. Hit the underside of a block.
 3. Bounce off another block.
 4. Fly through a checkpoint.
-5. Land successfully, banking pending rotation points into the combo.
+5. Contact a top surface or stable-land, adding pending rotation points to
+   the combo and possibly completing it.
 
 The sequence could award individual trick points plus combo or multiplier
 bonuses.
@@ -537,10 +573,12 @@ bonuses.
 The scoring model therefore needs at least two distinct values:
 
 - **Banked score:** points already secured for the current level attempt.
-  Fall penalties subtract from this value, and it may go below zero.
-- **Unbanked combo points:** potential points accumulated by the current
-  combo. They are displayed as at risk and are added to banked score only
-  when the combo completes successfully.
+  The fall percentage penalty applies to current score, and banked score may
+  go below zero.
+- **Unbanked combo points:** base potential points accumulated by the current
+  combo before the multiplier is applied. They are displayed as at risk and
+  are multiplied and added to banked score only when the combo completes
+  successfully.
 
 The HUD and notifications should not present unbanked points as if they were
 already secured. A display such as `Banked 1,250  Combo +640 x3` would make
@@ -548,27 +586,28 @@ the distinction clear, although the exact layout is not decided.
 
 ### How a combo completes or breaks
 
-**Proposal:** the normal successful completion is combo timer expiry. When
-the timer expires without the player falling out of the world, the unbanked
-combo points are added to banked score and the combo state resets.
+**Current decisions:**
 
-Falling is an explicit break: unbanked points are discarded, the fixed fall
-penalty is subtracted from banked score, and the player respawns.
+- Combo timer expiry completes the combo successfully. The unbanked base
+  points are multiplied and added to banked score, then combo state resets.
+- Stable landing probably completes a combo immediately for now. This may be
+  revisited after playtesting.
+- Successful goal completion banks the active combo before final score
+  calculation.
+- Falling breaks the combo: unbanked points are discarded, the percentage
+  fall penalty applies, and the player respawns.
+- Trick-level timer expiry during an active combo loses the unbanked points.
+  The player is expected to watch the timer and finish the combo.
+- Goal-level hard timer expiry is an unsuccessful run; unbanked points do
+  not count and combo records are not updated.
+- Entering the final checkpoint before all required checkpoints are visited
+  terminates the go and the score does not count.
+- Manual restart abandons the attempt; unbanked points do not count.
 
-Other endings need explicit decisions:
-
-- Trick-level timer expiry during an active combo.
-- Goal-level hard timer expiry during an active combo.
-- Successful final-checkpoint completion during an active combo.
-- Manual restart during an active combo.
-- Stable landing: does it complete a combo immediately, or merely add points
-  and let the timer expire?
-
-Successful goal completion is a natural banking point, especially because a
-rotation completed as part of the finish may count. Trick-level timer expiry
-is less obvious: banking the active combo rewards play up to the final
-second, while losing it creates a harsh end-of-level cliff. This remains an
-open question.
+The interaction between top-surface contact for pending rotations and stable
+landing completing the combo needs care: a mere top contact can add pending
+rotations to the combo, while a stable landing can then complete and bank
+the whole combo.
 
 ### Combo window
 
@@ -580,10 +619,11 @@ open question.
 - The HUD communicates multiplier and time remaining.
 - A large impact extends the timer.
 
-Exact window length is not settled. It may need to differ by event type; for
-example, a long airborne rotation should not necessarily cause a combo to
-expire before the player has a chance to land. Pending rotations may need to
-pause, extend or otherwise interact with the combo timer.
+A **0.5-second combo window** is the current starting value for gameplay
+testing, not a final value. It is short, so implementation and playtesting
+need to check whether airborne rotations, checkpoint approaches and impact
+recovery can realistically chain within it. Pending rotations may need to
+extend the window or count as combo activity, but that is not decided.
 
 ### Variety bonus
 
@@ -602,22 +642,26 @@ tracking should not accidentally make those one-time events repeatable.
 
 ### Multipliers
 
-**Proposal:**
+**Current decisions:**
 
-- Sustaining a combo increases a multiplier.
-- The multiplier is capped to prevent runaway scoring.
-- The cap and growth rate are tuning values.
+- Each trick/action adds base points to the combo.
+- When the combo banks, the combo score is multiplied by the multiplier.
+- The multiplier has **no cap** currently; uncapped growth is considered
+  more fun.
+- Checkpoint height/velocity bonuses and the goal time bonus are affected
+  by the multiplier because they enter the combo/final combo calculation.
+- The all-six-faces bonus is not multiplied through the live combo because
+  it belongs to the final score breakdown.
 
 Open questions:
 
-- Does the multiplier apply to each event as it is added to unbanked points,
-  or is it applied to the whole combo when it banks?
-- Does the multiplier increase by event count, variety, elapsed combo time,
-  or total base points?
-- Are checkpoint height/velocity/time bonuses multiplied?
-- Are face-completion bonuses multiplied?
-- Does the displayed unbanked value include the current multiplier, or show
-  base points and multiplier separately?
+- How exactly does the multiplier grow: by number of scoring actions,
+  variety, elapsed combo time, base points, or another rule?
+- Does the displayed unbanked value show base points, multiplied potential,
+  or both base points and multiplier separately?
+- With a 0.5-second window and uncapped multiplier, how are very rapid
+  repeated impact/contact events prevented from creating absurd multipliers
+  without removing the intended chaos?
 
 ---
 
@@ -696,11 +740,11 @@ No HUD redesign is part of this documentation task.
 
 | Situation | Trick level | Goal-based level |
 | --- | --- | --- |
-| Timer expires | Finalise result; active-combo treatment open | Hard limit reached; successful completion no longer possible |
-| All required checkpoints visited, then final checkpoint | Not applicable | Complete level, award time bonus and finalise score |
-| Final checkpoint before requirements met | Not applicable | Behaviour open: score only, inactive, or later pass required |
-| Ordinary checkpoint | Optional scoring/respawn gate if present | Score once; order does not matter |
-| Fall out of world | Fixed penalty, combo breaks, respawn, continue | Fixed penalty, combo breaks, respawn, continue |
+| Timer expires | Finalise result; active unbanked combo is lost | Hard limit reached; run unsuccessful, combo records not updated |
+| All required checkpoints visited, then final checkpoint | Not applicable | Bank active combo, award time bonus, add final breakdown and finalise score |
+| Final checkpoint before requirements met | Not applicable | Terminate go; score does not count |
+| Ordinary checkpoint | Scoring/respawn gate if present; points enter combo | Required, score once into combo, order does not matter, updates respawn |
+| Fall out of world | Percentage penalty, combo breaks, respawn, continue | Percentage penalty, combo breaks, respawn, continue |
 | Large impact | Possible points, extends combo, no damage | Possible points, extends combo, no damage |
 | Manual restart | Reset attempt; cannot end trick level early voluntarily | Reset attempt |
 
@@ -717,6 +761,11 @@ No HUD redesign is part of this documentation task.
 - Thrust is restored after falling initially.
 - Timer does not pause during respawning.
 - Score may go below zero.
+- Ordinary checkpoint points enter the unbanked combo.
+- Checkpoint height/velocity bonuses and goal time bonus are multiplied.
+- Face/checkpoint availability remains consumed even if unbanked points are
+  lost by falling.
+- Final breakdown may add face-exploration and all-six-faces points.
 
 Remaining ambiguities are listed in section 11.
 
@@ -724,21 +773,33 @@ Remaining ambiguities are listed in section 11.
 
 **Agreed direction:** retain records per level, not only globally.
 
-For goal-based levels, proposed records include:
-
-- Fastest completion time.
-- Best combo by points.
-- Highest combo by number of scoring actions.
-- Highest final score should also be considered, even though it was not
-  explicitly listed, because final score is the main result of the mode.
-
-For trick levels, equivalent records should reflect the fixed time limit:
+For goal-based levels, records include:
 
 - Highest final score.
-- Best combo by points.
+- Fastest completion time.
+- Best combo by banked points.
+- Highest combo by number of scoring actions.
+
+For trick levels, equivalent records reflect the fixed time limit:
+
+- Highest final score.
+- Best combo by banked points.
 - Highest combo by number of scoring actions.
 - Fastest completion time does not apply because the level cannot be ended
   early and always runs to timer expiry.
+
+**Agreed record rules:**
+
+- Unbanked combos do not set records.
+- A banked combo must be associated with a successful/finalised run to
+  count. For goal levels that means successful completion; for trick levels
+  it means the run reaches timer-expiry finalisation.
+- A broken combo does not update combo records.
+- A timed-out goal run does not update combo records.
+- Highest combo counts all scoring actions, including impacts and face
+  contacts.
+- Levels hold a version and records hold that version, so records are tied
+  to the level version they were set on.
 
 #### Proposed record structure
 
@@ -762,20 +823,15 @@ For a trick level, `fastestCompletionSeconds` would be absent or null.
 
 Ambiguities to resolve:
 
-- Does best combo mean highest unbanked value reached, highest banked combo,
-  or highest combo in a successfully completed/finalised run?
-- If a combo is broken by falling, can it still set a best-combo record?
-- Does highest combo count scoring events, distinct trick types, rotations,
-  or all actions including impacts and face contacts?
-- Are records updated during a run, only on finalisation, or only on
-  successful goal completion?
-- If a goal run times out, can its best combo still be recorded?
-- Are negative-score records or a worst-score achievement stored?
-- What happens to records when a level is edited? A level version or content
-  hash may be needed so old records do not silently apply to a changed
-  level.
 - Are records local to the browser/device initially, or synchronised later?
   No backend is assumed in this document.
+- When a level version changes, are old-version records shown separately,
+  archived, or hidden?
+- Are negative-score records or a worst-score achievement stored?
+- For highest combo actions, how are pending rotations counted: one action
+  per rotation or one for the sequence?
+- Does best combo points mean the multiplied amount actually banked? Current
+  wording assumes yes, because unbanked combos do not count.
 
 ### 6.3 Debug controls and telemetry
 
@@ -792,7 +848,7 @@ such as:
 - Stable-landing duration and velocity/angular-velocity thresholds.
 - Whether thrust is restored after respawning.
 - Combo window, multiplier and scoring values during tuning.
-- Fall penalty override for testing, without changing level data.
+- Fall penalty percentage override for testing, without changing level data.
 - Checkpoint bonus formula parameters during tuning.
 
 #### B. Debug information / telemetry
@@ -810,6 +866,15 @@ such as:
 These could occupy different areas of the screen. Exact layout is not
 decided.
 
+Current debug cleanup direction:
+
+- Performance section is worth keeping, but minimum FPS can be removed.
+- Player, player movement and camera sections do not currently provide much
+  value and are candidates for removal or replacement by more relevant
+  telemetry.
+- Thrust controls belong in debug controls; collision/game-state/performance
+  information belongs in telemetry if retained.
+
 ### 6.4 Pause and frame stepping
 
 **Proposal:** investigate desktop debug controls for:
@@ -818,11 +883,11 @@ decided.
 - Single-frame stepping.
 - Advancing ten frames at a time.
 
-Possible shortcuts suggested by Bill:
+Agreed shortcuts for now:
 
 - `G`: pause/resume.
-- `H`: advance one frame.
-- `J`: advance ten frames.
+- `H`: advance one frame, only while paused.
+- `J`: advance ten frames, only while paused.
 
 Current key use includes WASD/arrows, Space, Enter, R, F and T, so G/H/J do
 not obviously conflict with existing game controls. They still need checking
@@ -932,7 +997,7 @@ finish/fall checks for 0.3 seconds. However:
   disappears with health removal.
 
 For the agreed system, respawn must preserve banked score and level
-progress, discard unbanked combo points, apply the level's fixed fall penalty
+progress, discard unbanked combo points, apply the level's percentage fall penalty
 once, restore thrust, keep the timer running, and reset pending rotation and
 contact state. A level-defined fall boundary or fall volumes should replace
 the assumption of one global Y threshold for future levels.
@@ -1052,8 +1117,8 @@ Applied impulse alone is not ideal:
 
 A scoring formula should probably use normal closing speed as the primary
 measure, with impulse as supporting evidence or a sanity check. Whether
-impact awards are capped or use diminishing returns remains open; this is
-separate from the agreed uncapped checkpoint height/velocity bonuses.
+impact awards are uncapped above a minimum registration threshold, with
+bigger impacts awarding bigger scores.
 
 The player controller overwrites horizontal velocity while input is held and
 raises upward velocity while thrusting. Impact calculations and recovery
@@ -1091,8 +1156,10 @@ A robust approach is to integrate orientation change over time:
 5. Track airborne/contact state separately.
 6. Increment a visible pending rotation count when accumulated rotation
    crosses each full-turn threshold.
-7. Convert pending rotations into combo points only on successful landing,
-   or on a qualifying successful final-checkpoint finish.
+7. Convert pending rotations into combo points on top-surface contact,
+   ordinary checkpoint crossing, or qualifying successful final-checkpoint
+   finish. They bank only when the combo completes, except that successful
+   goal completion banks the combo before finalisation.
 8. Discard pending rotations on falling out of the world.
 
 Because completed rotations count regardless of axis, elaborate flip/roll/yaw
@@ -1104,9 +1171,10 @@ angle accumulator is the starting point, but it needs playtesting against
 tumbling around changing axes.
 
 Respawn and level reset must clear pending rotation. Stable landing banks
-pending rotations into the combo. Ordinary contact or impact may extend the
-combo without necessarily banking pending rotations; the exact transition
-rules remain open.
+pending rotations into the combo. Ordinary checkpoint crossing adds pending
+rotations to the combo. Top-surface contact also adds them; stable landing
+probably completes and banks the combo immediately. Exact contact transition
+rules still need playtesting.
 
 ### 7.6 Block contact and contact-face identification
 
@@ -1238,8 +1306,9 @@ Height and speed scoring are feasible after adding:
 - Previous and current player positions, so crossing can be tested as a
   segment rather than only a point in a volume.
 - Player linear velocity getter.
-- Height relative to checkpoint top, centre or gate.
-- Speed magnitude and/or velocity in the intended crossing direction.
+- Height relative to checkpoint top, centre or gate; reference point still
+  undecided.
+- Overall speed magnitude.
 - Once-only visited/scored state per checkpoint.
 
 Segment-based crossing detection is preferable for high-speed fly-throughs,
@@ -1247,13 +1316,15 @@ because a point-in-volume test can miss a player who passes through a thin
 volume between frames. The current finish volume is generous, but a future
 gate may not be.
 
-The agreed design adds further requirements: multiple required checkpoints
-in any order, once-only scoring per checkpoint, uncapped height/velocity
-bonuses, a goal-level time bonus, visible visited-state changes, and a
-visually distinct chequered final checkpoint. Height and velocity should be
-sampled at the interpolated crossing point. Uncapped bonuses make tunnelling,
-measurement timing and physics exploits more consequential, as discussed in
-section 3.4.
+The agreed design adds further requirements: all checkpoints required, in
+any order, once-only scoring into the unbanked combo, uncapped height and
+overall-speed bonuses multiplied on banking, a multiplied goal-level time
+bonus, respawn updating to the most recently passed checkpoint, visible
+visited-state changes, a visually distinct chequered final checkpoint, and
+early final-checkpoint entry terminating the go with no score counted.
+Height and overall speed should be sampled at the interpolated crossing
+point. Uncapped bonuses and uncapped multiplier make tunnelling, measurement
+timing and physics exploits more consequential, as discussed in section 3.4.
 
 ### 7.9 Existing scoring, timer, completion and HUD
 
@@ -1310,7 +1381,7 @@ A minimal future level definition could add fields such as:
     mode: 'trick' | 'goal',
     timeLimitSeconds: 75,
     spawn: {x: 0, y: 2, z: 0},
-    fallPenaltyPoints: 250,
+    fallPenaltyPercent: 10,
     checkpoints: [
         {
             id: 'checkpoint-1',
@@ -1419,15 +1490,15 @@ than exposing the camera object broadly.
 | Side landing | Player quaternion, contact normal available | Stable-contact timer, debug-tunable orientation/velocity thresholds | Distinguishing stable rest from momentary impact |
 | Checkpoint height/velocity | Player position, finish volume, velocity in Ammo | Checkpoint IDs/volumes, velocity getter, crossing segment, visited state | Uncapped-bonus exploits, tunnelling and crossing-point measurement |
 | Impacts | Applied impulse already scanned | Pre-step velocity, contact identity, aggregation, combo extension | Avoiding per-point/per-frame scoring |
-| Recovery bonus | Respawn and movement state | Impact event followed by recovery criteria | Defining recovery fairly |
-| Falling penalty | Fall detection and respawn | Banked/unbanked score, fixed level penalty, combo break | Global fall threshold and repeated penalties |
-| Combos | Timer and score fields | Scoring events, combo state, banking/breaking, variety/multiplier rules | Timer expiry, finalisation and anti-farming |
+| Recovery bonus | Respawn and movement state | Impact threshold and not-falling recovery rule | Defining impact severity and farming limits |
+| Falling penalty | Fall detection and respawn | Banked/unbanked score, percentage level penalty, combo break | Zero/negative score formula; global fall threshold |
+| Combos | Timer and score fields | Scoring events, 0.5s starting window, uncapped multiplier, banking/breaking | Multiplier growth and rapid-event farming |
 | Notifications | DOM HUD and follow camera | Projection helper, pooled notification layer, banked/unbanked display | Overlap and DOM update cost |
-| Trick levels | Timer and timeout state | Mode definition and score finalisation | Active combo at timer expiry; level lifecycle |
-| Goal levels | Finish volume and completion state | Required checkpoints in any order, final checkpoint state, time bonus | Final checkpoint visited early; hard-timer failure |
-| Records | Level number/name only | Stable level ID/version, per-level record storage | Defining best combo and handling edited levels |
-| Debug split | One desktop debug HUD with thrust sliders and telemetry | Separate controls/telemetry areas, remove obsolete items | Layout and input focus |
-| Pause/frame step | `pausePhysics` flag exists but is unused | Explicit paused state, fixed-step simulation, clock handling | Advancing all gameplay timers/events consistently |
+| Trick levels | Timer and timeout state | Mode definition and score finalisation | Active combo is lost at expiry; level lifecycle |
+| Goal levels | Finish volume and completion state | Required checkpoints in any order, early-final termination, time bonus | Warning presentation; hard-timer failure |
+| Records | Level number/name only | Stable level ID/version, per-level record storage | Successful-run association and old-version display |
+| Debug split | One desktop debug HUD with thrust sliders and telemetry | Separate controls/telemetry; remove min FPS and low-value player/movement/camera sections | Layout and input focus |
+| Pause/frame step | `pausePhysics` flag exists but is unused | G pause/resume; H/J only while paused; fixed-step simulation | Advancing all gameplay timers/events consistently |
 
 ---
 
@@ -1447,9 +1518,9 @@ These are documented for future work. They were not fixed in this task.
 5. **Score is overwritten at finish and clamped at zero.** This conflicts
    with live banked/unbanked scoring and negative scores.
 6. **Timeout does not finalise a score.** Trick levels need a different
-   timeout path, including a decision for active combos.
+   timeout path. Active unbanked combo points are lost at trick expiry.
 7. **Fall handling increments falls and adds a time penalty.** This conflicts
-   with fixed score penalty, combo breaking, no fall statistic, thrust
+   with percentage score penalty, combo breaking, no fall statistic, thrust
    restoration and timer continuing during respawn.
 8. **Global fall Y threshold.** Future levels may need fall volumes or
    level-specific boundaries.
@@ -1476,9 +1547,9 @@ These are documented for future work. They were not fixed in this task.
 
 Potential design contradictions needing resolution are not hidden in the
 implementation list; they are recorded as open questions in section 11. The
-most important are active-combo treatment at timer expiry/final completion,
-whether once-per-level face/checkpoint points can be lost through combo
-breaking, and whether uncapped checkpoint bonuses are multiplied by combos.
+most important are percentage fall penalty at zero/negative score, multiplier
+growth with a 0.5-second window and no cap, final-breakdown face points after
+failed runs, and height reference/formula for uncapped checkpoint bonuses.
 
 ---
 
@@ -1489,14 +1560,13 @@ breaking, and whether uncapped checkpoint bonuses are multiplied by combos.
 The major decisions are now recorded. Before coding the first scoring slice,
 settle:
 
-- Active combo treatment on trick timer expiry and goal completion.
-- Whether checkpoint and face-completion points enter the combo or bank
-  immediately.
-- Whether once-per-level face/checkpoint availability is consumed if its
-  unbanked points are later lost by falling.
-- Final checkpoint behaviour when visited before requirements are met.
-- Initial combo window, multiplier cap and stable-landing debug parameters
-  for playtesting.
+- Percentage fall-penalty formula at zero and negative banked score.
+- Multiplier growth rule, given a 0.5-second starting combo window and no
+  multiplier cap.
+- Checkpoint height reference point and height/overall-speed formulae.
+- Final-breakdown face/all-six-faces values and whether they apply after
+  failed goal runs.
+- Stable-landing debug parameters for playtesting.
 
 Exact point values can remain tuning constants.
 
@@ -1505,9 +1575,9 @@ Exact point values can remain tuning constants.
 - Assign stable IDs to player and block bodies.
 - Track player/block contact begin and end.
 - Aggregate contact points by pair and classify face with confidence.
-- Capture pre-step linear/angular velocity.
+- Capture pre-step linear/angular velocity and overall speed.
 - Emit events such as `blockFaceContact`, `blockSeparated`, `impact`,
-  `checkpointCrossed`, `fellOutOfWorld` and `landed`.
+  `checkpointCrossed`, `fellOutOfWorld`, `topSurfaceContact` and `landed`.
 - Add telemetry for recent events before awarding points.
 
 This is the foundation for six-face exploration, impacts, landings, combos
@@ -1518,19 +1588,23 @@ and sound.
 - Create a scoring module separate from rendering and Ammo.
 - Accept scoring events with type, base points, block/face/checkpoint
   identity and time.
-- Implement combo expiry banking, falling break, variety, diminishing
-  returns and multiplier cap.
-- Keep banked score, unbanked combo points and level finalisation distinct.
+- Implement 0.5-second starting combo window, timer-expiry banking, stable
+  landing completion, falling break, trick-expiry loss, goal-completion
+  banking, variety and uncapped multiplier.
+- Keep banked score, unbanked base combo points, multiplier and level
+  finalisation distinct.
 - Unit-test combo sequences without needing a browser or physics world.
 
 ### Step 4: Make the player indestructible and change falling
 
 - Remove health dependencies listed in section 7.1.
 - Remove falls as a displayed statistic.
-- Apply the level's fixed fall penalty once.
+- Apply the level's percentage fall penalty once, initially 10%.
 - Break the combo and discard unbanked points.
 - Preserve banked score and level progress through respawn.
-- Restore thrust, keep timer running, reset pending rotation/contact state.
+- Respawn at the most recently passed checkpoint, restore thrust, keep timer
+  running, reset pending rotation/contact state.
+- Investigate brief respawn lockout/transition to limit bugs.
 - Update HUD and messages, including negative banked score.
 
 ### Step 5: Add notifications and combo HUD
@@ -1540,7 +1614,7 @@ and sound.
 - Show pending rotation count during spinning.
 - Add persistent banked score, unbanked combo points, multiplier and expiry
   indication.
-- Make banking and breaking visually distinct.
+- Make banking, breaking and trick-timer combo loss visually distinct.
 - Test portrait, landscape and desktop layouts.
 
 ### Step 6: Implement rotation and airborne tricks
@@ -1548,56 +1622,67 @@ and sound.
 - Add airborne/contact state.
 - Integrate delta-quaternion rotation regardless of axis.
 - Increment visible pending rotation count for each completed rotation.
-- Convert pending rotations to combo points on successful landing or
-  qualifying final-checkpoint completion.
+- Add pending rotations to the combo on top-surface contact, ordinary
+  checkpoint crossing or successful final completion.
 - Handle reversal, multiple rotations, contact transitions and falling.
 
 ### Step 7: Implement face, impact and stable-landing awards
 
 - Use contact events from Step 2.
-- Add six-bit face masks and all-six-faces completion bonus.
-- Apply top/side/bottom hierarchy with once-per-level face scoring.
-- Add impact severity from pre-step relative velocity and impulse evidence.
-- Ensure large impacts extend the combo.
-- Add stable-landing detection with debug-tunable thresholds.
+- Limit six-face scoring to normal blocks initially; exclude start, finish
+  and checkpoint blocks.
+- Add six-bit face masks, lenient face contact, top/side/bottom hierarchy
+  and once-per-level face consumption.
+- Record all-six-faces completion for final breakdown, not live combo.
+- Add uncapped impact awards above a minimum threshold; bigger impacts award
+  more and qualifying large impacts extend the combo.
+- Add stable-landing detection with debug-tunable thresholds; stable landing
+  probably completes the combo immediately.
 
 ### Step 8: Generalise checkpoints
 
-- Give checkpoints IDs, explicit trigger volumes and required/optional
-  status.
-- Support multiple required checkpoints in any order.
-- Preserve fly-through behaviour and once-only scoring.
-- Add segment crossing detection and crossing-point height/velocity sampling.
-- Add uncapped height/velocity bonuses and goal time bonus according to the
-  formulae chosen after exploit review.
-- Add visited-state visuals and chequered final checkpoint presentation.
-- Separate respawn updating from scoring if required.
+- Give checkpoints IDs and explicit trigger volumes.
+- Support all checkpoints required, in any order, with no optional
+  checkpoints currently.
+- Preserve fly-through behaviour and once-only scoring into the combo.
+- Update respawn to the most recently passed checkpoint.
+- Add segment crossing detection and crossing-point height/overall-speed
+  sampling.
+- Add uncapped height/overall-speed bonuses and multiplied goal time bonus.
+- Add visited-state visuals, chequered final checkpoint, clear early-final
+  warning, and early-final termination with no score counted.
 
 ### Step 9: Add level modes, finalisation and records
 
-- Add validated level mode, time limit and fall-penalty data.
-- Trick mode finalises on timer expiry and cannot end early voluntarily.
-- Goal mode has a hard timer and finalises only on successful completion.
-- Add stable level IDs/versions and per-level records.
-- Add explicit game states as needed.
-- Add repeatable level load/unload before supporting multiple playable levels.
+- Add validated level mode, version, time limit and fall-penalty percentage.
+- Trick mode finalises on timer expiry, cannot end early voluntarily, and
+  loses active unbanked combo points at expiry.
+- Goal mode has a hard timer and finalises only on successful completion;
+  active combo banks before final calculation.
+- Add final score breakdown, including faces touched and all-six-faces
+  completion where applicable.
+- Add per-level/per-version records: highest final score, fastest goal time,
+  best banked combo points and highest combo actions from successful or
+  finalised runs only.
+- Add explicit game states and repeatable level load/unload.
 
 ### Step 10: Improve debug workflow
 
 - Split desktop debug controls from telemetry.
-- Remove obsolete debug items.
+- Keep performance section without minimum FPS.
+- Remove or replace low-value player, player movement and camera sections.
 - Expose stable-landing, combo, scoring and respawn tuning values.
-- Investigate G pause/resume, H single-frame step and J ten-frame advance
-  with fixed simulation steps.
+- Implement G pause/resume, with H one-frame and J ten-frame advance only
+  while paused, using fixed simulation steps.
 
 This step can be interleaved earlier if tuning is blocked by the current
 debug interface, but it is not a prerequisite for the scoring model itself.
 
 ### Step 11: Tune and expand
 
-- Playtest scoring values, combo window, multiplier cap, fall penalties and
-  stable-landing thresholds.
-- Check for farming loops and uncapped checkpoint-bonus exploits.
+- Playtest scoring values, 0.5-second combo window, uncapped multiplier,
+  percentage fall penalty and stable-landing thresholds.
+- Check for farming loops and uncapped checkpoint/impact exploits.
 - Consider the negative-score achievement.
 - Consider sound effects driven by the same scoring events.
 
@@ -1605,72 +1690,60 @@ debug interface, but it is not a prerequisite for the scoring model itself.
 
 ## 11. Remaining design questions for Bill
 
-1. When a trick-level timer expires during an active combo, are unbanked
-   combo points banked, lost, or partially banked?
-2. When a goal level is successfully completed during an active combo, is
-   the combo banked before final score calculation?
-3. Do ordinary checkpoint points enter the unbanked combo, bank immediately,
-   or use a hybrid?
-4. Are checkpoint height/velocity bonuses and the goal time bonus affected
-   by combo multipliers?
-5. If face or checkpoint points are unbanked and then lost by falling, is
-   that face/checkpoint still consumed for the rest of the level?
-6. Does the all-six-faces bonus enter the combo or bank immediately?
-7. Which blocks participate in six-face scoring: all blocks, or excluding
-   start/checkpoint/final blocks?
-8. Does face contact need a minimum impact speed or contact duration?
-9. What exactly counts as a successful landing for pending rotations?
-10. Does ordinary checkpoint crossing bank pending rotations, or only stable
-    landing and successful final completion?
-11. If the final checkpoint is visited before all required checkpoints, does
-    it score, remain inactive, or require another pass later?
-12. Are optional checkpoints allowed, or is every checkpoint required?
-13. Does every checkpoint update respawn, and can the player choose which
-    visited checkpoint to respawn at?
-14. How are checkpoint height and velocity measured: relative to what, total
-    speed or directional speed, and what formulae prevent dominant exploits
-    while remaining uncapped in principle?
-15. What are the initial combo window, multiplier growth and multiplier cap?
-16. Does stable landing complete a combo immediately, or only add points and
-    let the timer expire?
-17. What counts as recovery after a large impact, and which impacts qualify
-    to extend the combo?
-18. Are impact awards capped or diminishing, unlike checkpoint bonuses?
-19. What fixed fall-penalty values should levels use?
-20. Should respawn have a control lockout or visual transition?
-21. For records, does best combo mean highest unbanked value, highest banked
-    combo, or highest combo in a finalised/successful run?
-22. Can a broken combo or timed-out goal run update combo records?
-23. Does highest combo count scoring events, distinct trick types, rotations,
-    or all actions including impacts and face contacts?
-24. Should goal levels record highest final score as well as fastest time and
-    combo records?
-25. Are records local to the browser/device initially, and how are they
-    versioned when levels change?
-26. Which existing debug items should be removed when controls and telemetry
-    are split?
-27. Are G/H/J acceptable for pause, one-frame step and ten-frame advance?
+1. Does the fall percentage apply only to banked score, and how is it
+   calculated when banked score is zero or negative? Is there a minimum
+   penalty?
+2. How exactly does the uncapped multiplier grow: scoring actions, variety,
+   elapsed combo time, base points, or another rule?
+3. Is 0.5 seconds long enough for a combo window in practice, and do pending
+   rotations extend it?
+4. How is checkpoint height measured and what height/overall-speed formulae
+   should be used while remaining uncapped?
+5. How much final-breakdown value is given for faces touched and
+   all-six-faces completion, and does it apply in trick levels and failed
+   goal runs or only successful/finalised results?
+6. Which future block types, indicated by colour, should participate in
+   six-face scoring beyond normal blocks?
+7. Does top-surface contact for pending rotations need any duration or
+   orientation check, or is any clear top-face contact sufficient?
+8. How are pending rotations counted as combo actions for records: one per
+   rotation or one for the sequence?
+9. What minimum impact threshold registers an impact, what counts as a large
+   impact for combo extension, and how is severity calculated?
+10. What respawn lockout or visual transition should be used, if any?
+11. Are records local to the browser/device initially or synchronised later,
+    and how are old-version records displayed when a level version changes?
+12. Are negative-score records or a worst-score achievement stored?
+13. Does best combo points mean the multiplied amount actually banked?
+14. Which exact debug telemetry should replace the low-value player, player
+    movement and camera sections?
 
 ---
 
 ## 12. Conclusion
 
 The agreed direction now has a clear scoring shape: banked score is secured,
-combo points are at risk until the combo completes, falling subtracts a
-fixed level-defined penalty and breaks the combo, rotations count regardless
-of axis but normally need a successful landing, each block face scores once
-per level, checkpoints score once in any order with uncapped height/velocity
-bonuses, and goal levels add a hard timer and time bonus.
+combo base points are at risk until the combo completes and are then
+multiplied without a cap, falling applies a level-defined percentage penalty
+and breaks the combo, trick-timer expiry loses an active combo, successful
+goal completion banks it, rotations count regardless of axis and normally
+need top-surface contact or a checkpoint to enter the combo, normal-block
+faces score once per level with all-six completion in the final breakdown,
+all checkpoints are required in any order and score once into the combo with
+uncapped height/overall-speed bonuses, early final-checkpoint entry ends the
+go with no score counted, and goal levels add a hard timer and multiplied
+time bonus.
 
 The existing physics can support this direction. Ammo.js exposes enough
 contact information for block identity, face detection, impact scoring and
 stable-landing detection, although edge/corner face classification needs
-confidence and hysteresis because face points are once per level.
+confidence and hysteresis because face points are once per level and should
+be lenient when the player clearly believes they touched a face.
 
 The main missing foundation is a reliable gameplay event layer: who contacted
-what, on which face, at what speed, whether contact has just begun, whether
-the player is airborne, how many rotations are pending, and whether a
-checkpoint was crossed. Once those events exist, banked/unbanked scoring,
+what, on which face, at what overall speed, whether contact has just begun,
+whether the player is airborne, how many rotations are pending, and whether
+a checkpoint was crossed. Once those events exist, banked/unbanked scoring,
 combos, notifications, records and debug telemetry can be built and tested
 independently.
 
