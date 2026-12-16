@@ -169,8 +169,9 @@ body {
     white-space: pre-wrap;
     font-size: 11px;
     line-height: 1.35;
-    max-height: 180px;
-    overflow: hidden;
+    height: 154px;
+    box-sizing: border-box;
+    overflow-y: auto;
 }
 
 @media (pointer: coarse) {
