@@ -23,6 +23,17 @@ let gameConfig = {
 
     },
 
+    gameplayEvents: {
+
+        // Telemetry/event thresholds only for now. These do not award points.
+        // The impact threshold matches the existing health-collision impulse
+        // threshold so Step 2 does not change gameplay behaviour.
+        impactMinImpulse: 250,
+        faceClearDominance: 0.8,
+        maxRecentEvents: 50,
+
+    },
+
     tile: {
 
         width: 5,

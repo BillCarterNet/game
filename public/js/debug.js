@@ -6,7 +6,7 @@ import { newPlayer } from './newPlayer.js';
 
 let debug = {
     
-    write: function() {
+    write: function(gameplayEvents) {
 
         htmlSetup.writeDebugValue('player_row_0_col_0', 'Position');
         htmlSetup.writeDebugValue('player_row_0_col_1', newPlayer.getPosVector().x.toFixed(2).toString());
@@ -44,6 +44,35 @@ let debug = {
         htmlSetup.writeDebugValue('collision_row_0_col_1', gameState.collisionImpulse.toFixed(2).toString());
         htmlSetup.writeDebugValue('collision_row_1_col_0', 'ImpulseMax');
         htmlSetup.writeDebugValue('collision_row_1_col_1', gameState.collisionImpulseMax.toFixed(2).toString());
+        htmlSetup.writeDebugValue('collision_row_2_col_0', 'Contacts');
+        htmlSetup.writeDebugValue(
+            'collision_row_2_col_1',
+            gameplayEvents ? gameplayEvents.getActiveContacts().length : 0
+        );
+        htmlSetup.writeDebugValue('collision_row_3_col_0', 'Airborne');
+        htmlSetup.writeDebugValue(
+            'collision_row_3_col_1',
+            gameplayEvents ? gameplayEvents.isAirborne() : ''
+        );
+
+        const eventsElement = document.getElementById('gameplayEvents');
+        if (eventsElement && gameplayEvents && gameState.debug) {
+            const active = gameplayEvents.getActiveContacts()
+                .map((contact) =>
+                    `contact ${contact.blockId} ${contact.face} ` +
+                    `${Math.round(contact.confidence * 100)}%`)
+                .join('\n');
+            const recent = gameplayEvents.getRecentEvents().slice(-8)
+                .map((event) => {
+                    const target = event.blockId ? ` ${event.blockId}` : '';
+                    const face = event.face ? ` ${event.face}` : '';
+                    return `#${event.sequence} ${event.type}${target}${face}`;
+                })
+                .join('\n');
+            eventsElement.innerText =
+                [active, recent].filter(Boolean).join('\n') ||
+                'No gameplay events yet.';
+        }
 
         htmlSetup.writeDebugValue('gameState_row_0_col_0', 'gameOver');
         htmlSetup.writeDebugValue('gameState_row_0_col_1', gameState.gameOver);

@@ -68,5 +68,10 @@ npm test
 ```
 
 The tests check the level layout and thrust reachability, movement arithmetic,
-scoring, and a small headless Ammo.js simulation in which the player settles
-on a block, thrusts and tips over an edge.
+scoring, gameplay-event face classification/tracking, and a small headless
+Ammo.js simulation in which the player settles on a block, thrusts and tips
+over an edge.
+
+The desktop debug display also shows recent gameplay events and active block
+contacts. This is telemetry for the future scoring system; it does not award
+points or change health, falling, checkpoint or finish behaviour.

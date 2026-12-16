@@ -1616,6 +1616,14 @@ Exact point values remain tuning constants.
 
 ### Step 2: Add contact identity and gameplay events
 
+**Status:** implemented on `development` as telemetry/event foundation only.
+It does not award points or change health, falling, checkpoint or finish
+behaviour. Stable block IDs are in level data, Ammo bodies carry user
+indexes, contacts are aggregated by block, faces are classified from
+block-local normals with confidence, pre-step velocity/speed and closing
+speed are captured, and recent events/active contacts appear in the desktop
+debug display.
+
 - Assign stable IDs to player and block bodies.
 - Track player/block contact begin and end.
 - Aggregate contact points by pair and classify face with confidence.
@@ -1784,7 +1792,7 @@ stable-landing detection, although edge/corner face classification needs
 confidence and hysteresis because face points are once per level and should
 be lenient when the player clearly believes they touched a face.
 
-The main missing foundation is a reliable gameplay event layer: who contacted
+Step 2 adds the first reliable gameplay event layer: who contacted
 what, on which face, at what overall speed, whether contact has just begun,
 whether the player is airborne, how many rotations are pending, and whether
 a checkpoint was crossed. Once those events exist, banked/unbanked scoring,

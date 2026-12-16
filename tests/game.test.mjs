@@ -10,6 +10,10 @@ import {
     thrustDurationSeconds,
     thrustHeightGain,
 } from '../public/js/playerMovement.js';
+import {
+    classifyFace,
+    createGameplayEventTracker,
+} from '../public/js/gameplayEvents.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -198,5 +202,89 @@ test('bundled Ammo.js settles, thrusts and tips over an edge', async () => {
     assert.ok(
         tipAmount > 0.15 || playerY() < 0,
         `player did not tip: quaternion z=${rotation.z()}, y=${playerY()}`
+    );
+});
+
+
+test('level blocks have stable unique IDs for gameplay events', () => {
+    const ids = levelOne.blocks.map((block) => block.id);
+    assert.ok(ids.every(Boolean));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids[0], 'start');
+    assert.ok(ids.includes('checkpoint-1'));
+    assert.equal(ids.at(-1), 'finish');
+});
+
+test('face classification distinguishes top, side, bottom and ambiguity', () => {
+    assert.equal(classifyFace({x: 0, y: 1, z: 0}).face, 'top');
+    assert.equal(classifyFace({x: 0, y: -1, z: 0}).face, 'bottom');
+    assert.equal(classifyFace({x: 1, y: 0, z: 0}).face, 'side+x');
+    assert.equal(classifyFace({x: 0, y: 0, z: -1}).category, 'side');
+
+    const edge = classifyFace({x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0});
+    assert.equal(edge.clear, false);
+    assert.ok(edge.confidence < 0.8);
+});
+
+test('gameplay tracker emits contact, landing, impact and separation once', () => {
+    const tracker = createGameplayEventTracker({impactMinImpulse: 250});
+    const contact = {
+        blockId: 'normal-1',
+        blockType: 'normal',
+        points: [{
+            normalLocal: {x: 0, y: 1, z: 0},
+            localPoint: {x: 0, y: 1, z: 0},
+            worldPoint: {x: 0, y: 0, z: 0},
+            impulse: 300,
+            distance: 0,
+        }],
+        maxImpulse: 300,
+        totalImpulse: 300,
+        preStepLinearVelocity: {x: 0, y: -5, z: 0},
+        preStepAngularVelocity: {x: 0, y: 0, z: 0},
+        preStepSpeed: 5,
+        closingSpeed: 5,
+    };
+
+    const first = tracker.observeContacts([contact], {timeSeconds: 1, frame: 10});
+    assert.deepEqual(first.map((event) => event.type), [
+        'blockFaceContact',
+        'topSurfaceContact',
+        'landed',
+        'impact',
+    ]);
+    assert.equal(first[0].blockId, 'normal-1');
+    assert.equal(first[0].face, 'top');
+    assert.equal(first[0].preStepSpeed, 5);
+    assert.equal(tracker.isAirborne(), false);
+
+    const repeated = tracker.observeContacts([contact], {timeSeconds: 1.1, frame: 11});
+    assert.deepEqual(repeated, []);
+
+    const separated = tracker.observeContacts([], {timeSeconds: 1.2, frame: 12});
+    assert.deepEqual(separated.map((event) => event.type), ['blockSeparated']);
+    assert.equal(tracker.isAirborne(), true);
+});
+
+test('gameplay tracker emits a newly revealed face without separation', () => {
+    const tracker = createGameplayEventTracker();
+    const makeContact = (normalLocal) => ({
+        blockId: 'normal-1',
+        blockType: 'normal',
+        points: [{normalLocal, impulse: 1, distance: 0}],
+        maxImpulse: 1,
+        totalImpulse: 1,
+    });
+
+    tracker.observeContacts([makeContact({x: 0, y: 1, z: 0})]);
+    const rolled = tracker.observeContacts([
+        makeContact({x: 1, y: 0, z: 0}),
+    ]);
+
+    assert.deepEqual(rolled.map((event) => event.type), ['blockFaceContact']);
+    assert.equal(rolled[0].face, 'side+x');
+    assert.deepEqual(
+        tracker.getActiveContacts()[0].faces.sort(),
+        ['side+x', 'top']
     );
 });

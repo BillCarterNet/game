@@ -16,6 +16,7 @@ import { hud } from './hud.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
 import { scoreForCompletion } from './playerMovement.js';
+import { createGameplayEventTracker } from './gameplayEvents.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -64,6 +65,39 @@ let overlappingPairCache;
 let solver;
 let displayedMessageState = null;
 let respawnPosition = null;
+let preStepPlayerState = null;
+
+const gameplayEvents = createGameplayEventTracker({
+    maxRecentEvents: gameConfig.gameplayEvents.maxRecentEvents,
+    impactMinImpulse: gameConfig.gameplayEvents.impactMinImpulse,
+    clearDominance: gameConfig.gameplayEvents.faceClearDominance,
+});
+
+function eventContext() {
+
+    return {
+        timeSeconds: gameState.levelElapsedSeconds,
+        frame: gameState.frame,
+    };
+
+}
+
+function capturePreStepPlayerState() {
+
+    const position = newPlayer.getPosVector();
+    const linearVelocity = newPlayer.getLinearVelocity();
+    preStepPlayerState = {
+        position: {x: position.x, y: position.y, z: position.z},
+        linearVelocity,
+        angularVelocity: newPlayer.getAngularVelocity(),
+        speed: Math.hypot(
+            linearVelocity.x,
+            linearVelocity.y,
+            linearVelocity.z
+        ),
+    };
+
+}
 
 function currentLevel() {
 
@@ -92,6 +126,10 @@ function resetLevel(startImmediately) {
     displayedMessageState = null;
 
     newPlayer.reset(level.spawn, true);
+    gameplayEvents.reset(
+        startImmediately ? 'levelStart' : 'levelReset',
+        eventContext()
+    );
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
     clock.getDelta();
 
@@ -101,6 +139,7 @@ function respawnPlayer() {
 
     gameState.resetGraceSeconds = 0.3;
     newPlayer.reset(respawnPosition, true);
+    gameplayEvents.reset('respawn', eventContext());
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
 
 }
@@ -282,6 +321,7 @@ let renderFrame = function () {
     }
 
     if (!gameState.pausePhysics) {
+        capturePreStepPlayerState();
         updatePhysics(deltaTime);
         detectCollisions(deltaTime);
     }
@@ -301,6 +341,20 @@ let renderFrame = function () {
             !gameState.checkpointReached
         ) {
             gameState.checkpointReached = true;
+            gameplayEvents.emit('checkpointCrossed', {
+                blockId: currentBlock.id || 'checkpoint-1',
+                blockType: currentBlock.type,
+                checkpointKind: 'ordinary',
+                centreSeparation: Math.hypot(
+                    playerPosition.x - currentBlock.x,
+                    playerPosition.y - (currentBlock.top -
+                        (gameConfig.tile.thickness / 2)),
+                    playerPosition.z - currentBlock.z
+                ),
+                overallSpeed: newPlayer.getSpeed(),
+                preStepLinearVelocity: preStepPlayerState ?
+                    preStepPlayerState.linearVelocity : null,
+            }, eventContext());
             respawnPosition = {
                 x: currentBlock.x,
                 y: currentBlock.top + 2,
@@ -309,11 +363,35 @@ let renderFrame = function () {
         }
 
         if (currentBlock && currentBlock.type === 'finish') {
+            gameplayEvents.emit('checkpointCrossed', {
+                blockId: currentBlock.id || 'finish',
+                blockType: currentBlock.type,
+                checkpointKind: 'final',
+                centreSeparation: Math.hypot(
+                    playerPosition.x - currentBlock.x,
+                    playerPosition.y - (currentBlock.top -
+                        (gameConfig.tile.thickness / 2)),
+                    playerPosition.z - currentBlock.z
+                ),
+                overallSpeed: newPlayer.getSpeed(),
+                preStepLinearVelocity: preStepPlayerState ?
+                    preStepPlayerState.linearVelocity : null,
+            }, eventContext());
             finishLevel();
         } else if (
             playerPosition.y < gameConfig.player.movement.fallY ||
             newPlayer.getHealth() <= 0
         ) {
+            gameplayEvents.emit('fellOutOfWorld', {
+                reason: playerPosition.y < gameConfig.player.movement.fallY ?
+                    'belowFallY' : 'healthDepleted',
+                position: {
+                    x: playerPosition.x,
+                    y: playerPosition.y,
+                    z: playerPosition.z,
+                },
+                overallSpeed: newPlayer.getSpeed(),
+            }, eventContext());
             gameState.falls++;
             gameState.levelElapsedSeconds +=
                 gameConfig.player.movement.fallTimePenaltySeconds;
@@ -337,7 +415,7 @@ let renderFrame = function () {
 
     updateMessageArea();
     gameCamera.render(renderer, scene);
-    debug.write();
+    debug.write(gameplayEvents);
     hud.write();
 
     if (renderLoopStarted) {
@@ -389,10 +467,21 @@ function updatePhysics(deltaTime){
 function detectCollisions(deltaTime) {
 
     gameState.collisionImpulse = 0;
+    const contactsByBlockId = new Map();
 
     for (let i = 0; i < dispatcher.getNumManifolds(); i++) {
 
         const manifold = dispatcher.getManifoldByIndexInternal(i);
+        const body0 = manifold.getBody0();
+        const body1 = manifold.getBody1();
+        const userIndex0 = body0.getUserIndex();
+        const userIndex1 = body1.getUserIndex();
+        const playerIsBody0 = userIndex0 === newPlayer.getUserIndex();
+        const playerIsBody1 = userIndex1 === newPlayer.getUserIndex();
+        const blockUserIndex = playerIsBody0 ? userIndex1 :
+            (playerIsBody1 ? userIndex0 : null);
+        const runtimeBlock = blockUserIndex === null ? null :
+            newGround.getRuntimeBlockByUserIndex(blockUserIndex);
 
         for (let j = 0; j < manifold.getNumContacts(); j++) {
 
@@ -407,13 +496,108 @@ function detectCollisions(deltaTime) {
                 gameState.collisionImpulseMax = impulse;
             }
 
+            // Preserve the existing health behaviour exactly in Step 2.
+            // Scoring/impact thresholds are a later step.
             if (gameState.gameRunning && impulse > 250) {
                 newPlayer.decreaseHealth(
                     gameConfig.player.health.collisionHealthLoss * deltaTime
                 );
             }
 
+            if (!runtimeBlock || point.getDistance() > 0.05) {
+                continue;
+            }
+
+            // Ammo's normalWorldOnB points from body B towards body A.
+            // Convert it to the block's outward normal, then into block-local
+            // space so angled blocks still classify as top/side/bottom.
+            const ammoNormal = point.get_m_normalWorldOnB();
+            const blockIsBody1 = playerIsBody0;
+            const outwardNormal = new THREE.Vector3(
+                ammoNormal.x(),
+                ammoNormal.y(),
+                ammoNormal.z()
+            );
+            if (!blockIsBody1) {
+                outwardNormal.multiplyScalar(-1);
+            }
+            const normalLocal = outwardNormal.clone().applyQuaternion(
+                runtimeBlock.mesh.quaternion.clone().inverse()
+            );
+            const localPoint = blockIsBody1 ?
+                point.get_m_localPointB() : point.get_m_localPointA();
+            const worldPoint = blockIsBody1 ?
+                point.get_m_positionWorldOnB() :
+                point.get_m_positionWorldOnA();
+
+            let contact = contactsByBlockId.get(runtimeBlock.id);
+            if (!contact) {
+                contact = {
+                    blockId: runtimeBlock.id,
+                    blockType: runtimeBlock.type,
+                    points: [],
+                    maxImpulse: 0,
+                    totalImpulse: 0,
+                    outwardNormalTotal: new THREE.Vector3(),
+                    outwardNormalWeight: 0,
+                };
+                contactsByBlockId.set(runtimeBlock.id, contact);
+            }
+
+            contact.points.push({
+                normalLocal: {
+                    x: normalLocal.x,
+                    y: normalLocal.y,
+                    z: normalLocal.z,
+                },
+                localPoint: {
+                    x: localPoint.x(),
+                    y: localPoint.y(),
+                    z: localPoint.z(),
+                },
+                worldPoint: {
+                    x: worldPoint.x(),
+                    y: worldPoint.y(),
+                    z: worldPoint.z(),
+                },
+                impulse,
+                distance: point.getDistance(),
+            });
+            contact.maxImpulse = Math.max(contact.maxImpulse, impulse);
+            contact.totalImpulse += Math.max(0, impulse);
+            const weight = 1 + Math.max(0, impulse);
+            contact.outwardNormalTotal.addScaledVector(outwardNormal, weight);
+            contact.outwardNormalWeight += weight;
+
         }
     }
+
+    const contacts = [...contactsByBlockId.values()].map((contact) => {
+        const outwardNormal = contact.outwardNormalWeight ?
+            contact.outwardNormalTotal
+                .divideScalar(contact.outwardNormalWeight)
+                .normalize() :
+            new THREE.Vector3();
+        const velocity = preStepPlayerState ?
+            preStepPlayerState.linearVelocity : {x: 0, y: 0, z: 0};
+        return {
+            blockId: contact.blockId,
+            blockType: contact.blockType,
+            points: contact.points,
+            maxImpulse: contact.maxImpulse,
+            totalImpulse: contact.totalImpulse,
+            preStepLinearVelocity: velocity,
+            preStepAngularVelocity: preStepPlayerState ?
+                preStepPlayerState.angularVelocity : null,
+            preStepSpeed: preStepPlayerState ? preStepPlayerState.speed : null,
+            closingSpeed: -(
+                (velocity.x * outwardNormal.x) +
+                (velocity.y * outwardNormal.y) +
+                (velocity.z * outwardNormal.z)
+            ),
+        };
+    });
+
+    gameplayEvents.observeContacts(contacts, eventContext());
 
 };

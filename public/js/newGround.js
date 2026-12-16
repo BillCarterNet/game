@@ -73,7 +73,7 @@ var newGround = {
         const thickness = gameConfig.tile.thickness;
 
         levelGroup = new THREE.Group();
-        levelBlocks = level.blocks.map(function(block) {
+        levelBlocks = level.blocks.map(function(block, index) {
 
             const style = styleFor(block);
             const geometry = new THREE.BoxGeometry(block.width, thickness, block.depth);
@@ -98,6 +98,8 @@ var newGround = {
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.userData.block = block;
+            mesh.userData.blockId = block.id || `block-${index + 1}`;
+            mesh.userData.userIndex = index + 1;
 
             const edges = new THREE.LineSegments(
                 new THREE.EdgesGeometry(geometry),
@@ -111,9 +113,16 @@ var newGround = {
             }
 
             return {
+                id: mesh.userData.blockId,
+                userIndex: mesh.userData.userIndex,
                 definition: block,
                 mesh: mesh,
                 physicsBody: null,
+                centre: {
+                    x: block.x,
+                    y: block.top - (thickness / 2),
+                    z: block.z,
+                },
             };
 
         });
@@ -163,6 +172,7 @@ var newGround = {
             body.setFriction(style.friction);
             body.setRollingFriction(0.4);
             body.setRestitution(style.restitution);
+            body.setUserIndex(levelBlock.userIndex);
 
             levelBlock.physicsBody = body;
             levelBlock.mesh.userData.physicsBody = body;
@@ -203,6 +213,39 @@ var newGround = {
         return levelBlocks.map(function(levelBlock) {
             return levelBlock.definition;
         });
+
+    },
+
+    getRuntimeBlocks: function() {
+
+        return levelBlocks.map(function(levelBlock) {
+            return {
+                id: levelBlock.id,
+                userIndex: levelBlock.userIndex,
+                type: levelBlock.definition.type,
+                definition: levelBlock.definition,
+                mesh: levelBlock.mesh,
+                physicsBody: levelBlock.physicsBody,
+                centre: {...levelBlock.centre},
+            };
+        });
+
+    },
+
+    getRuntimeBlockByUserIndex: function(userIndex) {
+
+        const match = levelBlocks.find(function(levelBlock) {
+            return levelBlock.userIndex === userIndex;
+        });
+        return match ? {
+            id: match.id,
+            userIndex: match.userIndex,
+            type: match.definition.type,
+            definition: match.definition,
+            mesh: match.mesh,
+            physicsBody: match.physicsBody,
+            centre: {...match.centre},
+        } : null;
 
     },
 

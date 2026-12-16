@@ -161,6 +161,18 @@ body {
     text-align: right;
 }
 
+.gameplayEvents {
+    margin: 8px;
+    padding: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    text-align: left;
+    white-space: pre-wrap;
+    font-size: 11px;
+    line-height: 1.35;
+    max-height: 180px;
+    overflow: hidden;
+}
+
 @media (pointer: coarse) {
     /* The debug display and thrust sliders are desktop-only. This rule
        wins even if the F key has removed the hidden attribute. */

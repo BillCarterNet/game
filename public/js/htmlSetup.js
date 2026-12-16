@@ -243,8 +243,18 @@ function populateDebugArea() {
     debugArea.appendChild(table);
 
     const headingCollision = ['COLLISION', 'VALUE', ];
-    table = createTable('COLLISION', 'collision', 2, 2, headingCollision);
+    table = createTable('COLLISION', 'collision', 4, 2, headingCollision);
     debugArea.appendChild(table);
+
+    const eventsTitle = document.createElement('h2');
+    eventsTitle.innerText = 'GAMEPLAY EVENTS';
+    debugArea.appendChild(eventsTitle);
+
+    const events = document.createElement('pre');
+    events.id = 'gameplayEvents';
+    events.className = 'gameplayEvents';
+    events.innerText = 'No gameplay events yet.';
+    debugArea.appendChild(events);
 
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
