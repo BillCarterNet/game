@@ -78,6 +78,23 @@ test('diagonal movement is normalised to the configured speed', () => {
     assert.ok(velocity.z < 0);
 });
 
+test('analogue movement preserves magnitude below full speed', () => {
+    const speed = gameConfig.player.movement.speed;
+    const halfRight = horizontalVelocity(
+        {left: 0, right: 0.5, forward: 0, back: 0, up: 0},
+        speed
+    );
+    const diagonal = horizontalVelocity(
+        {left: 0, right: 0.3, forward: 0.4, back: 0, up: 0},
+        speed
+    );
+
+    assert.equal(halfRight.x, speed / 2);
+    assert.equal(halfRight.z, 0);
+    assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
+        0.000001);
+});
+
 test('score rewards remaining time and penalises falls', () => {
     assert.equal(scoreForCompletion(30, 0), 300);
     assert.equal(scoreForCompletion(30, 2), 200);

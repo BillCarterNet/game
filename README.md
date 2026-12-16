@@ -30,7 +30,10 @@ message and a reload button.
 - **F**: toggle the debug display and adjustable thrust settings
 - **T**: toggle camera follow
 
-Touch controls appear on devices with a coarse pointer.
+On touch devices, use the analogue joystick at the bottom left to steer and
+hold the large THRUST button at the bottom right to thrust. They can be used
+simultaneously. The mobile HUD rearranges into a compact strip, and the debug
+display remains desktop-only.
 
 ## Installation
 

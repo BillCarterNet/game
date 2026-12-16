@@ -95,32 +95,166 @@ function handleKeyUp(event) {
 
 }
 
-function setupTouchControls() {
+function capturePointer(element, event) {
 
-    document.querySelectorAll('[data-control]').forEach(function(button) {
+    try {
+        element.setPointerCapture(event.pointerId);
+    } catch (error) {
+        // Pointer capture is a robustness aid, not a requirement for the
+        // control to work. Some browsers reject it for an inactive pointer.
+    }
 
-        const control = button.getAttribute('data-control');
+}
 
-        button.addEventListener('pointerdown', function(event) {
-            event.preventDefault();
-            button.setPointerCapture(event.pointerId);
+function setupJoystick() {
 
-            if (!gameState.gameRunning) {
-                gameState.startRequested = true;
+    const joystick = document.getElementById('touchJoystick');
+    const knob = document.getElementById('touchJoystickKnob');
+    if (!joystick || !knob) {
+        return;
+    }
+
+    const deadZone = 0.12;
+    let activePointerId = null;
+
+    function resetJoystick() {
+
+        activePointerId = null;
+        knob.style.transform = 'translate(-50%, -50%)';
+        joystick.classList.remove('is-active');
+        setDirection('left', 0);
+        setDirection('right', 0);
+        setDirection('forward', 0);
+        setDirection('back', 0);
+
+    }
+
+    function updateJoystick(event) {
+
+        const rect = joystick.getBoundingClientRect();
+        const radius = Math.max(1, rect.width / 2);
+        let x = (event.clientX - (rect.left + radius)) / radius;
+        let y = (event.clientY - (rect.top + radius)) / radius;
+        const length = Math.hypot(x, y);
+
+        if (length > 1) {
+            x /= length;
+            y /= length;
+        }
+
+        const knobTravel = Math.max(0, radius - (knob.offsetWidth / 2) - 4);
+        knob.style.transform =
+            `translate(calc(-50% + ${x * knobTravel}px), ` +
+            `calc(-50% + ${y * knobTravel}px))`;
+
+        const magnitude = Math.min(1, length);
+        const scaledMagnitude = magnitude <= deadZone
+            ? 0
+            : (magnitude - deadZone) / (1 - deadZone);
+        const inputX = magnitude === 0 ? 0 : (x / magnitude) * scaledMagnitude;
+        const inputY = magnitude === 0 ? 0 : (y / magnitude) * scaledMagnitude;
+
+        setDirection('left', Math.max(0, -inputX));
+        setDirection('right', Math.max(0, inputX));
+        setDirection('forward', Math.max(0, -inputY));
+        setDirection('back', Math.max(0, inputY));
+
+    }
+
+    joystick.addEventListener('pointerdown', function(event) {
+        if (activePointerId !== null) {
+            return;
+        }
+
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        capturePointer(joystick, event);
+        joystick.classList.add('is-active');
+
+        if (!gameState.gameRunning) {
+            gameState.startRequested = true;
+        }
+
+        updateJoystick(event);
+    });
+
+    joystick.addEventListener('pointermove', function(event) {
+        if (event.pointerId !== activePointerId) {
+            return;
+        }
+
+        event.preventDefault();
+        updateJoystick(event);
+    });
+
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(type) {
+        joystick.addEventListener(type, function(event) {
+            if (event.pointerId !== activePointerId) {
                 return;
             }
 
-            setDirection(control, 1);
+            event.preventDefault();
+            resetJoystick();
         });
-
-        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(type) {
-            button.addEventListener(type, function(event) {
-                event.preventDefault();
-                setDirection(control, 0);
-            });
-        });
-
     });
+
+    window.addEventListener('blur', resetJoystick, false);
+
+}
+
+function setupThrustButton() {
+
+    const button = document.getElementById('touchThrustButton');
+    if (!button) {
+        return;
+    }
+
+    let activePointerId = null;
+
+    function resetThrust() {
+
+        activePointerId = null;
+        button.classList.remove('is-active');
+        setDirection('up', 0);
+
+    }
+
+    button.addEventListener('pointerdown', function(event) {
+        if (activePointerId !== null) {
+            return;
+        }
+
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        capturePointer(button, event);
+        button.classList.add('is-active');
+
+        if (!gameState.gameRunning) {
+            gameState.startRequested = true;
+        }
+
+        setDirection('up', 1);
+    });
+
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(type) {
+        button.addEventListener(type, function(event) {
+            if (event.pointerId !== activePointerId) {
+                return;
+            }
+
+            event.preventDefault();
+            resetThrust();
+        });
+    });
+
+    window.addEventListener('blur', resetThrust, false);
+
+}
+
+function setupTouchControls() {
+
+    setupJoystick();
+    setupThrustButton();
 
     const messageArea = document.getElementById('messageArea');
     if (messageArea) {
