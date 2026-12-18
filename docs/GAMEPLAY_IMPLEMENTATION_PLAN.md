@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 15:49 · Step 6` /
-`0.1.0+dev.20261218.1549.step6`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 18 Dec 15:54 · Step 5` /
+`0.1.0+dev.20261218.1554.step5`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -25,7 +25,7 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 2a | Debug-panel tidy after Step 2 | Done | Removed PLAYER / PLAYER MOVEMENT / CAMERA (`9bfc862`), viewport-scrollable panel (`09b52e9`), fixed-height gameplay-events box (`afe2fd7`), Historic FPS graph hidden not deleted (`f4ac3cd`) |
 | 3 | Banked/unbanked score and combo state as testable logic | Done | `public/js/scoring.js`; tests 16/16. Debug SCORING telemetry added; no gameplay event awards points yet |
 | 4 | Indestructible player and new falling/respawn rules | Done | Health/falls removed; fall penalty and 0.8s Respawn lockout implemented; tests 17/17 |
-| 5 | Notifications and combo HUD | Not started | Skipped for now at Bill’s request on 18 Dec 2026; pending-rotation pill added in Step 6 is not the full Step 5 HUD |
+| 5 | Notifications and combo HUD | Done | Implemented after Step 6 at Bill’s request; pooled floating notifications and persistent combo HUD; tests 20/20 |
 | 6 | Rotation and airborne tricks | Done | Delta-quaternion pending rotations, reversal handling, top/checkpoint/finish conversion; tests 19/19 |
 | 7 | Face, impact and stable-landing awards | Not started | Next step only when Bill commissions it |
 | 8 | Generalise checkpoints | Not started |  |
@@ -57,7 +57,10 @@ meaningful push so what is on screen can be tracked against GitHub.
   checkpoint with thrust restored, timer keeps running, and central
   `Respawn` text shows during a 0.8-second control lockout
   (`gameConfig.respawn.lockoutSeconds`, playtest default).
-- Step 6 is implemented (Step 5 skipped for now): airborne delta-quaternion
+- Step 5 is implemented after Step 6: world-to-screen floating notifications
+  with visible cap/merging, persistent banked/unbanked/multiplier combo HUD
+  with expiry bar, and distinct banked/broken/trick-lost/penalty colours.
+- Step 6 is implemented: airborne delta-quaternion
   rotation tracking regardless of axis, reversal subtracts accumulated
   rotation, completed rotations show as a pending pill, and a sequence
   converts to one combo action on top-surface contact, ordinary checkpoint
@@ -151,6 +154,8 @@ seconds in `gameConfig.respawn.lockoutSeconds`.
 
 ### Step 5: Add notifications and combo HUD
 
+**Status:** implemented on `development` after Step 6.
+
 - Add world-to-screen projection.
 - Add pooled floating notifications with a visible cap and merging.
 - Show pending rotation count during spinning.
@@ -161,8 +166,7 @@ seconds in `gameConfig.respawn.lockoutSeconds`.
 
 ### Step 6: Implement rotation and airborne tricks
 
-**Status:** implemented on `development`; Step 5 notifications/combo HUD
-skipped for now at Bill’s request, apart from a small pending-rotations pill.
+**Status:** implemented on `development` before Step 5.
 
 - Add airborne/contact state.
 - Integrate delta-quaternion rotation regardless of axis.

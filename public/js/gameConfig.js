@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '15:49',
+        timeLabel: '15:54',
         dateCompact: '20261218',
-        timeCompact: '1549',
-        stepLabel: 'Step 6',
-        stepCompact: 'step6',
+        timeCompact: '1554',
+        stepLabel: 'Step 5',
+        stepCompact: 'step5',
 
     },
 
@@ -68,6 +68,14 @@ let gameConfig = {
         // plus increasing value for each additional spin before landing.
         basePoints: 100,
         incrementPerExtraRotation: 50,
+
+    },
+
+    notifications: {
+
+        maxVisible: 6,
+        mergeWindowSeconds: 0.8,
+        lifetimeSeconds: 1.6,
 
     },
 

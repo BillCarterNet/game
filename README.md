@@ -80,6 +80,8 @@ screen can be tracked against GitHub; it is not a release version. The
 desktop debug display also shows scoring state, recent gameplay events and active block
 contacts. Step 3 scoring/combo state exists as testable logic with debug
 telemetry. Completed airborne rotations show as pending and convert to
-combo points on a top-surface landing, ordinary checkpoint or finish;
+combo points on a top-surface landing, ordinary checkpoint or finish.
+Floating notifications and a combo HUD show banked/unbanked points,
+multiplier and combo expiry;
 face/impact awards, checkpoint scoring and level-mode finalisation are
 later steps.

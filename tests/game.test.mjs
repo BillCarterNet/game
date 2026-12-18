@@ -17,6 +17,7 @@ import {
 import {createScoringState} from '../public/js/scoring.js';
 import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
 import {createRotationTracker, rotationPoints} from '../public/js/rotation.js';
+import {createNotificationPool} from '../public/js/notifications.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -435,8 +436,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 15:49 · Step 6');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1549.step6');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 15:54 · Step 5');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1554.step5');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -492,4 +493,22 @@ test('rotation reversal and contact do not farm pending rotations', () => {
     assert.equal(tracker.getState().pendingRotations, 1);
     assert.equal(tracker.discard(), 1);
     assert.equal(tracker.getState().pendingRotations, 0);
+});
+
+
+test('notification pool merges repeats, caps visible and expires', () => {
+    const pool = createNotificationPool({
+        maxVisible: 2,
+        mergeWindowSeconds: 0.8,
+        lifetimeSeconds: 1.6,
+    });
+    pool.add({key: 'impact', label: 'Impact', points: 100, timeSeconds: 0});
+    const merged = pool.add({
+        key: 'impact', label: 'Impact', points: 150, timeSeconds: 0.5,
+    });
+    assert.equal(merged.text, 'Impact x2 +250');
+    pool.add({key: 'a', label: 'A', timeSeconds: 0.6});
+    pool.add({key: 'b', label: 'B', timeSeconds: 0.7});
+    assert.equal(pool.update(0.7).length, 2);
+    assert.equal(pool.update(3).length, 0);
 });

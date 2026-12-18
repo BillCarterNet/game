@@ -96,6 +96,19 @@ let gameCamera = {
 
     },
 
+    projectToScreen: function(worldPosition, width, height) {
+
+        const projected = worldPosition.clone().project(camera);
+        return {
+            x: (projected.x * 0.5 + 0.5) * width,
+            y: (-projected.y * 0.5 + 0.5) * height,
+            normalizedX: projected.x * 0.5 + 0.5,
+            normalizedY: -projected.y * 0.5 + 0.5,
+            behindCamera: projected.z > 1,
+        };
+
+    },
+
     render: function(renderer, scene) {
 
         renderer.render(scene, camera);

@@ -371,6 +371,13 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
+        addDivToDiv('gameArea', 'comboHud', 'comboHud');
+        document.getElementById('comboHud').innerHTML =
+            '<div class="comboHudBanked">Banked <strong id="comboBanked">0</strong></div>' +
+            '<div class="comboHudCombo">Combo <strong id="comboUnbanked">0</strong> ' +
+            '<span id="comboMultiplier">x1</span></div>' +
+            '<div class="comboExpiry"><div id="comboExpiryBar"></div></div>';
+        addDivToDiv('gameArea', 'notifications', 'notifications');
         addDivToDiv('gameArea', 'pendingRotations', 'pendingRotations');
         document.getElementById('pendingRotations').hidden = true;
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');

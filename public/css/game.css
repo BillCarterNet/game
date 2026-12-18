@@ -155,6 +155,67 @@ body {
     pointer-events: none;
 }
 
+.comboHud {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 6;
+    min-width: 150px;
+    padding: 8px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: right;
+    pointer-events: none;
+}
+
+.comboHudCombo {
+    color: #ffe08a;
+}
+
+.comboExpiry {
+    height: 5px;
+    margin-top: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+    overflow: hidden;
+}
+
+#comboExpiryBar {
+    height: 100%;
+    width: 0;
+    background: #ffd23f;
+}
+
+.notifications {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.floatingNotification {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.floatingNotification.banked { color: #8dff9a; }
+.floatingNotification.broken { color: #ff9a8d; }
+.floatingNotification.trickLost { color: #ffb3e2; }
+.floatingNotification.penalty { color: #ff8d8d; }
+.floatingNotification.trick { color: #ffe08a; }
+
 .pendingRotations {
     position: absolute;
     top: 12px;
@@ -319,6 +380,18 @@ body {
         z-index: 5;
         display: block;
         pointer-events: none;
+    }
+
+    .comboHud {
+        top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+        right: max(8px, env(safe-area-inset-right));
+        min-width: 124px;
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+
+    .floatingNotification {
+        font-size: 14px;
     }
 
     .buildBadge {
