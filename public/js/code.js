@@ -134,7 +134,8 @@ function playerScreenPosition() {
     );
     return {
         x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
-        y: Math.min(0.88, Math.max(0.12, projected.normalizedY)),
+        // Notifications start underneath the player and drop away below it.
+        y: Math.min(0.9, Math.max(0.12, projected.normalizedY + 0.08)),
     };
 
 }
@@ -212,7 +213,7 @@ function updateNotificationsAndComboHud() {
             element.innerText = item.text;
             element.style.left = `${item.x * gameArea.clientWidth}px`;
             element.style.top =
-                `${item.y * gameArea.clientHeight - item.risePixels}px`;
+                `${item.y * gameArea.clientHeight + item.dropPixels}px`;
             element.style.opacity = item.opacity.toFixed(2);
         });
     }

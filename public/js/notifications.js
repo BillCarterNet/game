@@ -2,7 +2,7 @@
 //
 // Pure pool logic, separate from DOM rendering: a visible cap, merging of
 // repeated notifications with the same key inside a short window, and
-// lifetime/age for rise-and-fade presentation.
+// lifetime/age for drop-and-fade presentation.
 
 function createNotificationPool(options = {}) {
     const maxVisible = options.maxVisible ?? 6;
@@ -70,7 +70,7 @@ function createNotificationPool(options = {}) {
                 ageSeconds,
                 progress,
                 opacity: 1 - progress,
-                risePixels: progress * 48,
+                dropPixels: progress * 48,
             };
         });
     }
