@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '16:30',
+        timeLabel: '16:45',
         dateCompact: '20261218',
-        timeCompact: '1630',
-        stepLabel: 'Step 5',
-        stepCompact: 'step5',
+        timeCompact: '1645',
+        stepLabel: 'Step 7',
+        stepCompact: 'step7',
 
     },
 
@@ -68,6 +68,22 @@ let gameConfig = {
         // plus increasing value for each additional spin before landing.
         basePoints: 100,
         incrementPerExtraRotation: 50,
+
+    },
+
+    awards: {
+
+        // Step 7 playtest defaults. Face values are top/side/bottom;
+        // all-six bonus is final-breakdown only, not live combo.
+        facePoints: {top: 100, side: 250, bottom: 1000},
+        allSixFacesBonus: 1000,
+        // Normal landings should not trigger: scoring threshold is well
+        // above the Step 2 impact-event telemetry threshold.
+        impactMinImpulse: 750,
+        impactPointsPerImpulse: 0.5,
+        stableLandingSeconds: 0.3,
+        stableMaxLinearSpeed: 0.5,
+        stableMaxAngularSpeed: 0.5,
 
     },
 

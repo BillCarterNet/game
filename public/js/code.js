@@ -20,6 +20,7 @@ import { createGameplayEventTracker } from './gameplayEvents.js';
 import { createScoringState } from './scoring.js';
 import { createRotationTracker } from './rotation.js';
 import { createNotificationPool } from './notifications.js';
+import { createAwardTracker } from './awards.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -74,6 +75,7 @@ const scoring = createScoringState(gameConfig.scoring);
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
+const awards = createAwardTracker(gameConfig.awards);
 const notificationElements = [];
 let lastScoringOutcome = null;
 
@@ -108,7 +110,43 @@ gameplayEvents.subscribe((event) => {
     if (!gameState.gameRunning) {
         return;
     }
-    if (event.type === 'rotationSequenceScored') {
+    if (event.type === 'blockFaceContact') {
+        const award = awards.recordFaceContact(event);
+        if (award) {
+            scoring.addEvent({
+                type: 'faceContact',
+                basePoints: award.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                blockId: award.blockId,
+                face: award.face,
+                varietyKey: `face:${award.blockId}:${award.face}`,
+            });
+            notify(
+                `${award.category} face ${award.facesOnBlock}/6`,
+                'trick',
+                award.basePoints,
+                `face:${award.blockId}:${award.face}`
+            );
+            if (award.completedAllSix) {
+                notify('All six faces!', 'banked', null,
+                    `allSix:${award.blockId}`);
+            }
+        }
+    } else if (event.type === 'impact') {
+        const award = awards.impactAward(event);
+        if (award && award.basePoints > 0) {
+            scoring.addEvent({
+                type: 'impact',
+                basePoints: award.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                blockId: award.blockId,
+                face: award.face,
+                varietyKey: 'impact',
+            });
+            notify('Impact', 'trick', award.basePoints,
+                `impact:${event.sequence}`);
+        }
+    } else if (event.type === 'rotationSequenceScored') {
         notify(`Rotations x${event.count}`, 'trick', event.basePoints,
             `rotation:${event.sequence}`);
     } else if (event.type === 'topSurfaceContact') {
@@ -292,6 +330,7 @@ function resetLevel(startImmediately) {
     scoring.reset();
     lastScoringOutcome = null;
     notifications.clear();
+    awards.reset();
     rotation.reset();
     gameplayEvents.reset(
         startImmediately ? 'levelStart' : 'levelReset',
@@ -337,6 +376,7 @@ function finishLevel() {
     // rotation combo) plus existing time bonus. Step 8/9 will replace this
     // with multiplied checkpoint/time-bonus and final-breakdown calculation.
     gameState.score = scoring.getState().bankedScore +
+        awards.getState().allSixFacesBonusTotal +
         scoreForCompletion(gameState.timeRemainingSeconds);
     gameState.levelComplete = true;
     gameState.gameRunning = false;
@@ -606,7 +646,18 @@ let renderFrame = function () {
     updateMessageArea();
     gameCamera.render(renderer, scene);
     if (gameState.gameRunning) {
-        scoring.update(gameState.levelElapsedSeconds);
+        const angularVelocity = newPlayer.getAngularVelocity();
+        const stableLanding = awards.observeStability({
+            hasContact: !gameplayEvents.isAirborne(),
+            linearSpeed: newPlayer.getSpeed(),
+            angularSpeed: Math.hypot(
+                angularVelocity.x,
+                angularVelocity.y,
+                angularVelocity.z
+            ),
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        scoring.update(gameState.levelElapsedSeconds, {stableLanding});
         gameState.score = scoring.getState().bankedScore;
     }
     updateRespawnMessage();
@@ -619,7 +670,7 @@ let renderFrame = function () {
             `(${rotationState.pendingBasePoints} pts)` : '';
     }
     updateNotificationsAndComboHud();
-    debug.write(gameplayEvents, scoring, rotation);
+    debug.write(gameplayEvents, scoring, rotation, awards);
     hud.write();
 
     if (renderLoopStarted) {

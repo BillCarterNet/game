@@ -18,6 +18,7 @@ import {createScoringState} from '../public/js/scoring.js';
 import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
 import {createRotationTracker, rotationPoints} from '../public/js/rotation.js';
 import {createNotificationPool} from '../public/js/notifications.js';
+import {createAwardTracker} from '../public/js/awards.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -436,8 +437,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 16:30 · Step 5');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1630.step5');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 16:45 · Step 7');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1645.step7');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -511,4 +512,38 @@ test('notification pool merges repeats, caps visible and expires', () => {
     pool.add({key: 'b', label: 'B', timeSeconds: 0.7});
     assert.equal(pool.update(0.7).length, 2);
     assert.equal(pool.update(3).length, 0);
+});
+
+
+test('face awards are normal-block only, once per face, all-six recorded', () => {
+    const awards = createAwardTracker();
+    assert.equal(awards.recordFaceContact({
+        blockId: 'start', blockType: 'start', face: 'top', clear: true,
+    }), null);
+    const faces = ['top', 'side+x', 'side-x', 'side+z', 'side-z', 'bottom'];
+    const results = faces.map((face) => awards.recordFaceContact({
+        blockId: 'normal-1', blockType: 'normal', face, clear: true,
+    }));
+    assert.deepEqual(results.map((item) => item.basePoints),
+        [100, 250, 250, 250, 250, 1000]);
+    assert.equal(results[5].completedAllSix, true);
+    assert.equal(awards.recordFaceContact({
+        blockId: 'normal-1', blockType: 'normal', face: 'top', clear: true,
+    }), null);
+    assert.equal(awards.getState().facesTouched, 6);
+    assert.equal(awards.getState().allSixFacesBonusTotal, 1000);
+});
+
+test('impact awards are uncapped above threshold and stable landing waits', () => {
+    const awards = createAwardTracker();
+    assert.equal(awards.impactAward({maxImpulse: 749}), null);
+    assert.equal(awards.impactAward({maxImpulse: 1750}).basePoints, 500);
+    assert.equal(awards.impactAward({maxImpulse: 10750}).basePoints, 5000);
+    const still = {
+        hasContact: true, linearSpeed: 0.1, angularSpeed: 0.1,
+    };
+    assert.equal(awards.observeStability({...still, timeSeconds: 1}), false);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.29}), false);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.3}), true);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.6}), false);
 });

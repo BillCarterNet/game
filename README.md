@@ -83,5 +83,6 @@ telemetry. Completed airborne rotations show as pending and convert to
 combo points on a top-surface landing, ordinary checkpoint or finish.
 Floating notifications and a combo HUD show banked/unbanked points,
 multiplier and combo expiry;
-face/impact awards, checkpoint scoring and level-mode finalisation are
-later steps.
+Touching new faces of normal blocks and hard impacts also score into the
+combo, and a stable landing banks it. Checkpoint scoring and level-mode
+finalisation are later steps.

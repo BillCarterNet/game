@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 16:30 · Step 5` /
-`0.1.0+dev.20261218.1630.step5`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 18 Dec 16:45 · Step 7` /
+`0.1.0+dev.20261218.1645.step7`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -27,8 +27,8 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 4 | Indestructible player and new falling/respawn rules | Done | Health/falls removed; fall penalty and 0.8s Respawn lockout implemented; tests 17/17 |
 | 5 | Notifications and combo HUD | Done | Implemented after Step 6 at Bill’s request; pooled floating notifications and persistent combo HUD; tests 20/20 |
 | 6 | Rotation and airborne tricks | Done | Delta-quaternion pending rotations, reversal handling, top/checkpoint/finish conversion; tests 19/19 |
-| 7 | Face, impact and stable-landing awards | Not started | Next step only when Bill commissions it |
-| 8 | Generalise checkpoints | Not started |  |
+| 7 | Face, impact and stable-landing awards | Done | Normal-block face masks, uncapped impact formula, stable-landing banking; tests 22/22 |
+| 8 | Generalise checkpoints | Not started | Next step only when Bill commissions it |
 | 9 | Level modes, finalisation and records | Not started |  |
 | 10 | Debug workflow improvements | Partly done | See Step 2a; split controls/telemetry, tuning controls and G/H/J remain |
 | 11 | Tune and expand | Not started | Playtesting after scoring exists |
@@ -67,8 +67,13 @@ meaningful push so what is on screen can be tracked against GitHub.
   or successful finish. Playtest values: 100 points first rotation, +50
   increasing increment per extra spin (`gameConfig.rotation`). Falling
   discards pending rotations.
-- Face/impact awards, checkpoint generalisation, level modes and records
-  have **not** been implemented yet.
+- Step 7 is implemented: normal-block six-face masks (top 100, side 250,
+  bottom 1000 live combo points, once per face per level), all-six bonus
+  1000 recorded for final breakdown only, uncapped impact awards above
+  impulse 750 at 0.5 points/impulse, and stable-landing detection
+  (0.3s, linear/angular speed <= 0.5) banking the combo.
+- Checkpoint generalisation, level modes and records have **not** been
+  implemented yet.
 
 ---
 
@@ -176,6 +181,9 @@ seconds in `gameConfig.respawn.lockoutSeconds`.
 - Handle reversal, multiple rotations, contact transitions and falling.
 
 ### Step 7: Implement face, impact and stable-landing awards
+
+**Status:** implemented on `development` with playtest defaults in
+`gameConfig.awards`.
 
 - Use contact events from Step 2.
 - Limit six-face scoring to normal blocks initially; exclude start, finish

@@ -239,6 +239,10 @@ function populateDebugArea() {
     table = createTable('ROTATION', 'rotation', 4, 2, headingRotation);
     debugArea.appendChild(table);
 
+    const headingAwards = ['AWARDS', 'VALUE', ];
+    table = createTable('AWARDS', 'awards', 3, 2, headingAwards);
+    debugArea.appendChild(table);
+
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
     debugArea.appendChild(table);

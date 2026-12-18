@@ -4,7 +4,7 @@ import { gameState } from './gameState.js';
 
 let debug = {
     
-    write: function(gameplayEvents, scoring, rotation) {
+    write: function(gameplayEvents, scoring, rotation, awards) {
 
         htmlSetup.writeDebugValue('collision_row_0_col_0', 'Impulse');
         htmlSetup.writeDebugValue('collision_row_0_col_1', gameState.collisionImpulse.toFixed(2).toString());
@@ -76,6 +76,18 @@ let debug = {
         rotationRows.forEach(([label, value], index) => {
             htmlSetup.writeDebugValue(`rotation_row_${index}_col_0`, label);
             htmlSetup.writeDebugValue(`rotation_row_${index}_col_1`, value);
+        });
+
+        const awardsState = awards ? awards.getState() : null;
+        const awardsRows = [
+            ['Faces touched', awardsState ? awardsState.facesTouched : 0],
+            ['All-six blocks', awardsState ?
+                awardsState.completedBlocks.length : 0],
+            ['Stable landing', awardsState ? awardsState.stableReported : ''],
+        ];
+        awardsRows.forEach(([label, value], index) => {
+            htmlSetup.writeDebugValue(`awards_row_${index}_col_0`, label);
+            htmlSetup.writeDebugValue(`awards_row_${index}_col_1`, value);
         });
 
         htmlSetup.writeDebugValue('gameState_row_0_col_0', 'gameOver');
