@@ -653,6 +653,32 @@ let renderFrame = function () {
     gameCamera.render(renderer, scene);
     if (gameState.gameRunning) {
         const angularVelocity = newPlayer.getAngularVelocity();
+        const quaternion = newPlayer.getRotQuaternion();
+        const upDot = 1 - 2 * (
+            quaternion.x * quaternion.x +
+            quaternion.z * quaternion.z
+        );
+        const edgeLanding = awards.observeEdgeLanding({
+            hasContact: !gameplayEvents.isAirborne(),
+            upDot,
+            linearSpeed: newPlayer.getSpeed(),
+            angularSpeed: Math.hypot(
+                angularVelocity.x,
+                angularVelocity.y,
+                angularVelocity.z
+            ),
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        if (edgeLanding) {
+            scoring.addEvent({
+                type: 'edgeLanding',
+                basePoints: edgeLanding.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                varietyKey: 'edgeLanding',
+            });
+            notify('Edge landing', 'trick', edgeLanding.basePoints,
+                `edgeLanding:${gameState.levelElapsedSeconds}`);
+        }
         const stableLanding = awards.observeStability({
             hasContact: !gameplayEvents.isAirborne(),
             linearSpeed: newPlayer.getSpeed(),

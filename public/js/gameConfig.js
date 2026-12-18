@@ -10,9 +10,9 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '17:28',
+        timeLabel: '19:35',
         dateCompact: '20261218',
-        timeCompact: '1728',
+        timeCompact: '1935',
         stepLabel: 'Step 7',
         stepCompact: 'step7',
 
@@ -84,6 +84,13 @@ let gameConfig = {
         stableLandingSeconds: 0.3,
         stableMaxLinearSpeed: 0.5,
         stableMaxAngularSpeed: 0.5,
+        // Edge landing: balanced on an edge, neither flat nor on a side.
+        edgeLandingPoints: 2500,
+        edgeLandingSeconds: 0.15,
+        edgeMinUpDot: 0.35,
+        edgeMaxUpDot: 0.9,
+        edgeMaxLinearSpeed: 1.5,
+        edgeMaxAngularSpeed: 1.5,
 
     },
 

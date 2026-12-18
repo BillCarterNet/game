@@ -440,8 +440,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 17:28 · Step 7');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1728.step7');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 19:35 · Step 7');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1935.step7');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -574,4 +574,96 @@ test('all notification kinds at same origin are spaced apart', () => {
             `${laidOut[i].kind} overlaps ${laidOut[i - 1].kind}`
         );
     }
+});
+
+
+test('edge landing awards 2500 once when balanced on an edge', () => {
+    const awards = createAwardTracker(gameConfig.awards);
+    const edge = {
+        hasContact: true,
+        upDot: Math.SQRT1_2,
+        linearSpeed: 0.2,
+        angularSpeed: 0.2,
+    };
+    assert.equal(awards.observeEdgeLanding({...edge, timeSeconds: 1}), null);
+    assert.deepEqual(
+        awards.observeEdgeLanding({...edge, timeSeconds: 1.15}),
+        {type: 'edgeLanding', basePoints: 2500, upDot: Math.SQRT1_2}
+    );
+    assert.equal(awards.observeEdgeLanding({...edge, timeSeconds: 1.4}), null);
+    assert.equal(awards.observeEdgeLanding({
+        ...edge, upDot: 1, timeSeconds: 1.5,
+    }), null);
+});
+
+test('Ammo drop onto an edge registers an edge landing', async () => {
+    const {Ammo} = await new Promise((resolve) => {
+        AmmoFactory().then((ammo) => resolve({Ammo: ammo}));
+    });
+    const collisionConfiguration = new Ammo.btDefaultCollisionConfiguration();
+    const dispatcher = new Ammo.btCollisionDispatcher(collisionConfiguration);
+    const broadphase = new Ammo.btDbvtBroadphase();
+    const solver = new Ammo.btSequentialImpulseConstraintSolver();
+    const world = new Ammo.btDiscreteDynamicsWorld(
+        dispatcher, broadphase, solver, collisionConfiguration
+    );
+    world.setGravity(new Ammo.btVector3(0, gameConfig.physics.gravity, 0));
+
+    function addBox({x, y, z, width, height, depth, mass, rotationZDegrees = 0}) {
+        const transform = new Ammo.btTransform();
+        transform.setIdentity();
+        transform.setOrigin(new Ammo.btVector3(x, y, z));
+        const half = rotationZDegrees * Math.PI / 360;
+        transform.setRotation(new Ammo.btQuaternion(
+            0, 0, Math.sin(half), Math.cos(half)
+        ));
+        const motionState = new Ammo.btDefaultMotionState(transform);
+        const shape = new Ammo.btBoxShape(
+            new Ammo.btVector3(width / 2, height / 2, depth / 2)
+        );
+        const inertia = new Ammo.btVector3(0, 0, 0);
+        shape.calculateLocalInertia(mass, inertia);
+        const body = new Ammo.btRigidBody(
+            new Ammo.btRigidBodyConstructionInfo(mass, motionState, shape, inertia)
+        );
+        world.addRigidBody(body);
+        return body;
+    }
+
+    addBox({x: 0, y: -1, z: 0, width: 12, height: 2, depth: 12, mass: 0});
+    const player = addBox({
+        x: 0, y: 1.6, z: 0,
+        width: gameConfig.player.dimensions.width,
+        height: gameConfig.player.dimensions.height,
+        depth: gameConfig.player.dimensions.length,
+        mass: gameConfig.player.physics.mass,
+        rotationZDegrees: 45,
+    });
+    player.setActivationState(4);
+    player.setFriction(gameConfig.player.physics.friction);
+    player.setRollingFriction(gameConfig.player.physics.rollingFriction);
+    player.setRestitution(0.85);
+    player.setDamping(0.02, 0.12);
+
+    const awards = createAwardTracker(gameConfig.awards);
+    const transform = new Ammo.btTransform();
+    let edgeAward = null;
+    for (let frame = 0; frame < 240 && !edgeAward; frame++) {
+        world.stepSimulation(1 / 60, 10);
+        player.getMotionState().getWorldTransform(transform);
+        const origin = transform.getOrigin();
+        const rotation = transform.getRotation();
+        const linear = player.getLinearVelocity();
+        const angular = player.getAngularVelocity();
+        edgeAward = awards.observeEdgeLanding({
+            // Platform top is y=0; edge-balanced centre sits above it.
+            hasContact: origin.y() < 1.7,
+            upDot: 1 - 2 * (rotation.x() ** 2 + rotation.z() ** 2),
+            linearSpeed: Math.hypot(linear.x(), linear.y(), linear.z()),
+            angularSpeed: Math.hypot(angular.x(), angular.y(), angular.z()),
+            timeSeconds: frame / 60,
+        });
+    }
+    assert.ok(edgeAward, 'edge drop did not register an edge landing');
+    assert.equal(edgeAward.basePoints, 2500);
 });

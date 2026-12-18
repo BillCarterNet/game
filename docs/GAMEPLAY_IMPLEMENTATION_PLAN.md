@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 17:28 · Step 7` /
-`0.1.0+dev.20261218.1728.step7`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 18 Dec 19:35 · Step 7` /
+`0.1.0+dev.20261218.1935.step7`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -71,7 +71,8 @@ meaningful push so what is on screen can be tracked against GitHub.
   bottom 1000 live combo points, once per face per level), all-six bonus
   1000 recorded for final breakdown only, uncapped impact awards above
   impulse 750 at 0.5 points/impulse, and stable-landing detection
-  (0.3s, linear/angular speed <= 0.5) banking the combo.
+  (0.3s, linear/angular speed <= 0.5) banking the combo, plus edge
+  landings (balanced on an edge, 2500 points, Bill 18 Dec 2026).
 - Checkpoint generalisation, level modes and records have **not** been
   implemented yet.
 

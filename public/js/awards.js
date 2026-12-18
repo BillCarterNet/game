@@ -29,12 +29,20 @@ function createAwardTracker(options = {}) {
     const stableLandingSeconds = options.stableLandingSeconds ?? 0.3;
     const stableMaxLinearSpeed = options.stableMaxLinearSpeed ?? 0.5;
     const stableMaxAngularSpeed = options.stableMaxAngularSpeed ?? 0.5;
+    const edgeLandingPoints = options.edgeLandingPoints ?? 2500;
+    const edgeLandingSeconds = options.edgeLandingSeconds ?? 0.15;
+    const edgeMinUpDot = options.edgeMinUpDot ?? 0.35;
+    const edgeMaxUpDot = options.edgeMaxUpDot ?? 0.9;
+    const edgeMaxLinearSpeed = options.edgeMaxLinearSpeed ?? 1.5;
+    const edgeMaxAngularSpeed = options.edgeMaxAngularSpeed ?? 1.5;
 
     const faceMasks = new Map();
     const completedBlocks = new Set();
     let facesTouched = 0;
     let stableSinceSeconds = null;
     let stableReported = false;
+    let edgeSinceSeconds = null;
+    let edgeReported = false;
 
     function reset() {
         faceMasks.clear();
@@ -42,6 +50,8 @@ function createAwardTracker(options = {}) {
         facesTouched = 0;
         stableSinceSeconds = null;
         stableReported = false;
+        edgeSinceSeconds = null;
+        edgeReported = false;
     }
 
     function recordFaceContact(event = {}) {
@@ -115,6 +125,34 @@ function createAwardTracker(options = {}) {
         return false;
     }
 
+    function observeEdgeLanding(state = {}) {
+        const upDot = Math.abs(state.upDot ?? 1);
+        const onEdge = state.hasContact &&
+            upDot >= edgeMinUpDot &&
+            upDot <= edgeMaxUpDot &&
+            (state.linearSpeed ?? Infinity) <= edgeMaxLinearSpeed &&
+            (state.angularSpeed ?? Infinity) <= edgeMaxAngularSpeed;
+        if (!onEdge) {
+            edgeSinceSeconds = null;
+            edgeReported = false;
+            return null;
+        }
+        if (edgeSinceSeconds === null) {
+            edgeSinceSeconds = state.timeSeconds ?? 0;
+        }
+        if (!edgeReported &&
+            (state.timeSeconds ?? 0) - edgeSinceSeconds >=
+                edgeLandingSeconds - 1e-9) {
+            edgeReported = true;
+            return {
+                type: 'edgeLanding',
+                basePoints: edgeLandingPoints,
+                upDot,
+            };
+        }
+        return null;
+    }
+
     function getState() {
         return {
             facesTouched,
@@ -125,7 +163,14 @@ function createAwardTracker(options = {}) {
         };
     }
 
-    return {recordFaceContact, impactAward, observeStability, reset, getState};
+    return {
+        recordFaceContact,
+        impactAward,
+        observeStability,
+        observeEdgeLanding,
+        reset,
+        getState,
+    };
 }
 
 export {createAwardTracker, FACE_BITS, ALL_FACES_MASK};
