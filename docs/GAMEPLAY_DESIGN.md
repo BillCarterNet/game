@@ -17,6 +17,10 @@ This document uses these labels:
 Exact point values and formulae remain tuning decisions unless explicitly
 recorded below. Examples are illustrative.
 
+Implementation note: Step 3 banked/unbanked score and combo state is
+implemented in `public/js/scoring.js` with debug SCORING telemetry, but no
+gameplay event awards points yet.
+
 ---
 
 ## 1. Core gameplay philosophy
@@ -509,8 +513,9 @@ bonuses.
 The scoring model therefore needs at least two distinct values:
 
 - **Banked score:** points already secured for the current level attempt.
-  The fall penalty defaults to `max(1000, 10% of current score)` and banked
-  score may go below zero.
+  The fall penalty defaults to `max(1000, 10% of current score)`; in Step 3
+  “current score” is implemented as banked score, because unbanked points
+  are lost separately when the combo breaks. Banked score may go below zero.
 - **Unbanked combo points:** base potential points accumulated by the current
   combo before the multiplier is applied. They are displayed as at risk and
   are multiplied and added to banked score only when the combo completes

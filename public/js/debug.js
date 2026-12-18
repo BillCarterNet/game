@@ -4,7 +4,7 @@ import { gameState } from './gameState.js';
 
 let debug = {
     
-    write: function(gameplayEvents) {
+    write: function(gameplayEvents, scoring) {
 
         htmlSetup.writeDebugValue('collision_row_0_col_0', 'Impulse');
         htmlSetup.writeDebugValue('collision_row_0_col_1', gameState.collisionImpulse.toFixed(2).toString());
@@ -39,6 +39,29 @@ let debug = {
                 [active, recent].filter(Boolean).join('\n') ||
                 'No gameplay events yet.';
         }
+
+        const scoringState = scoring ? scoring.getState() : null;
+        const scoringRows = [
+            ['Banked', scoringState ? scoringState.bankedScore : 0],
+            ['Unbanked base', scoringState ?
+                scoringState.unbankedBasePoints : 0],
+            ['Multiplier', scoringState ?
+                `x${scoringState.multiplier}` : 'x1'],
+            ['Combo actions', scoringState ?
+                scoringState.comboActionCount : 0],
+            ['Best banked combo', scoringState ?
+                scoringState.bestBankedComboPoints : 0],
+        ];
+        scoringRows.forEach(([label, value], index) => {
+            htmlSetup.writeDebugValue(
+                `scoring_row_${index}_col_0`,
+                label
+            );
+            htmlSetup.writeDebugValue(
+                `scoring_row_${index}_col_1`,
+                value
+            );
+        });
 
         htmlSetup.writeDebugValue('gameState_row_0_col_0', 'gameOver');
         htmlSetup.writeDebugValue('gameState_row_0_col_1', gameState.gameOver);

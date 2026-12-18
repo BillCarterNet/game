@@ -17,6 +17,7 @@ import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
 import { scoreForCompletion } from './playerMovement.js';
 import { createGameplayEventTracker } from './gameplayEvents.js';
+import { createScoringState } from './scoring.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -66,6 +67,8 @@ let solver;
 let displayedMessageState = null;
 let respawnPosition = null;
 let preStepPlayerState = null;
+
+const scoring = createScoringState(gameConfig.scoring);
 
 const gameplayEvents = createGameplayEventTracker({
     maxRecentEvents: gameConfig.gameplayEvents.maxRecentEvents,
@@ -126,6 +129,7 @@ function resetLevel(startImmediately) {
     displayedMessageState = null;
 
     newPlayer.reset(level.spawn, true);
+    scoring.reset();
     gameplayEvents.reset(
         startImmediately ? 'levelStart' : 'levelReset',
         eventContext()
@@ -415,7 +419,10 @@ let renderFrame = function () {
 
     updateMessageArea();
     gameCamera.render(renderer, scene);
-    debug.write(gameplayEvents);
+    if (gameState.gameRunning) {
+        scoring.update(gameState.levelElapsedSeconds);
+    }
+    debug.write(gameplayEvents, scoring);
     hud.write();
 
     if (renderLoopStarted) {

@@ -5,21 +5,23 @@
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
-None of these blocked Step 2. Most are tuning values or implementation
+None of these blocked Step 2 or Step 3. Most are tuning values or implementation
 safeguards to settle during the relevant step or through playtesting. When a
 question is answered, record the decision in the design document and remove
 or mark it resolved here.
 
-## Needed for Step 3: scoring and combo state
+## Scoring and combo state
 
-1. Does “current score” in `max(1000, 10% of current score)` mean banked
-   score only? Practical interpretation is yes, because unbanked combo
-   points are already lost when falling breaks the combo.
-2. How are passive or repeated contact events prevented from counting as
-   active-gameplay tricks and inflating the uncapped multiplier?
+1. Step 3 implements “current score” in `max(1000, 10% of current score)`
+   as banked score only, because unbanked combo points are already lost
+   when falling breaks the combo. Revisit only if playtesting suggests
+   otherwise.
+2. Step 3 allows later event producers to mark passive/repeated events
+   `countsForMultiplier: false` and/or `extendsCombo: false`. Which events
+   should use those flags still needs deciding when awards are implemented.
 3. Do pending rotations extend the 0.6-second combo window?
-4. Does the displayed unbanked value show base points, multiplied potential,
-   or both base points and multiplier separately?
+4. Debug telemetry currently shows unbanked base points and multiplier
+   separately. Player HUD presentation remains for Step 5.
 5. With a 0.6-second combo window and uncapped multiplier, how are very
    rapid repeated impact/contact events prevented from creating absurd
    multipliers without removing the intended chaos?

@@ -16,8 +16,8 @@ implemented, tested and reported separately.
 | 1 | Settle prototype rules and playtest defaults | Done | Design defaults settled 16 Dec 2026; commit `37c4802` |
 | 2 | Contact identity, gameplay events and telemetry | Done | Commit `ab38d8e`; tests 10/10; development preview verified. No scoring or behaviour change |
 | 2a | Debug-panel tidy after Step 2 | Done | Removed PLAYER / PLAYER MOVEMENT / CAMERA (`9bfc862`), viewport-scrollable panel (`09b52e9`), fixed-height gameplay-events box (`afe2fd7`), Historic FPS graph hidden not deleted (`f4ac3cd`) |
-| 3 | Banked/unbanked score and combo state as testable logic | Not started | Next step only when Bill commissions it |
-| 4 | Indestructible player and new falling/respawn rules | Not started | Depends on Step 3 |
+| 3 | Banked/unbanked score and combo state as testable logic | Done | `public/js/scoring.js`; tests 16/16. Debug SCORING telemetry added; no gameplay event awards points yet |
+| 4 | Indestructible player and new falling/respawn rules | Not started | Next step only when Bill commissions it |
 | 5 | Notifications and combo HUD | Not started |  |
 | 6 | Rotation and airborne tricks | Not started |  |
 | 7 | Face, impact and stable-landing awards | Not started |  |
@@ -33,13 +33,23 @@ implemented, tested and reported separately.
   confidence, pre-step velocities/closing speed, and events for face/top
   contact, landing, impact, separation, checkpoint crossing, falling out of
   the world and resets.
-- Desktop debug shows THRUST, COLLISION, GAMEPLAY EVENTS, GAME STATE and
-  PERFORMANCE. The gameplay-events box is fixed-height with internal
-  scrolling. The Historic FPS graph is hidden, with code/history retained.
-- Scoring, combos, indestructible-player changes, new falling penalty,
-  checkpoint generalisation, level modes and records have **not** been
-  implemented yet. Existing health, falling, checkpoint and finish behaviour
-  remains in place until the relevant steps are commissioned.
+- Desktop debug shows THRUST, COLLISION, GAMEPLAY EVENTS, SCORING, GAME
+  STATE and PERFORMANCE. The gameplay-events box is fixed-height with
+  internal scrolling. The Historic FPS graph is hidden, with code/history
+  retained.
+- Step 3 scoring/combo state exists in `public/js/scoring.js`, separate from
+  rendering and Ammo.js. It accepts scoring events, tracks banked score,
+  unbanked base points, multiplier, combo expiry, stable-landing banking,
+  falling break/penalty, trick-expiry loss, goal-completion banking and
+  finalisation. Variety/repeat hooks are present but neutral by default
+  (`varietyBonusPerDistinctType: 0`, `repeatEventFactor: 1`) until
+  playtesting chooses values.
+- No gameplay event awards points yet. Indestructible-player changes, new
+  falling behaviour in the live game, notifications/combo HUD, rotation/face/
+  impact awards, checkpoint generalisation, level modes and records have
+  **not** been implemented yet. Existing health, falling, checkpoint and
+  finish behaviour remains in place until the relevant steps are
+  commissioned.
 
 ---
 
@@ -84,6 +94,13 @@ This is the foundation for six-face exploration, impacts, landings, combos
 and sound.
 
 ### Step 3: Add banked/unbanked score and combo state as testable logic
+
+**Status:** implemented on `development` as testable logic plus desktop
+debug SCORING telemetry. It does not yet award points from gameplay events or
+change health, falling, checkpoint or finish behaviour. Fall penalty uses
+banked score as “current score”, because unbanked points are lost separately
+when the combo breaks. Passive/repeated events can be marked
+`countsForMultiplier: false` and/or `extendsCombo: false` by later steps.
 
 - Create a scoring module separate from rendering and Ammo.
 - Accept scoring events with type, base points, block/face/checkpoint

@@ -244,6 +244,10 @@ function populateDebugArea() {
     events.innerText = 'No gameplay events yet.';
     debugArea.appendChild(events);
 
+    const headingScoring = ['SCORING', 'VALUE', ];
+    table = createTable('SCORING', 'scoring', 5, 2, headingScoring);
+    debugArea.appendChild(table);
+
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
     debugArea.appendChild(table);

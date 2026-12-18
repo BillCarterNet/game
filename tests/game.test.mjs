@@ -14,6 +14,7 @@ import {
     classifyFace,
     createGameplayEventTracker,
 } from '../public/js/gameplayEvents.js';
+import {createScoringState} from '../public/js/scoring.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -287,4 +288,131 @@ test('gameplay tracker emits a newly revealed face without separation', () => {
         tracker.getActiveContacts()[0].faces.sort(),
         ['side+x', 'top']
     );
+});
+
+
+test('scoring combo banks multiplied base points on window expiry', () => {
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
+    scoring.addEvent({
+        type: 'faceContact',
+        basePoints: 250,
+        timeSeconds: 1.4,
+        blockId: 'normal-1',
+        face: 'side+x',
+    });
+    let state = scoring.getState(1.5);
+    assert.equal(state.bankedScore, 0);
+    assert.equal(state.unbankedBasePoints, 450);
+    assert.equal(state.unbankedPotentialPoints, 900);
+    assert.equal(state.multiplier, 2);
+    assert.equal(state.comboActionCount, 2);
+
+    assert.equal(scoring.update(1.99), null);
+    const banked = scoring.update(2.0);
+    assert.equal(banked.reason, 'comboWindowExpired');
+    assert.equal(banked.bankedPoints, 900);
+    state = scoring.getState(2.0);
+    assert.equal(state.bankedScore, 900);
+    assert.equal(state.comboActive, false);
+    assert.equal(state.bestBankedComboPoints, 900);
+    assert.equal(state.highestBankedMultiplier, 2);
+    assert.equal(state.highestBankedComboActions, 2);
+});
+
+test('scoring stable landing banks before combo window expiry', () => {
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'impact', basePoints: 300, timeSeconds: 5});
+    assert.equal(scoring.update(5.2, {stillSeconds: 0.29}), null);
+    const banked = scoring.update(5.3, {stillSeconds: 0.3});
+    assert.equal(banked.reason, 'stableLanding');
+    assert.equal(scoring.getState().bankedScore, 300);
+});
+
+test('scoring fall breaks combo and applies larger fall penalty', () => {
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'rotation', basePoints: 20000, timeSeconds: 1});
+    scoring.update(1.6);
+    assert.equal(scoring.getState().bankedScore, 20000);
+    scoring.addEvent({type: 'checkpoint', basePoints: 500, timeSeconds: 2});
+    const fall = scoring.applyFall(2.1);
+    assert.equal(fall.brokenCombo.lostBasePoints, 500);
+    assert.equal(fall.penalty, 2000);
+    assert.equal(scoring.getState().bankedScore, 18000);
+
+    const lowScoring = createScoringState(gameConfig.scoring);
+    const lowFall = lowScoring.applyFall(1);
+    assert.equal(lowFall.penalty, 1000);
+    assert.equal(lowScoring.getState().bankedScore, -1000);
+});
+
+test('scoring finalisation distinguishes trick expiry and goal completion', () => {
+    const trick = createScoringState(gameConfig.scoring);
+    trick.addEvent({type: 'rotation', basePoints: 400, timeSeconds: 1});
+    trick.update(1.6);
+    trick.addEvent({type: 'impact', basePoints: 900, timeSeconds: 10});
+    const trickResult = trick.finalise({mode: 'trick', timeSeconds: 75});
+    assert.equal(trickResult.counts, true);
+    assert.equal(trickResult.finalScore, 400);
+    assert.equal(trickResult.brokenCombo.reason, 'trickTimerExpired');
+
+    const goal = createScoringState(gameConfig.scoring);
+    goal.addEvent({type: 'checkpoint', basePoints: 500, timeSeconds: 20});
+    goal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 20.4});
+    const goalResult = goal.finalise({
+        mode: 'goal',
+        successful: true,
+        timeSeconds: 20.5,
+        finalBreakdownPoints: 1000,
+    });
+    assert.equal(goalResult.bankedCombo.bankedPoints, 1400);
+    assert.equal(goalResult.finalScore, 2400);
+
+    const failedGoal = createScoringState(gameConfig.scoring);
+    failedGoal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
+    const failedResult = failedGoal.finalise({
+        mode: 'goal',
+        successful: false,
+        reason: 'earlyFinalCheckpoint',
+        timeSeconds: 2,
+    });
+    assert.equal(failedResult.counts, false);
+    assert.equal(failedResult.finalScore, null);
+});
+
+test('scoring variety hooks and passive events do not inflate multiplier', () => {
+    const scoring = createScoringState({
+        ...gameConfig.scoring,
+        varietyBonusPerDistinctType: 50,
+        repeatEventFactor: 0.5,
+    });
+    scoring.addEvent({type: 'impact', basePoints: 100, timeSeconds: 1});
+    scoring.addEvent({type: 'impact', basePoints: 100, timeSeconds: 1.2});
+    scoring.addEvent({
+        type: 'faceContact',
+        basePoints: 100,
+        timeSeconds: 1.4,
+        blockId: 'normal-1',
+        face: 'top',
+        countsForMultiplier: false,
+    });
+    const state = scoring.getState(1.4);
+    assert.equal(state.unbankedBasePoints, 300);
+    assert.equal(state.comboActionCount, 3);
+    assert.equal(state.multiplier, 2);
+    assert.equal(state.distinctVarietyCount, 2);
+});
+
+test('scoring event after expiry banks previous combo first', () => {
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'rotation', basePoints: 100, timeSeconds: 1});
+    const result = scoring.addEvent({
+        type: 'impact',
+        basePoints: 200,
+        timeSeconds: 2,
+    });
+    assert.equal(result.bankedPreviousCombo.bankedPoints, 100);
+    assert.equal(result.state.bankedScore, 100);
+    assert.equal(result.state.unbankedBasePoints, 200);
+    assert.equal(result.state.multiplier, 1);
 });

@@ -34,6 +34,19 @@ let gameConfig = {
 
     },
 
+    scoring: {
+
+        // Step 3 playtest defaults. No gameplay event awards points yet;
+        // later steps feed scoring events into public/js/scoring.js.
+        comboWindowSeconds: 0.6,
+        stableLandingSeconds: 0.3,
+        fallPenaltyPercent: 10,
+        fallPenaltyMinimum: 1000,
+        varietyBonusPerDistinctType: 0,
+        repeatEventFactor: 1,
+
+    },
+
     tile: {
 
         width: 5,
