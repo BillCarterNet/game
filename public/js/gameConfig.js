@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '15:18',
+        timeLabel: '15:27',
         dateCompact: '20261218',
-        timeCompact: '1518',
-        stepLabel: 'Step 3',
-        stepCompact: 'step3',
+        timeCompact: '1527',
+        stepLabel: 'Step 4',
+        stepCompact: 'step4',
 
     },
 
@@ -44,8 +44,6 @@ let gameConfig = {
     gameplayEvents: {
 
         // Telemetry/event thresholds only for now. These do not award points.
-        // The impact threshold matches the existing health-collision impulse
-        // threshold so Step 2 does not change gameplay behaviour.
         impactMinImpulse: 250,
         faceClearDominance: 0.8,
         maxRecentEvents: 50,
@@ -65,6 +63,14 @@ let gameConfig = {
 
     },
 
+    respawn: {
+
+        // Playtest default: central Respawn text while control is locked
+        // out. Timer keeps running during respawn.
+        lockoutSeconds: 0.8,
+
+    },
+
     tile: {
 
         width: 5,
@@ -81,14 +87,6 @@ let gameConfig = {
 
     player: {
 
-        health: {
-
-            initial: 100,
-            max: 100,
-            regenRate: 10, // per sec
-            collisionHealthLoss: 10,
-
-        },
 
         thrust: {
 
@@ -105,7 +103,6 @@ let gameConfig = {
 
             speed: 7.5,
             fallY: -14,
-            fallTimePenaltySeconds: 5,
 
         },
 

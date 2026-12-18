@@ -18,8 +18,9 @@ Exact point values and formulae remain tuning decisions unless explicitly
 recorded below. Examples are illustrative.
 
 Implementation note: Step 3 banked/unbanked score and combo state is
-implemented in `public/js/scoring.js` with debug SCORING telemetry, but no
-gameplay event awards points yet.
+implemented in `public/js/scoring.js` with debug SCORING telemetry. Step 4
+made the player indestructible and implemented the falling penalty/respawn
+rules. No gameplay event awards points yet.
 
 ---
 
@@ -52,9 +53,7 @@ opportunities to score, not mistakes that damage the player.
 - Recovering and continuing after a large impact may score additional points.
 - A large impact extends a combo rather than breaking it.
 
-The current health system should therefore be removed in a later
-implementation step, after its dependencies have been replaced or removed
-cleanly. It has not been removed yet.
+The health system was removed in Step 4.
 
 ### Falling out of the world
 

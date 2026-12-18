@@ -5,7 +5,7 @@
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
-None of these blocked Step 2 or Step 3. Most are tuning values or implementation
+None of these blocked Steps 2–4. Most are tuning values or implementation
 safeguards to settle during the relevant step or through playtesting. When a
 question is answered, record the decision in the design document and remove
 or mark it resolved here.
@@ -26,11 +26,11 @@ or mark it resolved here.
    rapid repeated impact/contact events prevented from creating absurd
    multipliers without removing the intended chaos?
 
-## Needed for Step 4: falling and respawn
+## Falling and respawn
 
-6. Respawn lockout duration and exact presentation. Current proposal:
-   central `Respawn` text while control is locked out, disappearing when
-   control returns.
+6. Respawn lockout duration: Step 4 uses central `Respawn` text and a
+   0.8-second lockout (`gameConfig.respawn.lockoutSeconds`) as a playtest
+   default.
 7. Should thrust restoration after falling become a debug option, a level
    option, or remain a fixed rule after playtesting?
 

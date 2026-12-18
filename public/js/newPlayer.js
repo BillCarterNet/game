@@ -84,7 +84,6 @@ let newPlayer = {
         playerGraphics = new THREE.Mesh(geometry, reflectionMaterial);
         playerGraphics.userData.id = PLAYER_ID;
         playerGraphics.userData.userIndex = PLAYER_USER_INDEX;
-        playerGraphics.health = gameConfig.player.health.initial;
         playerGraphics.thrust = gameConfig.player.thrust.initial;
         playerGraphics.position.set(pos.x, pos.y, pos.z);
 
@@ -271,7 +270,7 @@ let newPlayer = {
 
     },
 
-    reset: function(position, resetMeters) {
+    reset: function(position, resetThrust) {
 
         const pos = position || spawnPosition();
         const transform = new Ammo.btTransform();
@@ -299,8 +298,7 @@ let newPlayer = {
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 
         if (resetMeters) {
-            playerGraphics.health = gameConfig.player.health.initial;
-            playerGraphics.thrust = gameConfig.player.thrust.initial;
+                playerGraphics.thrust = gameConfig.player.thrust.initial;
         }
 
     },
@@ -310,43 +308,6 @@ let newPlayer = {
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
         const currentVelocity = playerPhysics.getLinearVelocity();
         setVelocity(0, Math.min(0, currentVelocity.y()), 0);
-
-    },
-
-    getHealth: function () {
-
-        return playerGraphics.health;
-
-    },
-
-    setHealth: function (health) {
-
-        playerGraphics.health = health;
-
-    },
-
-    decreaseHealth: function (decrement) {
-
-        playerGraphics.health -= decrement;
-
-    },
-
-    regenHealth: function (deltaTime) {
-
-        playerGraphics.health += gameConfig.player.health.regenRate * deltaTime;
-        if (playerGraphics.health >= gameConfig.player.health.max) {playerGraphics.health = gameConfig.player.health.max;}
-
-    },
-
-    getThrust: function () {
-
-        return playerGraphics.thrust;
-
-    },
-
-    decreaseThrust: function (decrement) {
-
-        playerGraphics.thrust -= decrement;
 
     },
 

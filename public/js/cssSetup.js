@@ -109,23 +109,6 @@ function addDebugHud() {
 
 }
 
-function addPlayerHealthBarContainer() {
-
-    addRule('#healthBarContainer', 'margin-left: 10%;');
-    addRule('#healthBarContainer', 'margin-right: 10%;');
-    addRule('#healthBarContainer', 'border: 1px solid #d3d3d3;');
-    addRule('#healthBarContainer', 'height: 20px;');
-
-}
-  
-function addPlayerHealthBar() {
-
-    addRule('#healthBar', 'background-color: rgba(0, 200, 0, 0.5)');
-    addRule('#healthBar', 'height: 20px;');
-    addRule('#healthBar', 'width: 100%;');
-
-}
-
 function addPlayerThrustBarContainer() {
 
     addRule('#thrustBarContainer', 'margin-left: 10%;');
@@ -154,18 +137,8 @@ let cssSetup = {
         addPlayerHud();
         addMessageArea();
         addDebugHud();
-        addPlayerHealthBarContainer();
-        addPlayerHealthBar();
         addPlayerThrustBarContainer();
         addPlayerThrustBar();
-
-    },
-
-    displayHealth: function (x) {
-
-        if (x <= 0) {x = 0};
-        if (x >= 100) {x = 100};
-        editElementCSS('healthBar', 'width', `${x}%`);        
 
     },
 

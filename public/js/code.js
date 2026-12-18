@@ -118,12 +118,12 @@ function resetLevel(startImmediately) {
     gameState.levelComplete = false;
     gameState.gameOver = false;
     gameState.score = 0;
-    gameState.falls = 0;
     gameState.levelElapsedSeconds = 0;
     gameState.timeRemainingSeconds = level.timeLimitSeconds;
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
     gameState.resetGraceSeconds = 0.3;
+    gameState.respawnLockoutSeconds = 0;
     gameState.collisionImpulse = 0;
     gameState.collisionImpulseMax = 0;
     displayedMessageState = null;
@@ -141,20 +141,37 @@ function resetLevel(startImmediately) {
 
 function respawnPlayer() {
 
-    gameState.resetGraceSeconds = 0.3;
+    gameState.resetGraceSeconds = Math.max(
+        0.3,
+        gameConfig.respawn.lockoutSeconds
+    );
+    gameState.respawnLockoutSeconds = gameConfig.respawn.lockoutSeconds;
     newPlayer.reset(respawnPosition, true);
     gameplayEvents.reset('respawn', eventContext());
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
 
 }
 
+function updateRespawnMessage() {
+
+    const element = document.getElementById('respawnMessage');
+    if (element) {
+        element.hidden = !(
+            gameState.gameRunning &&
+            gameState.respawnLockoutSeconds > 0
+        );
+    }
+
+}
+
 function finishLevel() {
 
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
-    gameState.score = scoreForCompletion(
-        gameState.timeRemainingSeconds,
-        gameState.falls
-    );
+    // Interim Step 4 finish score: banked score (including fall penalties)
+    // plus the existing time bonus. Step 8/9 will replace this with the
+    // multiplied checkpoint/time-bonus and final-breakdown calculation.
+    gameState.score = scoring.getState().bankedScore +
+        scoreForCompletion(gameState.timeRemainingSeconds);
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -313,9 +330,16 @@ let renderFrame = function () {
             0,
             gameState.resetGraceSeconds - deltaTime
         );
+        gameState.respawnLockoutSeconds = Math.max(
+            0,
+            gameState.respawnLockoutSeconds - deltaTime
+        );
 
-        newPlayer.move(deltaTime);
-        newPlayer.regenHealth(deltaTime);
+        if (gameState.respawnLockoutSeconds > 0) {
+            newPlayer.stop();
+        } else {
+            newPlayer.move(deltaTime);
+        }
         newPlayer.regenThrust(deltaTime);
 
         if (gameState.timeRemainingSeconds <= 0) {
@@ -383,12 +407,10 @@ let renderFrame = function () {
             }, eventContext());
             finishLevel();
         } else if (
-            playerPosition.y < gameConfig.player.movement.fallY ||
-            newPlayer.getHealth() <= 0
+            playerPosition.y < gameConfig.player.movement.fallY
         ) {
             gameplayEvents.emit('fellOutOfWorld', {
-                reason: playerPosition.y < gameConfig.player.movement.fallY ?
-                    'belowFallY' : 'healthDepleted',
+                reason: 'belowFallY',
                 position: {
                     x: playerPosition.x,
                     y: playerPosition.y,
@@ -396,17 +418,9 @@ let renderFrame = function () {
                 },
                 overallSpeed: newPlayer.getSpeed(),
             }, eventContext());
-            gameState.falls++;
-            gameState.levelElapsedSeconds +=
-                gameConfig.player.movement.fallTimePenaltySeconds;
-            gameState.timeRemainingSeconds =
-                currentLevel().timeLimitSeconds - gameState.levelElapsedSeconds;
-
-            if (gameState.timeRemainingSeconds <= 0) {
-                timeOut();
-            } else {
-                respawnPlayer();
-            }
+            scoring.applyFall(gameState.levelElapsedSeconds);
+            gameState.score = scoring.getState().bankedScore;
+            respawnPlayer();
         }
 
     }
@@ -421,7 +435,9 @@ let renderFrame = function () {
     gameCamera.render(renderer, scene);
     if (gameState.gameRunning) {
         scoring.update(gameState.levelElapsedSeconds);
+        gameState.score = scoring.getState().bankedScore;
     }
+    updateRespawnMessage();
     debug.write(gameplayEvents, scoring);
     hud.write();
 
@@ -503,13 +519,8 @@ function detectCollisions(deltaTime) {
                 gameState.collisionImpulseMax = impulse;
             }
 
-            // Preserve the existing health behaviour exactly in Step 2.
-            // Scoring/impact thresholds are a later step.
-            if (gameState.gameRunning && impulse > 250) {
-                newPlayer.decreaseHealth(
-                    gameConfig.player.health.collisionHealthLoss * deltaTime
-                );
-            }
+            // Indestructible player: impacts do not damage the player.
+            // Impact scoring is a later step.
 
             if (!runtimeBlock || point.getDistance() > 0.05) {
                 continue;

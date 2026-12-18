@@ -1,7 +1,6 @@
 // Gameplay event foundation (Step 2).
 //
-// This module deliberately does not award points, remove health or change
-// level state. It turns normalised contact observations into stable events
+// This module deliberately does not award points or change level state. It turns normalised contact observations into stable events
 // that later scoring, sound and debug systems can consume.
 //
 // Contact observations are plain objects supplied by the physics adapter:

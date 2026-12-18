@@ -25,20 +25,6 @@ function populatePlayerHud() {
 
     const playerHud = document.getElementById('playerHud');
 
-    let healthLabel = document.createElement('p');
-    healthLabel.className = 'hudLabel hudHealthLabel';
-    healthLabel.innerText = 'Health';
-    playerHud.appendChild(healthLabel);
-
-    let healthBarContainer = document.createElement('div');
-    healthBarContainer.setAttribute('id', 'healthBarContainer');
-    healthBarContainer.className = 'hudMeter hudHealthMeter';
-    playerHud.appendChild(healthBarContainer);
-
-    let healthBar = document.createElement('div');
-    healthBar.setAttribute('id', 'healthBar');
-    healthBarContainer.appendChild(healthBar);
-
     let thrustLabel = document.createElement('p');
     thrustLabel.className = 'hudLabel hudThrustLabel';
     thrustLabel.innerText = 'Thrust';
@@ -86,16 +72,6 @@ function populatePlayerHud() {
     time.innerText = '75.0';
     playerHud.appendChild(time);
 
-    let fallsLabel = document.createElement('p');
-    fallsLabel.className = 'hudLabel hudStatLabel';
-    fallsLabel.innerText = 'Falls';
-    playerHud.appendChild(fallsLabel);
-
-    let falls = document.createElement('p');
-    falls.className = 'hudValue hudStatValue';
-    falls.setAttribute('id', 'playerFalls');
-    falls.innerText = '0';
-    playerHud.appendChild(falls);
 
 }
 
@@ -326,19 +302,18 @@ function writePlayerArea(state) {
                 text += '<strong>R</strong> — restart<br><br>';
             }
             text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
-            text += 'and purple is bouncy. Falling costs five seconds.<br><br>';
+            text += 'and purple is bouncy. Falling breaks your combo and costs points.<br><br>';
             text += '<strong>Press Enter or tap here to start</strong>';
             break;
         case 'levelComplete':
             h1.innerText = 'Level complete!';
             text = `Time: ${gameState.completionTimeSeconds.toFixed(1)} seconds<br>`;
-            text += `Falls: ${gameState.falls}<br>`;
             text += `Score: ${gameState.score}<br><br>`;
             text += '<strong>Press Enter or tap here to play again</strong>';
             break;
         case 'gameOver':
             h1.innerText = 'Out of time';
-            text = `Falls: ${gameState.falls}<br><br>`;
+            text = `Score: ${gameState.score}<br><br>`;
             text += '<strong>Press Enter or tap here to try again</strong>';
             break;
     }
@@ -392,6 +367,9 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
+        addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
+        document.getElementById('respawnMessage').innerText = 'Respawn';
+        document.getElementById('respawnMessage').hidden = true;
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(
             gameConfig.build,

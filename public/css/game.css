@@ -155,6 +155,27 @@ body {
     pointer-events: none;
 }
 
+.respawnMessage {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 7;
+    transform: translate(-50%, -50%);
+    padding: 10px 22px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.55);
+    color: white;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+}
+
+.respawnMessage[hidden] {
+    display: none;
+}
+
 .debugBuildInfo {
     margin: 4px 8px 8px;
     font-size: 11px;
@@ -226,39 +247,24 @@ body {
         min-width: 0;
     }
 
-    .hudHealthLabel,
-    .hudHealthMeter {
-        grid-column: 1 / span 2;
-    }
-
     .hudThrustLabel,
     .hudThrustMeter {
-        grid-column: 3 / span 2;
-    }
-
-    .hudHealthLabel {
-        grid-row: 1;
+        grid-column: 1 / span 4;
     }
 
     .hudThrustLabel {
         grid-row: 1;
     }
 
-    .hudHealthMeter {
-        grid-row: 2;
-    }
-
     .hudThrustMeter {
         grid-row: 2;
     }
 
-    div#playerHud #healthBarContainer,
     div#playerHud #thrustBarContainer {
         margin: 0;
         height: 12px;
     }
 
-    div#playerHud #healthBar,
     div#playerHud #thrustBar {
         height: 12px;
     }

@@ -38,9 +38,9 @@ function thrustHeightGain(thrust) {
 
 }
 
-function scoreForCompletion(timeRemainingSeconds, falls) {
+function scoreForCompletion(timeRemainingSeconds) {
 
-    return Math.max(0, Math.round(timeRemainingSeconds * 10) - (falls * 50));
+    return Math.max(0, Math.round(timeRemainingSeconds * 10));
 
 }
 

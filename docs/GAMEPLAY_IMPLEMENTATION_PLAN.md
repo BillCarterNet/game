@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 15:18 · Step 3` /
-`0.1.0+dev.20261218.1518.step3`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 18 Dec 15:27 · Step 4` /
+`0.1.0+dev.20261218.1527.step4`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -24,8 +24,8 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 2 | Contact identity, gameplay events and telemetry | Done | Commit `ab38d8e`; tests 10/10; development preview verified. No scoring or behaviour change |
 | 2a | Debug-panel tidy after Step 2 | Done | Removed PLAYER / PLAYER MOVEMENT / CAMERA (`9bfc862`), viewport-scrollable panel (`09b52e9`), fixed-height gameplay-events box (`afe2fd7`), Historic FPS graph hidden not deleted (`f4ac3cd`) |
 | 3 | Banked/unbanked score and combo state as testable logic | Done | `public/js/scoring.js`; tests 16/16. Debug SCORING telemetry added; no gameplay event awards points yet |
-| 4 | Indestructible player and new falling/respawn rules | Not started | Next step only when Bill commissions it |
-| 5 | Notifications and combo HUD | Not started |  |
+| 4 | Indestructible player and new falling/respawn rules | Done | Health/falls removed; fall penalty and 0.8s Respawn lockout implemented; tests 17/17 |
+| 5 | Notifications and combo HUD | Not started | Next step only when Bill commissions it |
 | 6 | Rotation and airborne tricks | Not started |  |
 | 7 | Face, impact and stable-landing awards | Not started |  |
 | 8 | Generalise checkpoints | Not started |  |
@@ -51,12 +51,15 @@ meaningful push so what is on screen can be tracked against GitHub.
   finalisation. Variety/repeat hooks are present but neutral by default
   (`varietyBonusPerDistinctType: 0`, `repeatEventFactor: 1`) until
   playtesting chooses values.
-- No gameplay event awards points yet. Indestructible-player changes, new
-  falling behaviour in the live game, notifications/combo HUD, rotation/face/
-  impact awards, checkpoint generalisation, level modes and records have
-  **not** been implemented yet. Existing health, falling, checkpoint and
-  finish behaviour remains in place until the relevant steps are
-  commissioned.
+- Step 4 is implemented: health and falls statistic removed, impacts do not
+  damage the player, falling breaks the combo and deducts
+  `max(1000, 10% of banked score)`, respawn is at start/most recent
+  checkpoint with thrust restored, timer keeps running, and central
+  `Respawn` text shows during a 0.8-second control lockout
+  (`gameConfig.respawn.lockoutSeconds`, playtest default).
+- No gameplay event awards points yet. Notifications/combo HUD, rotation/
+  face/impact awards, checkpoint generalisation, level modes and records
+  have **not** been implemented yet.
 
 ---
 
@@ -121,6 +124,12 @@ when the combo breaks. Passive/repeated events can be marked
 - Unit-test combo sequences without needing a browser or physics world.
 
 ### Step 4: Make the player indestructible and change falling
+
+**Status:** implemented on `development`. Health and falls statistic removed;
+fall penalty applies through Step 3 scoring state; HUD score shows banked
+score and can go negative; interim finish score is banked score plus existing
+time bonus until Step 8/9 finalisation. Respawn lockout default is 0.8
+seconds in `gameConfig.respawn.lockoutSeconds`.
 
 - Remove health dependencies listed in the technical findings below.
 - Remove falls as a displayed statistic.

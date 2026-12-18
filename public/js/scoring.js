@@ -3,7 +3,7 @@
 // This module is deliberately independent of rendering, Ammo.js and the DOM.
 // Later steps feed it scoring events (rotations, face contacts, impacts,
 // checkpoints and landings); Step 3 itself does not decide which gameplay
-// events award points, remove health or change falling behaviour.
+// events award points or change falling behaviour.
 //
 // Scoring event shape:
 // {

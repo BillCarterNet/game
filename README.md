@@ -8,7 +8,10 @@ checkpoint; pale-blue blocks are slippery and purple blocks are bouncy.
 Several platforms are angled, the coloured blocks use reflective
 environment mapping, and the player slab can tip when its centre of
 gravity moves beyond an edge.
-Falling respawns you at the start or checkpoint and costs five seconds.
+The player is indestructible: impacts do not cause damage. Falling breaks
+your combo, deducts the larger of 10% of banked score and 1000 points
+(score can go negative), and respawns you at the start or most recent
+checkpoint with thrust restored. The timer keeps running during respawn.
 
 ## Loading screen
 
@@ -76,5 +79,5 @@ The small build badge shows environment, date, time and step so the build on
 screen can be tracked against GitHub; it is not a release version. The
 desktop debug display also shows scoring state, recent gameplay events and active block
 contacts. Step 3 scoring/combo state exists as testable logic with debug
-telemetry, but no gameplay event awards points yet and health, falling,
-checkpoint and finish behaviour are unchanged.
+telemetry. No gameplay event awards points yet; checkpoint scoring and
+level-mode finalisation are later steps.
