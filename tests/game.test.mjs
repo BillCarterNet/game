@@ -17,7 +17,10 @@ import {
 import {createScoringState} from '../public/js/scoring.js';
 import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
 import {createRotationTracker, rotationPoints} from '../public/js/rotation.js';
-import {createNotificationPool} from '../public/js/notifications.js';
+import {
+    createNotificationPool,
+    layoutNotifications
+} from '../public/js/notifications.js';
 import {createAwardTracker} from '../public/js/awards.js';
 
 const require = createRequire(import.meta.url);
@@ -437,8 +440,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 17:09 · Step 7');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1709.step7');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 17:20 · Step 7');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1720.step7');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -546,4 +549,29 @@ test('impact awards are uncapped above threshold and stable landing waits', () =
     assert.equal(awards.observeStability({...still, timeSeconds: 1.29}), false);
     assert.equal(awards.observeStability({...still, timeSeconds: 1.3}), true);
     assert.equal(awards.observeStability({...still, timeSeconds: 1.6}), false);
+});
+
+
+test('all notification kinds at same origin are spaced apart', () => {
+    const pool = createNotificationPool({maxVisible: 6});
+    const kinds = ['trick', 'banked', 'broken', 'trickLost', 'penalty', 'info'];
+    kinds.forEach((kind, index) => {
+        pool.add({
+            key: `${kind}:${index}`,
+            label: kind,
+            kind,
+            points: 100,
+            x: 0.5,
+            y: 0.5,
+            timeSeconds: index * 0.01,
+        });
+    });
+    const laidOut = layoutNotifications(pool.update(0.1), 1280, 720);
+    assert.equal(laidOut.length, kinds.length);
+    for (let i = 1; i < laidOut.length; i++) {
+        assert.ok(
+            laidOut[i].topPixels - laidOut[i - 1].topPixels >= 36,
+            `${laidOut[i].kind} overlaps ${laidOut[i - 1].kind}`
+        );
+    }
 });

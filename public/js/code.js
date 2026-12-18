@@ -19,7 +19,10 @@ import { scoreForCompletion } from './playerMovement.js';
 import { createGameplayEventTracker } from './gameplayEvents.js';
 import { createScoringState } from './scoring.js';
 import { createRotationTracker } from './rotation.js';
-import { createNotificationPool } from './notifications.js';
+import {
+    createNotificationPool,
+    layoutNotifications
+} from './notifications.js';
 import { createAwardTracker } from './awards.js';
 import {
     hideLoadingScreenWhenReady,
@@ -240,7 +243,11 @@ function updateNotificationsAndComboHud() {
             container.appendChild(element);
             notificationElements.push(element);
         }
-        const active = notifications.update(gameState.levelElapsedSeconds);
+        const active = layoutNotifications(
+            notifications.update(gameState.levelElapsedSeconds),
+            gameArea.clientWidth,
+            gameArea.clientHeight
+        );
         notificationElements.forEach((element, index) => {
             const item = active[index];
             element.hidden = !item;
@@ -249,10 +256,8 @@ function updateNotificationsAndComboHud() {
             }
             element.className = `floatingNotification ${item.kind}`;
             element.innerText = item.text;
-            element.style.left = `${item.x * gameArea.clientWidth}px`;
-            element.style.top =
-                `${item.y * gameArea.clientHeight + item.dropPixels +
-                    index * 36}px`;
+            element.style.left = `${item.leftPixels}px`;
+            element.style.top = `${item.topPixels}px`;
             element.style.opacity = item.opacity.toFixed(2);
         });
     }
