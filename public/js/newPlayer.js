@@ -297,7 +297,7 @@ let newPlayer = {
         groundedTimer = 0;
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 
-        if (resetMeters) {
+        if (resetThrust) {
                 playerGraphics.thrust = gameConfig.player.thrust.initial;
         }
 
@@ -308,6 +308,12 @@ let newPlayer = {
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
         const currentVelocity = playerPhysics.getLinearVelocity();
         setVelocity(0, Math.min(0, currentVelocity.y()), 0);
+
+    },
+
+    getThrust: function () {
+
+        return playerGraphics.thrust;
 
     },
 
