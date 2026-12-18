@@ -235,6 +235,10 @@ function populateDebugArea() {
     table = createTable('SCORING', 'scoring', 5, 2, headingScoring);
     debugArea.appendChild(table);
 
+    const headingRotation = ['ROTATION', 'VALUE', ];
+    table = createTable('ROTATION', 'rotation', 4, 2, headingRotation);
+    debugArea.appendChild(table);
+
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
     debugArea.appendChild(table);
@@ -367,6 +371,8 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
+        addDivToDiv('gameArea', 'pendingRotations', 'pendingRotations');
+        document.getElementById('pendingRotations').hidden = true;
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = 'Respawn';
         document.getElementById('respawnMessage').hidden = true;

@@ -18,6 +18,7 @@ import { eventHandlers } from './eventHandlers.js';
 import { scoreForCompletion } from './playerMovement.js';
 import { createGameplayEventTracker } from './gameplayEvents.js';
 import { createScoringState } from './scoring.js';
+import { createRotationTracker } from './rotation.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -70,10 +71,49 @@ let preStepPlayerState = null;
 
 const scoring = createScoringState(gameConfig.scoring);
 
+const rotation = createRotationTracker(gameConfig.rotation);
+
 const gameplayEvents = createGameplayEventTracker({
     maxRecentEvents: gameConfig.gameplayEvents.maxRecentEvents,
     impactMinImpulse: gameConfig.gameplayEvents.impactMinImpulse,
     clearDominance: gameConfig.gameplayEvents.faceClearDominance,
+});
+
+function addPendingRotationsToCombo(reason) {
+
+    const result = rotation.consume(reason);
+    if (!result) {
+        return null;
+    }
+    scoring.addEvent({
+        type: 'rotationSequence',
+        basePoints: result.basePoints,
+        timeSeconds: gameState.levelElapsedSeconds,
+        varietyKey: 'rotationSequence',
+    });
+    gameplayEvents.emit('rotationSequenceScored', {
+        count: result.count,
+        basePoints: result.basePoints,
+        reason,
+    }, eventContext());
+    return result;
+
+}
+
+gameplayEvents.subscribe((event) => {
+    if (!gameState.gameRunning) {
+        return;
+    }
+    if (event.type === 'topSurfaceContact') {
+        addPendingRotationsToCombo('topSurfaceContact');
+    } else if (
+        event.type === 'checkpointCrossed' &&
+        event.checkpointKind === 'ordinary'
+    ) {
+        addPendingRotationsToCombo('ordinaryCheckpoint');
+    } else if (event.type === 'fellOutOfWorld') {
+        rotation.discard();
+    }
 });
 
 function eventContext() {
@@ -130,6 +170,7 @@ function resetLevel(startImmediately) {
 
     newPlayer.reset(level.spawn, true);
     scoring.reset();
+    rotation.reset();
     gameplayEvents.reset(
         startImmediately ? 'levelStart' : 'levelReset',
         eventContext()
@@ -146,6 +187,7 @@ function respawnPlayer() {
         gameConfig.respawn.lockoutSeconds
     );
     gameState.respawnLockoutSeconds = gameConfig.respawn.lockoutSeconds;
+    rotation.discard();
     newPlayer.reset(respawnPosition, true);
     gameplayEvents.reset('respawn', eventContext());
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
@@ -167,9 +209,11 @@ function updateRespawnMessage() {
 function finishLevel() {
 
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
-    // Interim Step 4 finish score: banked score (including fall penalties)
-    // plus the existing time bonus. Step 8/9 will replace this with the
-    // multiplied checkpoint/time-bonus and final-breakdown calculation.
+    addPendingRotationsToCombo('finalCheckpoint');
+    scoring.bankCombo('goalComplete', gameState.levelElapsedSeconds);
+    // Interim finish score: banked score (including fall penalties and
+    // rotation combo) plus existing time bonus. Step 8/9 will replace this
+    // with multiplied checkpoint/time-bonus and final-breakdown calculation.
     gameState.score = scoring.getState().bankedScore +
         scoreForCompletion(gameState.timeRemainingSeconds);
     gameState.levelComplete = true;
@@ -352,6 +396,12 @@ let renderFrame = function () {
         capturePreStepPlayerState();
         updatePhysics(deltaTime);
         detectCollisions(deltaTime);
+        if (gameState.gameRunning) {
+            rotation.observe(
+                newPlayer.getRotQuaternion(),
+                gameplayEvents.isAirborne()
+            );
+        }
     }
 
     // Ammo's motion state can report the pre-reset position for a frame.
@@ -438,7 +488,15 @@ let renderFrame = function () {
         gameState.score = scoring.getState().bankedScore;
     }
     updateRespawnMessage();
-    debug.write(gameplayEvents, scoring);
+    const pendingElement = document.getElementById('pendingRotations');
+    if (pendingElement) {
+        const rotationState = rotation.getState();
+        pendingElement.hidden = rotationState.pendingRotations <= 0;
+        pendingElement.innerText = rotationState.pendingRotations > 0 ?
+            `Rotations x${rotationState.pendingRotations} pending ` +
+            `(${rotationState.pendingBasePoints} pts)` : '';
+    }
+    debug.write(gameplayEvents, scoring, rotation);
     hud.write();
 
     if (renderLoopStarted) {

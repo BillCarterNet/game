@@ -79,5 +79,7 @@ The small build badge shows environment, date, time and step so the build on
 screen can be tracked against GitHub; it is not a release version. The
 desktop debug display also shows scoring state, recent gameplay events and active block
 contacts. Step 3 scoring/combo state exists as testable logic with debug
-telemetry. No gameplay event awards points yet; checkpoint scoring and
-level-mode finalisation are later steps.
+telemetry. Completed airborne rotations show as pending and convert to
+combo points on a top-surface landing, ordinary checkpoint or finish;
+face/impact awards, checkpoint scoring and level-mode finalisation are
+later steps.

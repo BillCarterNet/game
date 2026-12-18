@@ -16,6 +16,7 @@ import {
 } from '../public/js/gameplayEvents.js';
 import {createScoringState} from '../public/js/scoring.js';
 import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
+import {createRotationTracker, rotationPoints} from '../public/js/rotation.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -434,7 +435,61 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 15:31 · Step 4');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1531.step4');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 15:49 · Step 6');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1549.step6');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
+});
+
+
+function quaternionAroundAxis(axis, degrees) {
+    const half = degrees * Math.PI / 360;
+    const sin = Math.sin(half);
+    return {
+        x: axis.x * sin,
+        y: axis.y * sin,
+        z: axis.z * sin,
+        w: Math.cos(half),
+    };
+}
+
+test('rotation tracker counts completed rotations regardless of axis', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 1, y: 0, z: 0};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    for (let degrees = 30; degrees <= 720; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 2);
+    assert.equal(tracker.getState().pendingBasePoints, 250);
+    assert.equal(rotationPoints(3, 100, 50), 450);
+    assert.deepEqual(tracker.consume('topSurfaceContact'), {
+        type: 'rotationSequence',
+        reason: 'topSurfaceContact',
+        count: 2,
+        basePoints: 250,
+    });
+    assert.equal(tracker.getState().pendingRotations, 0);
+});
+
+test('rotation reversal and contact do not farm pending rotations', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 0, y: 0, z: 1};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    for (let degrees = 30; degrees <= 180; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    for (let degrees = 150; degrees >= 0; degrees -= 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 0);
+    assert.ok(tracker.getState().accumulatedDegrees < 1);
+
+    for (let degrees = 30; degrees <= 360; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 1);
+    tracker.observe(quaternionAroundAxis(axis, 360), false);
+    assert.equal(tracker.getState().pendingRotations, 1);
+    assert.equal(tracker.discard(), 1);
+    assert.equal(tracker.getState().pendingRotations, 0);
 });

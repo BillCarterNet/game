@@ -20,7 +20,8 @@ recorded below. Examples are illustrative.
 Implementation note: Step 3 banked/unbanked score and combo state is
 implemented in `public/js/scoring.js` with debug SCORING telemetry. Step 4
 made the player indestructible and implemented the falling penalty/respawn
-rules. No gameplay event awards points yet.
+rules. Step 6 implemented pending rotation tricks (Step 5 notifications/
+combo HUD skipped for now apart from a pending-rotations pill).
 
 ---
 

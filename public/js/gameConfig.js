@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '15:31',
+        timeLabel: '15:49',
         dateCompact: '20261218',
-        timeCompact: '1531',
-        stepLabel: 'Step 4',
-        stepCompact: 'step4',
+        timeCompact: '1549',
+        stepLabel: 'Step 6',
+        stepCompact: 'step6',
 
     },
 
@@ -52,14 +52,22 @@ let gameConfig = {
 
     scoring: {
 
-        // Step 3 playtest defaults. No gameplay event awards points yet;
-        // later steps feed scoring events into public/js/scoring.js.
+        // Step 3 playtest defaults.
         comboWindowSeconds: 0.6,
         stableLandingSeconds: 0.3,
         fallPenaltyPercent: 10,
         fallPenaltyMinimum: 1000,
         varietyBonusPerDistinctType: 0,
         repeatEventFactor: 1,
+
+    },
+
+    rotation: {
+
+        // Step 6 playtest defaults: first completed rotation in a sequence,
+        // plus increasing value for each additional spin before landing.
+        basePoints: 100,
+        incrementPerExtraRotation: 50,
 
     },
 
