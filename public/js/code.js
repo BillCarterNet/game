@@ -191,7 +191,7 @@ function notify(label, kind, points, key) {
         key: key || `${kind}:${label}`,
         x: position.x,
         y: position.y,
-        timeSeconds: gameState.levelElapsedSeconds,
+        timeSeconds: gameState.gameTime,
     });
 
 }
@@ -244,7 +244,7 @@ function updateNotificationsAndComboHud() {
             notificationElements.push(element);
         }
         const active = layoutNotifications(
-            notifications.update(gameState.levelElapsedSeconds),
+            notifications.update(gameState.gameTime),
             gameArea.clientWidth,
             gameArea.clientHeight
         );

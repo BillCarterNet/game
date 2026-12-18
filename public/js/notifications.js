@@ -82,7 +82,7 @@ function createNotificationPool(options = {}) {
     return {add, update, clear, get size() { return notifications.length; }};
 }
 
-function layoutNotifications(active, width, height, stackSpacingPixels = 36) {
+function layoutNotifications(active, width, height, stackSpacingPixels = 27) {
     let previousTop = -Infinity;
     return (active || []).map((item, index) => {
         const desiredTop = item.y * height + item.dropPixels +
