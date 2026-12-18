@@ -295,7 +295,9 @@ body {
     }
 
     .buildBadge {
-        bottom: max(10px, env(safe-area-inset-bottom));
+        /* Portrait: below the HUD, clear of joystick and THRUST. */
+        top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+        bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
     }
@@ -418,6 +420,12 @@ body {
 
     div#messageArea h1 {
         font-size: 21px;
+    }
+
+    .buildBadge {
+        /* Landscape has room between the controls at bottom centre. */
+        top: auto;
+        bottom: max(8px, env(safe-area-inset-bottom));
     }
 
     .touchJoystick {
