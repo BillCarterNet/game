@@ -251,7 +251,8 @@ function updateNotificationsAndComboHud() {
             element.innerText = item.text;
             element.style.left = `${item.x * gameArea.clientWidth}px`;
             element.style.top =
-                `${item.y * gameArea.clientHeight + item.dropPixels}px`;
+                `${item.y * gameArea.clientHeight + item.dropPixels +
+                    index * 36}px`;
             element.style.opacity = item.opacity.toFixed(2);
         });
     }

@@ -10,9 +10,9 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '16:45',
+        timeLabel: '17:09',
         dateCompact: '20261218',
-        timeCompact: '1645',
+        timeCompact: '1709',
         stepLabel: 'Step 7',
         stepCompact: 'step7',
 
