@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 19:35 · Step 7` /
-`0.1.0+dev.20261218.1935.step7`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 18 Dec 23:51 · Step 8` /
+`0.1.0+dev.20261218.2351.step8`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -28,7 +28,7 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 5 | Notifications and combo HUD | Done | Implemented after Step 6 at Bill’s request; pooled floating notifications and persistent combo HUD; tests 20/20 |
 | 6 | Rotation and airborne tricks | Done | Delta-quaternion pending rotations, reversal handling, top/checkpoint/finish conversion; tests 19/19 |
 | 7 | Face, impact and stable-landing awards | Done | Normal-block face masks, uncapped impact formula, stable-landing banking; tests 22/22 |
-| 8 | Generalise checkpoints | Not started | Next step only when Bill commissions it |
+| 8 | Generalise checkpoints | Done | Trigger volumes, any-order all-required, once-only checkpoint scoring/bonuses, visited visuals, chequered final, early-final termination; tests 27/27 |
 | 9 | Level modes, finalisation and records | Not started |  |
 | 10 | Debug workflow improvements | Partly done | See Step 2a; split controls/telemetry, tuning controls and G/H/J remain |
 | 11 | Tune and expand | Not started | Playtesting after scoring exists |
@@ -73,8 +73,16 @@ meaningful push so what is on screen can be tracked against GitHub.
   impulse 750 at 0.5 points/impulse, and stable-landing detection
   (0.3s, linear/angular speed <= 0.5) banking the combo, plus edge
   landings (balanced on an edge, 2500 points, Bill 18 Dec 2026).
-- Checkpoint generalisation, level modes and records have **not** been
-  implemented yet.
+- Step 8 is implemented: checkpoints have explicit trigger volumes and
+  segment-crossing detection, all ordinary checkpoints are required in any
+  order, scoring is once-only into the combo (base 500 + 20/unit centre
+  separation + 50/unit overall speed, uncapped playtest defaults), respawn
+  follows the most recently passed checkpoint, visited checkpoints turn
+  green, the final checkpoint has a chequered banner, goal time bonus enters
+  the combo so it is multiplied, and reaching the final early terminates
+  the run with score not counted.
+- Level modes and records have **not** been implemented yet. Step 9 is next
+  only when Bill commissions it.
 
 ---
 
@@ -198,6 +206,9 @@ seconds in `gameConfig.respawn.lockoutSeconds`.
   and debug-tunable thresholds; stable landing probably completes the combo.
 
 ### Step 8: Generalise checkpoints
+
+**Status:** implemented on `development` with playtest defaults in
+`gameConfig.checkpoints`.
 
 - Give checkpoints IDs and explicit trigger volumes.
 - Support all checkpoints required, in any order, with no optional

@@ -22,6 +22,7 @@ import {
     layoutNotifications
 } from '../public/js/notifications.js';
 import {createAwardTracker} from '../public/js/awards.js';
+import {createCheckpointTracker} from '../public/js/checkpoints.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -440,8 +441,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 19:35 · Step 7');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.1935.step7');
+    assert.equal(label.badgeText, 'DEV · 18 Dec 23:51 · Step 8');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.2351.step8');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -666,4 +667,53 @@ test('Ammo drop onto an edge registers an edge landing', async () => {
     }
     assert.ok(edgeAward, 'edge drop did not register an edge landing');
     assert.equal(edgeAward.basePoints, 2500);
+});
+
+
+test('checkpoints are any-order, once-only and score bonuses', () => {
+    const level = {blocks: [
+        {id: 'checkpoint-1', x: 0, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'checkpoint-2', x: 20, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'finish', x: 40, z: 0, width: 6, depth: 6, top: 0, type: 'finish'},
+    ]};
+    const tracker = createCheckpointTracker(level, {
+        ...gameConfig.checkpoints, tileThickness: 2,
+    });
+    // Fly through checkpoint-2 first, fast and high.
+    const first = tracker.observeSegment(
+        {x: 15, y: 4, z: 0}, {x: 25, y: 4, z: 0}, {overallSpeed: 10}
+    );
+    assert.equal(first.length, 1);
+    assert.equal(first[0].checkpointId, 'checkpoint-2');
+    assert.ok(first[0].basePoints > 500);
+    assert.equal(first[0].speedBonus, 500);
+    assert.equal(tracker.getState().respawnCheckpointId, 'checkpoint-2');
+    // Once only.
+    assert.equal(tracker.observeSegment(
+        {x: 15, y: 4, z: 0}, {x: 25, y: 4, z: 0}, {overallSpeed: 10}
+    ).length, 0);
+    const second = tracker.observeSegment(
+        {x: -5, y: 1, z: 0}, {x: 5, y: 1, z: 0}, {overallSpeed: 2}
+    );
+    assert.equal(second[0].visitedCount, 2);
+    const final = tracker.observeSegment(
+        {x: 35, y: 1, z: 0}, {x: 45, y: 1, z: 0}, {overallSpeed: 2}
+    );
+    assert.equal(final[0].type, 'finalCheckpoint');
+});
+
+test('early final terminates with missing checkpoints', () => {
+    const tracker = createCheckpointTracker(levelOne, {
+        ...gameConfig.checkpoints,
+        tileThickness: gameConfig.tile.thickness,
+    });
+    const finish = levelOne.blocks.at(-1);
+    const results = tracker.observeSegment(
+        {x: finish.x, y: finish.top + 1, z: finish.z + 8},
+        {x: finish.x, y: finish.top + 1, z: finish.z - 8},
+        {overallSpeed: 5}
+    );
+    assert.equal(results[0].type, 'earlyFinal');
+    assert.deepEqual(results[0].missingCheckpointIds, ['checkpoint-1']);
+    assert.equal(tracker.getState().terminatedEarly, true);
 });

@@ -84,5 +84,8 @@ combo points on a top-surface landing, ordinary checkpoint or finish.
 Floating notifications and a combo HUD show banked/unbanked points,
 multiplier and combo expiry;
 Touching new faces of normal blocks and hard impacts also score into the
-combo, an edge landing scores 2500, and a stable landing banks the combo. Checkpoint scoring and level-mode
-finalisation are later steps.
+combo, an edge landing scores 2500, and a stable landing banks the combo.
+Checkpoints are fly-through trigger volumes, all required in any order,
+scoring once into the combo with height/speed bonuses; visited checkpoints
+turn green, the finish has a chequered banner, and reaching it early ends
+the run with score not counted. Level-mode finalisation is a later step.

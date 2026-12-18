@@ -320,6 +320,13 @@ function writePlayerArea(state) {
             text += '<strong>Press Enter or tap here to play again</strong>';
             break;
         case 'gameOver':
+            if (gameState.earlyFinal) {
+                h1.innerText = 'Checkpoints missing!';
+                text = 'You reached the finish before all checkpoints.<br>';
+                text += 'Score not counted.<br><br>';
+                text += '<strong>Press Enter or tap here to try again</strong>';
+                break;
+            }
             h1.innerText = 'Out of time';
             text = `Score: ${gameState.score}<br><br>`;
             text += '<strong>Press Enter or tap here to try again</strong>';

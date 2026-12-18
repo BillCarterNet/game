@@ -49,6 +49,28 @@ function surfaceHeightAt(block, position) {
 
 }
 
+function createChequeredBanner(block) {
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 32;
+    const context = canvas.getContext('2d');
+    for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 16; column++) {
+            context.fillStyle = (row + column) % 2 ? '#111111' : '#ffffff';
+            context.fillRect(column * 8, row * 8, 8, 8);
+        }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    const banner = new THREE.Mesh(
+        new THREE.PlaneGeometry(block.width, 1.6),
+        new THREE.MeshBasicMaterial({map: texture, side: THREE.DoubleSide})
+    );
+    banner.position.set(block.x, block.top + 3.2, block.z);
+    return banner;
+
+}
+
 function createBeacon(block, color, opacity) {
 
     const geometry = new THREE.CylinderGeometry(0.75, 0.75, 12, 24, 1, true);
@@ -108,8 +130,14 @@ var newGround = {
             mesh.add(edges);
             levelGroup.add(mesh);
 
+            let beacon = null;
             if (block.type === 'finish') {
-                levelGroup.add(createBeacon(block, 0xffd23f, 0.24));
+                beacon = createBeacon(block, 0xffd23f, 0.24);
+                levelGroup.add(beacon);
+                levelGroup.add(createChequeredBanner(block));
+            } else if (block.type === 'checkpoint') {
+                beacon = createBeacon(block, 0x1fa8c9, 0.2);
+                levelGroup.add(beacon);
             }
 
             return {
@@ -117,6 +145,7 @@ var newGround = {
                 userIndex: mesh.userData.userIndex,
                 definition: block,
                 mesh: mesh,
+                beacon: beacon,
                 physicsBody: null,
                 centre: {
                     x: block.x,
@@ -205,6 +234,37 @@ var newGround = {
     createGroundPhysics: function() {
 
         this.createLevelPhysics();
+
+    },
+
+    setCheckpointVisited: function(blockId) {
+
+        const match = levelBlocks.find(function(levelBlock) {
+            return levelBlock.id === blockId;
+        });
+        if (match) {
+            match.mesh.material.color.setHex(0x2eaf4f);
+            match.mesh.material.emissive.setHex(0x2eaf4f);
+            if (match.beacon) {
+                match.beacon.material.color.setHex(0x2eaf4f);
+                match.beacon.material.opacity = 0.1;
+            }
+        }
+
+    },
+
+    resetCheckpointVisuals: function() {
+
+        levelBlocks.forEach(function(levelBlock) {
+            if (levelBlock.definition.type === 'checkpoint') {
+                levelBlock.mesh.material.color.setHex(0x1fa8c9);
+                levelBlock.mesh.material.emissive.setHex(0x1fa8c9);
+                if (levelBlock.beacon) {
+                    levelBlock.beacon.material.color.setHex(0x1fa8c9);
+                    levelBlock.beacon.material.opacity = 0.2;
+                }
+            }
+        });
 
     },
 

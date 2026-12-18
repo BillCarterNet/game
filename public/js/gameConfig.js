@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '18 Dec',
-        timeLabel: '19:35',
+        timeLabel: '23:51',
         dateCompact: '20261218',
-        timeCompact: '1935',
-        stepLabel: 'Step 7',
-        stepCompact: 'step7',
+        timeCompact: '2351',
+        stepLabel: 'Step 8',
+        stepCompact: 'step8',
 
     },
 
@@ -73,7 +73,7 @@ let gameConfig = {
 
     awards: {
 
-        // Step 7 playtest defaults. Face values are top/side/bottom;
+        // Step 8 playtest defaults. Face values are top/side/bottom;
         // all-six bonus is final-breakdown only, not live combo.
         facePoints: {top: 100, side: 250, bottom: 1000},
         allSixFacesBonus: 1000,
@@ -91,6 +91,18 @@ let gameConfig = {
         edgeMaxUpDot: 0.9,
         edgeMaxLinearSpeed: 1.5,
         edgeMaxAngularSpeed: 1.5,
+
+    },
+
+    checkpoints: {
+
+        // Step 8 playtest defaults. Bonuses are uncapped and enter the
+        // combo, so they are multiplied when the combo banks.
+        basePoints: 500,
+        heightPointsPerUnit: 20,
+        speedPointsPerUnit: 50,
+        triggerHeight: 5,
+        timeBonusPointsPerSecond: 10,
 
     },
 

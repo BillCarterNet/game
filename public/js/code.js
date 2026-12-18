@@ -15,7 +15,6 @@ import { gameCamera } from './gameCamera.js';
 import { hud } from './hud.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
-import { scoreForCompletion } from './playerMovement.js';
 import { createGameplayEventTracker } from './gameplayEvents.js';
 import { createScoringState } from './scoring.js';
 import { createRotationTracker } from './rotation.js';
@@ -24,6 +23,7 @@ import {
     layoutNotifications
 } from './notifications.js';
 import { createAwardTracker } from './awards.js';
+import { createCheckpointTracker } from './checkpoints.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -79,6 +79,7 @@ const scoring = createScoringState(gameConfig.scoring);
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
 const awards = createAwardTracker(gameConfig.awards);
+let checkpoints = null;
 const notificationElements = [];
 let lastScoringOutcome = null;
 
@@ -159,7 +160,6 @@ gameplayEvents.subscribe((event) => {
         event.checkpointKind === 'ordinary'
     ) {
         addPendingRotationsToCombo('ordinaryCheckpoint');
-        notify('Checkpoint', 'trick', null, `checkpoint:${event.sequence}`);
     } else if (event.type === 'fellOutOfWorld') {
         rotation.discard();
     }
@@ -326,6 +326,12 @@ function resetLevel(startImmediately) {
     gameState.timeRemainingSeconds = level.timeLimitSeconds;
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
+    gameState.earlyFinal = false;
+    checkpoints = createCheckpointTracker(level, {
+        ...gameConfig.checkpoints,
+        tileThickness: gameConfig.tile.thickness,
+    });
+    newGround.resetCheckpointVisuals();
     gameState.resetGraceSeconds = 0.3;
     gameState.respawnLockoutSeconds = 0;
     gameState.collisionImpulse = 0;
@@ -377,13 +383,19 @@ function finishLevel() {
 
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
     addPendingRotationsToCombo('finalCheckpoint');
+    // Goal time bonus enters the combo, so it is multiplied on banking.
+    scoring.addEvent({
+        type: 'timeBonus',
+        basePoints: Math.round(
+            gameState.timeRemainingSeconds *
+            gameConfig.checkpoints.timeBonusPointsPerSecond
+        ),
+        timeSeconds: gameState.levelElapsedSeconds,
+        varietyKey: 'timeBonus',
+    });
     scoring.bankCombo('goalComplete', gameState.levelElapsedSeconds);
-    // Interim finish score: banked score (including fall penalties and
-    // rotation combo) plus existing time bonus. Step 8/9 will replace this
-    // with multiplied checkpoint/time-bonus and final-breakdown calculation.
     gameState.score = scoring.getState().bankedScore +
-        awards.getState().allSixFacesBonusTotal +
-        scoreForCompletion(gameState.timeRemainingSeconds);
+        awards.getState().allSixFacesBonusTotal;
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -578,51 +590,55 @@ let renderFrame = function () {
     if (gameState.gameRunning && gameState.resetGraceSeconds <= 0) {
 
         const playerPosition = newPlayer.getPosVector();
-        const currentBlock = newGround.getBlockAtPosition(playerPosition);
-
-        if (
-            currentBlock &&
-            currentBlock.type === 'checkpoint' &&
-            newPlayer.isGrounded() &&
-            !gameState.checkpointReached
-        ) {
-            gameState.checkpointReached = true;
+        const fromPosition = preStepPlayerState ?
+            preStepPlayerState.position : playerPosition;
+        const checkpointResults = checkpoints.observeSegment(
+            fromPosition,
+            playerPosition,
+            {overallSpeed: newPlayer.getSpeed()}
+        );
+        let finished = false;
+        for (const result of checkpointResults) {
             gameplayEvents.emit('checkpointCrossed', {
-                blockId: currentBlock.id || 'checkpoint-1',
-                blockType: currentBlock.type,
-                checkpointKind: 'ordinary',
-                centreSeparation: Math.hypot(
-                    playerPosition.x - currentBlock.x,
-                    playerPosition.y - (currentBlock.top -
-                        (gameConfig.tile.thickness / 2)),
-                    playerPosition.z - currentBlock.z
-                ),
-                overallSpeed: newPlayer.getSpeed(),
+                blockId: result.checkpointId,
+                checkpointKind: result.kind,
+                centreSeparation: result.centreSeparation,
+                overallSpeed: result.overallSpeed,
+                crossingPoint: result.crossingPoint,
                 preStepLinearVelocity: preStepPlayerState ?
                     preStepPlayerState.linearVelocity : null,
             }, eventContext());
-            respawnPosition = {
-                x: currentBlock.x,
-                y: currentBlock.top + 2,
-                z: currentBlock.z,
-            };
+            if (result.type === 'checkpoint') {
+                gameState.checkpointReached = true;
+                respawnPosition = result.respawnPosition;
+                newGround.setCheckpointVisited(result.checkpointId);
+                scoring.addEvent({
+                    type: 'checkpoint',
+                    basePoints: result.basePoints,
+                    timeSeconds: gameState.levelElapsedSeconds,
+                    checkpointId: result.checkpointId,
+                    varietyKey: `checkpoint:${result.checkpointId}`,
+                });
+                notify(
+                    `Checkpoint ${result.visitedCount}/${result.requiredCount}`,
+                    'trick',
+                    result.basePoints,
+                    `checkpoint:${result.checkpointId}`
+                );
+            } else if (result.type === 'finalCheckpoint') {
+                finished = true;
+            } else if (result.type === 'earlyFinal') {
+                gameState.earlyFinal = true;
+                gameState.score = 0;
+                gameState.gameOver = true;
+                gameState.gameRunning = false;
+                rotation.discard();
+                newPlayer.stop();
+                notify('Checkpoints missing!', 'penalty', null,
+                    'earlyFinal');
+            }
         }
-
-        if (currentBlock && currentBlock.type === 'finish') {
-            gameplayEvents.emit('checkpointCrossed', {
-                blockId: currentBlock.id || 'finish',
-                blockType: currentBlock.type,
-                checkpointKind: 'final',
-                centreSeparation: Math.hypot(
-                    playerPosition.x - currentBlock.x,
-                    playerPosition.y - (currentBlock.top -
-                        (gameConfig.tile.thickness / 2)),
-                    playerPosition.z - currentBlock.z
-                ),
-                overallSpeed: newPlayer.getSpeed(),
-                preStepLinearVelocity: preStepPlayerState ?
-                    preStepPlayerState.linearVelocity : null,
-            }, eventContext());
+        if (finished) {
             finishLevel();
         } else if (
             playerPosition.y < gameConfig.player.movement.fallY
