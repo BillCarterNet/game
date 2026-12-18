@@ -72,7 +72,9 @@ scoring, gameplay-event face classification/tracking, and a small headless
 Ammo.js simulation in which the player settles on a block, thrusts and tips
 over an edge.
 
-The desktop debug display also shows scoring state, recent gameplay events and active block
+The small build badge shows environment, date, time and step so the build on
+screen can be tracked against GitHub; it is not a release version. The
+desktop debug display also shows scoring state, recent gameplay events and active block
 contacts. Step 3 scoring/combo state exists as testable logic with debug
 telemetry, but no gameplay event awards points yet and health, falling,
 checkpoint and finish behaviour are unchanged.

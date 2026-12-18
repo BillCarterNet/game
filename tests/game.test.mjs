@@ -15,6 +15,7 @@ import {
     createGameplayEventTracker,
 } from '../public/js/gameplayEvents.js';
 import {createScoringState} from '../public/js/scoring.js';
+import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -415,4 +416,25 @@ test('scoring event after expiry banks previous combo first', () => {
     assert.equal(result.state.bankedScore, 100);
     assert.equal(result.state.unbankedBasePoints, 200);
     assert.equal(result.state.multiplier, 1);
+});
+
+
+test('build label identifies environment without implying a release', () => {
+    assert.equal(
+        environmentForHostname('development.block-8mx.pages.dev').name,
+        'development'
+    );
+    assert.equal(
+        environmentForHostname('block-8mx.pages.dev').shortName,
+        'PROD'
+    );
+    assert.equal(environmentForHostname('localhost').name, 'local');
+
+    const label = buildLabel(
+        gameConfig.build,
+        'development.block-8mx.pages.dev'
+    );
+    assert.equal(label.badgeText, 'DEV · 18 Dec 15:16 · Step 3');
+    assert.equal(label.buildId, '0.1.0+dev.20261218.1516.step3');
+    assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });

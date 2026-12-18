@@ -1,5 +1,23 @@
 let gameConfig = {
 
+    build: {
+
+        // Build identification, not a release version. Update date/time
+        // (Europe/London) and step for each meaningful push so what is on
+        // screen can be tracked against GitHub. Base release is the
+        // preserved pre-AI release; do not bump baseVersion until Bill
+        // makes another GitHub release.
+        baseVersion: '0.1.0',
+        baseRelease: 'v0.1-pre-ai',
+        dateLabel: '18 Dec',
+        timeLabel: '15:16',
+        dateCompact: '20261218',
+        timeCompact: '1516',
+        stepLabel: 'Step 3',
+        stepCompact: 'step3',
+
+    },
+
     window: {
 
         height: 720,

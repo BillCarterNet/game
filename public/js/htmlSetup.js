@@ -1,5 +1,6 @@
 import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
+import { buildLabel } from './buildInfo.js';
 
 function addDivToBody(divId, divClass) {
 
@@ -228,6 +229,16 @@ function populateDebugArea() {
     title.innerText = '-[DEBUG]-';
     debugArea.appendChild(title);
 
+    const buildInfo = buildLabel(
+        gameConfig.build,
+        window.location.hostname
+    );
+    const buildDetail = document.createElement('p');
+    buildDetail.id = 'debugBuildInfo';
+    buildDetail.className = 'debugBuildInfo';
+    buildDetail.innerText = buildInfo.detailLines.join('\n');
+    debugArea.appendChild(buildDetail);
+
     populateThrustControls(debugArea);
 
     const headingCollision = ['COLLISION', 'VALUE', ];
@@ -381,6 +392,11 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
+        addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
+        document.getElementById('buildBadge').innerText = buildLabel(
+            gameConfig.build,
+            window.location.hostname
+        ).badgeText;
         populatePlayerHud();
         populateMessageArea();
         populateDebugArea();
