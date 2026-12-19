@@ -313,12 +313,34 @@ function writePlayerArea(state) {
             text += 'and purple is bouncy. Falling breaks your combo and costs points.<br><br>';
             text += '<strong>Press Enter or tap here to start</strong>';
             break;
-        case 'levelComplete':
-            h1.innerText = 'Level complete!';
+        case 'levelComplete': {
+            h1.innerText = gameState.levelMode === 'trick' ?
+                'Time up!' : 'Level complete!';
+            const breakdown = gameState.finalBreakdown || {};
             text = `Time: ${gameState.completionTimeSeconds.toFixed(1)} seconds<br>`;
-            text += `Score: ${gameState.score}<br><br>`;
-            text += '<strong>Press Enter or tap here to play again</strong>';
+            text += `Banked score: ${breakdown.bankedScore ?? gameState.score}<br>`;
+            text += `Faces touched: ${breakdown.facesTouched ?? 0}`;
+            text += ` · All-six blocks: ${breakdown.allSixBlocks ?? 0}<br>`;
+            text += `All-six bonus: ${breakdown.allSixFacesBonus ?? 0}<br>`;
+            text += `<strong>Final score: ${gameState.score}</strong><br>`;
+            if (gameState.newRecords && gameState.newRecords.length) {
+                text += `New record: ${gameState.newRecords.join(', ')}!<br>`;
+            }
+            if (gameState.record) {
+                const record = gameState.record;
+                text += `Best score: ${record.highestFinalScore ?? '—'}`;
+                if (record.fastestGoalTimeSeconds !== undefined) {
+                    text += ` · Fastest: ${record.fastestGoalTimeSeconds.toFixed(1)}s`;
+                }
+                text += ` · Best combo: ${record.bestBankedComboPoints ?? 0}`;
+                if (record.oldBuild) {
+                    text += ' (OLD BUILD)';
+                }
+                text += '<br>';
+            }
+            text += '<br><strong>Press Enter or tap here to play again</strong>';
             break;
+        }
         case 'gameOver':
             if (gameState.earlyFinal) {
                 h1.innerText = 'Checkpoints missing!';

@@ -23,6 +23,7 @@ import {
 } from '../public/js/notifications.js';
 import {createAwardTracker} from '../public/js/awards.js';
 import {createCheckpointTracker} from '../public/js/checkpoints.js';
+import {createRecordStore, validateLevel} from '../public/js/records.js';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -441,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 18 Dec 23:51 · Step 8');
-    assert.equal(label.buildId, '0.1.0+dev.20261218.2351.step8');
+    assert.equal(label.badgeText, 'DEV · 19 Dec 00:01 · Step 9');
+    assert.equal(label.buildId, '0.1.0+dev.20261219.0001.step9');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -716,4 +717,46 @@ test('early final terminates with missing checkpoints', () => {
     assert.equal(results[0].type, 'earlyFinal');
     assert.deepEqual(results[0].missingCheckpointIds, ['checkpoint-1']);
     assert.equal(tracker.getState().terminatedEarly, true);
+});
+
+
+test('level validation defaults mode version and fall penalty', () => {
+    assert.deepEqual(
+        (({mode, version, timeLimitSeconds, fallPenaltyPercent}) =>
+            ({mode, version, timeLimitSeconds, fallPenaltyPercent}))(
+            validateLevel({})),
+        {mode: 'goal', version: 1, timeLimitSeconds: 75,
+            fallPenaltyPercent: 10}
+    );
+    assert.equal(validateLevel({mode: 'trick', version: 2}).mode, 'trick');
+    assert.equal(levelOne.mode, 'goal');
+    assert.equal(levelOne.version, 1);
+});
+
+test('records only update from counted runs and mark old builds', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const store = createRecordStore(storage);
+    const level = {number: 1, version: 1, mode: 'goal'};
+    const ignored = store.update(level, {
+        counts: false, finalScore: 99999,
+    });
+    assert.equal(ignored.record, null);
+    const first = store.update(level, {
+        counts: true, successful: true, mode: 'goal', finalScore: 5000,
+        completionTimeSeconds: 40, bestBankedComboPoints: 2000,
+        highestBankedComboActions: 4, highestBankedMultiplier: 4,
+    });
+    assert.ok(first.newRecords.includes('Highest score'));
+    const slower = store.update(level, {
+        counts: true, successful: true, mode: 'goal', finalScore: 4000,
+        completionTimeSeconds: 50, bestBankedComboPoints: 1000,
+        highestBankedComboActions: 2, highestBankedMultiplier: 2,
+    });
+    assert.equal(slower.record.highestFinalScore, 5000);
+    assert.equal(slower.record.fastestGoalTimeSeconds, 40);
+    assert.equal(store.loadAnyVersion(1, 2).oldBuild, true);
 });

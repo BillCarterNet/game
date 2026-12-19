@@ -7,7 +7,10 @@
 const levelOne = {
     number: 1,
     name: 'First Steps',
+    mode: 'goal',
+    version: 1,
     timeLimitSeconds: 75,
+    fallPenaltyPercent: 10,
     spawn: {x: 0, y: 2, z: 0},
     blocks: [
         {id: 'start', x: 0,   z: 0,   width: 9, depth: 9, top: 0, type: 'start'},

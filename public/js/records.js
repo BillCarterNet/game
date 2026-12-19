@@ -1,0 +1,90 @@
+// Per-level/per-version records (Step 9), local storage only for now.
+
+function recordKey(levelNumber, levelVersion) {
+    return `block.records.level${levelNumber}.v${levelVersion}`;
+}
+
+function createRecordStore(storage) {
+    function load(levelNumber, levelVersion) {
+        try {
+            const raw = storage.getItem(recordKey(levelNumber, levelVersion));
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function loadAnyVersion(levelNumber, currentVersion) {
+        const current = load(levelNumber, currentVersion);
+        if (current) {
+            return {...current, oldBuild: false};
+        }
+        // Mark older-version records rather than mixing them with current.
+        for (let version = currentVersion - 1; version >= 1; version--) {
+            const old = load(levelNumber, version);
+            if (old) {
+                return {...old, oldBuild: true};
+            }
+        }
+        return null;
+    }
+
+    function update(level, result) {
+        if (!result || !result.counts) {
+            return {record: load(level.number, level.version), newRecords: []};
+        }
+        const previous = load(level.number, level.version) || {};
+        const record = {...previous};
+        const newRecords = [];
+        function improve(field, value, better, label) {
+            if (value === null || value === undefined) {
+                return;
+            }
+            if (record[field] === undefined || better(value, record[field])) {
+                record[field] = value;
+                newRecords.push(label);
+            }
+        }
+        improve('highestFinalScore', result.finalScore,
+            (a, b) => a > b, 'Highest score');
+        if (result.mode === 'goal' && result.successful) {
+            improve('fastestGoalTimeSeconds', result.completionTimeSeconds,
+                (a, b) => a < b, 'Fastest time');
+        }
+        improve('bestBankedComboPoints', result.bestBankedComboPoints,
+            (a, b) => a > b, 'Best combo');
+        improve('highestBankedComboActions',
+            result.highestBankedComboActions, (a, b) => a > b,
+            'Most combo actions');
+        improve('highestBankedMultiplier', result.highestBankedMultiplier,
+            (a, b) => a > b, 'Highest multiplier');
+        record.levelNumber = level.number;
+        record.levelVersion = level.version;
+        record.mode = level.mode;
+        try {
+            storage.setItem(
+                recordKey(level.number, level.version),
+                JSON.stringify(record)
+            );
+        } catch {
+            // Storage may be unavailable; records are best-effort.
+        }
+        return {record, newRecords};
+    }
+
+    return {load, loadAnyVersion, update};
+}
+
+function validateLevel(level) {
+    const mode = level && level.mode === 'trick' ? 'trick' : 'goal';
+    const version = Number.isInteger(level && level.version) &&
+        level.version > 0 ? level.version : 1;
+    const timeLimitSeconds = Number.isFinite(level && level.timeLimitSeconds) &&
+        level.timeLimitSeconds > 0 ? level.timeLimitSeconds : 75;
+    const fallPenaltyPercent = Number.isFinite(
+        level && level.fallPenaltyPercent
+    ) ? Math.max(0, level.fallPenaltyPercent) : 10;
+    return {...level, mode, version, timeLimitSeconds, fallPenaltyPercent};
+}
+
+export {createRecordStore, recordKey, validateLevel};

@@ -24,6 +24,7 @@ import {
 } from './notifications.js';
 import { createAwardTracker } from './awards.js';
 import { createCheckpointTracker } from './checkpoints.js';
+import { createRecordStore, validateLevel } from './records.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -74,7 +75,8 @@ let displayedMessageState = null;
 let respawnPosition = null;
 let preStepPlayerState = null;
 
-const scoring = createScoringState(gameConfig.scoring);
+let scoring = createScoringState(gameConfig.scoring);
+const recordStore = createRecordStore(window.localStorage);
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
@@ -308,7 +310,7 @@ function capturePreStepPlayerState() {
 
 function currentLevel() {
 
-    return levels.getLevel(gameState.level);
+    return validateLevel(levels.getLevel(gameState.level));
 
 }
 
@@ -327,6 +329,16 @@ function resetLevel(startImmediately) {
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
+    gameState.phase = startImmediately ? 'playing' : 'preGame';
+    gameState.levelMode = level.mode;
+    gameState.levelVersion = level.version;
+    gameState.finalBreakdown = null;
+    gameState.record = recordStore.loadAnyVersion(level.number, level.version);
+    gameState.newRecords = [];
+    scoring = createScoringState({
+        ...gameConfig.scoring,
+        fallPenaltyPercent: level.fallPenaltyPercent,
+    });
     checkpoints = createCheckpointTracker(level, {
         ...gameConfig.checkpoints,
         tileThickness: gameConfig.tile.thickness,
@@ -393,9 +405,28 @@ function finishLevel() {
         timeSeconds: gameState.levelElapsedSeconds,
         varietyKey: 'timeBonus',
     });
-    scoring.bankCombo('goalComplete', gameState.levelElapsedSeconds);
-    gameState.score = scoring.getState().bankedScore +
-        awards.getState().allSixFacesBonusTotal;
+    const awardState = awards.getState();
+    const result = scoring.finalise({
+        mode: 'goal',
+        successful: true,
+        timeSeconds: gameState.levelElapsedSeconds,
+        finalBreakdownPoints: awardState.allSixFacesBonusTotal,
+    });
+    gameState.score = result.finalScore;
+    gameState.finalBreakdown = {
+        bankedScore: result.bankedScore,
+        allSixFacesBonus: awardState.allSixFacesBonusTotal,
+        facesTouched: awardState.facesTouched,
+        allSixBlocks: awardState.allSixBlocks,
+        finalScore: result.finalScore,
+    };
+    const stored = recordStore.update(currentLevel(), {
+        ...result,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+    });
+    gameState.record = stored.record;
+    gameState.newRecords = stored.newRecords;
+    gameState.phase = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -404,8 +435,43 @@ function finishLevel() {
 
 function timeOut() {
 
+    const level = currentLevel();
     gameState.timeRemainingSeconds = 0;
-    gameState.gameOver = true;
+    gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
+    if (level.mode === 'trick') {
+        const awardState = awards.getState();
+        const result = scoring.finalise({
+            mode: 'trick',
+            timeSeconds: gameState.levelElapsedSeconds,
+            finalBreakdownPoints: awardState.allSixFacesBonusTotal,
+        });
+        gameState.score = result.finalScore;
+        gameState.finalBreakdown = {
+            bankedScore: result.bankedScore,
+            allSixFacesBonus: awardState.allSixFacesBonusTotal,
+            facesTouched: awardState.facesTouched,
+            allSixBlocks: awardState.allSixBlocks,
+            finalScore: result.finalScore,
+        };
+        const stored = recordStore.update(level, {
+            ...result,
+            completionTimeSeconds: gameState.completionTimeSeconds,
+        });
+        gameState.record = stored.record;
+        gameState.newRecords = stored.newRecords;
+        gameState.levelComplete = true;
+        gameState.phase = 'levelComplete';
+    } else {
+        scoring.finalise({
+            mode: 'goal',
+            successful: false,
+            reason: 'goalTimeout',
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        gameState.score = scoring.getState().bankedScore;
+        gameState.gameOver = true;
+        gameState.phase = 'gameOver';
+    }
     gameState.gameRunning = false;
     newPlayer.stop();
 
@@ -631,6 +697,7 @@ let renderFrame = function () {
                 gameState.earlyFinal = true;
                 gameState.score = 0;
                 gameState.gameOver = true;
+                gameState.phase = 'gameOver';
                 gameState.gameRunning = false;
                 rotation.discard();
                 newPlayer.stop();

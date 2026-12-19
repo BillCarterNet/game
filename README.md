@@ -88,4 +88,4 @@ combo, an edge landing scores 2500, and a stable landing banks the combo.
 Checkpoints are fly-through trigger volumes, all required in any order,
 scoring once into the combo with height/speed bonuses; visited checkpoints
 turn green, the finish has a chequered banner, and reaching it early ends
-the run with score not counted. Level-mode finalisation is a later step.
+the run with score not counted. Goal/trick finalisation, a final score breakdown and per-level local records are implemented.

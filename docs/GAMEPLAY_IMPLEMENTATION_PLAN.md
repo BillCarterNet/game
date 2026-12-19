@@ -1,8 +1,8 @@
 # Block Gameplay Implementation Plan
 
-**Status:** Living implementation plan and tracker  
-**Last updated:** 18 December 2026  
-**Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
+**Status:** Living implementation plan and tracker
+**Last updated:** 19 December 2026
+**Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)
 **Open decisions:** [GAMEPLAY_OUTSTANDING_QUESTIONS.md](GAMEPLAY_OUTSTANDING_QUESTIONS.md)
 
 Work directly on `development`; never push directly to protected `master`.
@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 18 Dec 23:51 · Step 8` /
-`0.1.0+dev.20261218.2351.step8`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 19 Dec 00:01 · Step 9` /
+`0.1.0+dev.20261219.0001.step9`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -29,7 +29,7 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 6 | Rotation and airborne tricks | Done | Delta-quaternion pending rotations, reversal handling, top/checkpoint/finish conversion; tests 19/19 |
 | 7 | Face, impact and stable-landing awards | Done | Normal-block face masks, uncapped impact formula, stable-landing banking; tests 22/22 |
 | 8 | Generalise checkpoints | Done | Trigger volumes, any-order all-required, once-only checkpoint scoring/bonuses, visited visuals, chequered final, early-final termination; tests 27/27 |
-| 9 | Level modes, finalisation and records | Not started |  |
+| 9 | Level modes, finalisation and records | Done | Goal/trick finalisation, breakdown, per-level/version local records, explicit phase; tests 29/29. Repeatable load/unload remains future engine work |
 | 10 | Debug workflow improvements | Partly done | See Step 2a; split controls/telemetry, tuning controls and G/H/J remain |
 | 11 | Tune and expand | Not started | Playtesting after scoring exists |
 
@@ -72,7 +72,7 @@ meaningful push so what is on screen can be tracked against GitHub.
   1000 recorded for final breakdown only, uncapped impact awards above
   impulse 750 at 0.5 points/impulse, and stable-landing detection
   (0.3s, linear/angular speed <= 0.5) banking the combo, plus edge
-  landings (balanced on an edge, 2500 points, Bill 18 Dec 2026).
+  landings (balanced on an edge, 2500 points, Bill 19 Dec 2026).
 - Step 8 is implemented: checkpoints have explicit trigger volumes and
   segment-crossing detection, all ordinary checkpoints are required in any
   order, scoring is once-only into the combo (base 500 + 20/unit centre
@@ -81,8 +81,12 @@ meaningful push so what is on screen can be tracked against GitHub.
   green, the final checkpoint has a chequered banner, goal time bonus enters
   the combo so it is multiplied, and reaching the final early terminates
   the run with score not counted.
-- Level modes and records have **not** been implemented yet. Step 9 is next
-  only when Bill commissions it.
+- Step 9 is implemented: validated level mode/version/time limit/fall
+  penalty, goal finalisation on completion, trick finalisation on timer
+  expiry losing active combo, final breakdown (banked, faces, all-six),
+  per-level/per-version local-storage records with `(OLD BUILD)` marking,
+  and explicit game phase. Repeatable level load/unload with disposal
+  remains future engine work. Step 10 is next only when Bill commissions it.
 
 ---
 
@@ -223,6 +227,9 @@ seconds in `gameConfig.respawn.lockoutSeconds`.
   warning, and early-final termination with no score counted.
 
 ### Step 9: Add level modes, finalisation and records
+
+**Status:** implemented on `development`, except repeatable level
+load/unload with Three.js/Ammo disposal, which remains future engine work.
 
 - Add validated level mode, version, time limit and fall-penalty percentage.
 - Trick mode finalises on timer expiry, cannot end early voluntarily, and

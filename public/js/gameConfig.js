@@ -9,12 +9,12 @@ let gameConfig = {
         // makes another GitHub release.
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
-        dateLabel: '18 Dec',
-        timeLabel: '23:51',
-        dateCompact: '20261218',
-        timeCompact: '2351',
-        stepLabel: 'Step 8',
-        stepCompact: 'step8',
+        dateLabel: '19 Dec',
+        timeLabel: '00:01',
+        dateCompact: '20261219',
+        timeCompact: '0001',
+        stepLabel: 'Step 9',
+        stepCompact: 'step9',
 
     },
 
@@ -73,7 +73,7 @@ let gameConfig = {
 
     awards: {
 
-        // Step 8 playtest defaults. Face values are top/side/bottom;
+        // Step 9 playtest defaults. Face values are top/side/bottom;
         // all-six bonus is final-breakdown only, not live combo.
         facePoints: {top: 100, side: 250, bottom: 1000},
         allSixFacesBonus: 1000,
@@ -96,7 +96,7 @@ let gameConfig = {
 
     checkpoints: {
 
-        // Step 8 playtest defaults. Bonuses are uncapped and enter the
+        // Step 9 playtest defaults. Bonuses are uncapped and enter the
         // combo, so they are multiplied when the combo banks.
         basePoints: 500,
         heightPointsPerUnit: 20,
