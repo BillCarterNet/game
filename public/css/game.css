@@ -561,3 +561,5 @@ body {
 }
 #completionBackButton { left: max(16px, env(safe-area-inset-left)); }
 #completionNextButton { right: max(16px, env(safe-area-inset-right)); }
+
+.completionNavButton[hidden] { display: none !important; }

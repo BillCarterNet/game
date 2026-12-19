@@ -335,6 +335,7 @@ function resetLevel(startImmediately) {
     gameState.levelVersion = level.version;
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
+    gameState.completionNavReadyAt = 0;
     gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
@@ -449,6 +450,7 @@ function finishLevel() {
     gameState.finalBreakdown = buildFinalBreakdown(result, awardState, 'goal');
     gameState.score = gameState.finalBreakdown.finalScore;
     gameState.completionScreen = 1;
+    gameState.completionNavReadyAt = performance.now() + 700;
     const stored = recordStore.update(currentLevel(), {
         ...result,
         finalScore: gameState.score,
@@ -482,6 +484,7 @@ function timeOut() {
             buildFinalBreakdown(result, awardState, 'trick');
         gameState.score = gameState.finalBreakdown.finalScore;
         gameState.completionScreen = 1;
+        gameState.completionNavReadyAt = performance.now() + 700;
         const stored = recordStore.update(level, {
             ...result,
             finalScore: gameState.score,
@@ -521,6 +524,20 @@ function updateMessageArea() {
 
     const messageArea = document.getElementById('messageArea');
     messageArea.hidden = messageState === null;
+    // Completion buttons must never linger into gameplay (e.g. over the
+    // mobile THRUST button after End -> start).
+    const showCompletionButtons = Boolean(gameState.levelComplete);
+    for (const id of ['completionBackButton', 'completionNextButton']) {
+        const button = document.getElementById(id);
+        if (button && !showCompletionButtons) {
+            button.hidden = true;
+        }
+    }
+    const touchControls = document.getElementById('touchControls');
+    if (touchControls) {
+        touchControls.style.visibility = showCompletionButtons ?
+            'hidden' : '';
+    }
 
     if (messageState && messageState !== displayedMessageState) {
         htmlSetup.populatePlayerArea(messageState.split(':')[0]);
@@ -637,7 +654,9 @@ let renderFrame = function () {
     if (gameState.completionNav) {
         const nav = gameState.completionNav;
         gameState.completionNav = null;
-        if (gameState.levelComplete) {
+        if (gameState.levelComplete &&
+            performance.now() >= (gameState.completionNavReadyAt || 0)) {
+            gameState.completionNavReadyAt = performance.now() + 350;
             if (nav === 'back') {
                 gameState.completionScreen = Math.max(
                     1, (gameState.completionScreen || 1) - 1
