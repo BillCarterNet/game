@@ -10,11 +10,11 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '19 Dec',
-        timeLabel: '14:38',
+        timeLabel: '15:39',
         dateCompact: '20261219',
-        timeCompact: '1438',
-        stepLabel: 'Step 9',
-        stepCompact: 'step9',
+        timeCompact: '1539',
+        stepLabel: 'Step 10',
+        stepCompact: 'step10',
 
     },
 
@@ -29,7 +29,7 @@ let gameConfig = {
 
         fov: 70,
         nearClip: 0.1,
-        farClip: 11438,
+        farClip: 11539,
         followOffset: {x: 0, y: 13, z: 20},
         lookAhead: {x: 0, y: 0, z: -6},
 
@@ -73,7 +73,7 @@ let gameConfig = {
 
     awards: {
 
-        // Step 9 playtest defaults. Face values are top/side/bottom;
+        // Step 10 playtest defaults. Face values are top/side/bottom;
         // all-six bonus is final-breakdown only, not live combo.
         facePoints: {top: 100, side: 250, bottom: 1000},
         allSixFacesBonus: 1000,
@@ -96,7 +96,7 @@ let gameConfig = {
 
     checkpoints: {
 
-        // Step 9 playtest defaults. Bonuses are uncapped and enter the
+        // Step 10 playtest defaults. Bonuses are uncapped and enter the
         // combo, so they are multiplied when the combo banks.
         basePoints: 500,
         heightPointsPerUnit: 20,

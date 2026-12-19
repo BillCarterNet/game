@@ -214,6 +214,53 @@ function populateThrustControls(debugArea) {
 
 }
 
+function populateTuningControls(container) {
+    const controls = [
+        ['Combo window (s)', () => gameConfig.scoring.comboWindowSeconds, v => gameConfig.scoring.comboWindowSeconds = v, 0.1, 3, 0.1],
+        ['Stable landing (s)', () => gameConfig.awards.stableLandingSeconds, v => { gameConfig.awards.stableLandingSeconds = v; gameConfig.scoring.stableLandingSeconds = v; }, 0, 2, 0.05],
+        ['Stable max linear speed', () => gameConfig.awards.stableMaxLinearSpeed, v => gameConfig.awards.stableMaxLinearSpeed = v, 0, 3, 0.1],
+        ['Stable max angular speed', () => gameConfig.awards.stableMaxAngularSpeed, v => gameConfig.awards.stableMaxAngularSpeed = v, 0, 3, 0.1],
+        ['Fall penalty %', () => gameConfig.scoring.fallPenaltyPercent, v => gameConfig.scoring.fallPenaltyPercent = v, 0, 50, 1],
+        ['Fall penalty minimum', () => gameConfig.scoring.fallPenaltyMinimum, v => gameConfig.scoring.fallPenaltyMinimum = v, 0, 5000, 100],
+        ['Respawn lockout (s)', () => gameConfig.respawn.lockoutSeconds, v => gameConfig.respawn.lockoutSeconds = v, 0, 3, 0.1],
+        ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
+        ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
+        ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
+        ['Checkpoint base (next reset)', () => gameConfig.checkpoints.basePoints, v => gameConfig.checkpoints.basePoints = v, 0, 5000, 100],
+        ['Checkpoint height/unit (next reset)', () => gameConfig.checkpoints.heightPointsPerUnit, v => gameConfig.checkpoints.heightPointsPerUnit = v, 0, 200, 5],
+        ['Checkpoint speed/unit (next reset)', () => gameConfig.checkpoints.speedPointsPerUnit, v => gameConfig.checkpoints.speedPointsPerUnit = v, 0, 500, 10],
+        ['Time bonus/sec', () => gameConfig.checkpoints.timeBonusPointsPerSecond, v => gameConfig.checkpoints.timeBonusPointsPerSecond = v, 0, 2000, 50],
+    ];
+    const section = document.createElement('div');
+    section.className = 'thrustControls';
+    const heading = document.createElement('h2');
+    heading.innerText = 'TUNING';
+    section.appendChild(heading);
+    const note = document.createElement('p');
+    note.innerText = 'G pause/resume · H step 1 frame · J step 10 frames (paused only)';
+    section.appendChild(note);
+    controls.forEach(([label, get, set, min, max, step]) => {
+        const row = document.createElement('label');
+        row.className = 'thrustControl';
+        const text = document.createElement('span');
+        text.innerText = label;
+        row.appendChild(text);
+        const input = document.createElement('input');
+        input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = get();
+        row.appendChild(input);
+        const value = document.createElement('output');
+        value.innerText = get();
+        row.appendChild(value);
+        input.addEventListener('input', function() {
+            const newValue = Number(input.value);
+            set(newValue);
+            value.innerText = newValue;
+        });
+        section.appendChild(row);
+    });
+    container.appendChild(section);
+}
+
 function populateDebugArea() {
 
     const debugArea = document.getElementById('debugHud');
@@ -233,44 +280,72 @@ function populateDebugArea() {
     buildDetail.innerText = buildInfo.detailLines.join('\n');
     debugArea.appendChild(buildDetail);
 
-    populateThrustControls(debugArea);
+    const tabs = document.createElement('div');
+    tabs.className = 'debugTabs';
+    const telemetryTab = document.createElement('button');
+    telemetryTab.type = 'button';
+    telemetryTab.innerText = 'Telemetry';
+    const tuningTab = document.createElement('button');
+    tuningTab.type = 'button';
+    tuningTab.innerText = 'Tuning';
+    tabs.appendChild(telemetryTab);
+    tabs.appendChild(tuningTab);
+    debugArea.appendChild(tabs);
+    const telemetry = document.createElement('div');
+    telemetry.id = 'debugTelemetry';
+    const tuning = document.createElement('div');
+    tuning.id = 'debugTuning';
+    tuning.hidden = true;
+    debugArea.appendChild(telemetry);
+    debugArea.appendChild(tuning);
+    function showDebugTab(which) {
+        telemetry.hidden = which !== 'telemetry';
+        tuning.hidden = which !== 'tuning';
+        telemetryTab.classList.toggle('active', which === 'telemetry');
+        tuningTab.classList.toggle('active', which === 'tuning');
+    }
+    telemetryTab.addEventListener('click', () => showDebugTab('telemetry'));
+    tuningTab.addEventListener('click', () => showDebugTab('tuning'));
+    showDebugTab('telemetry');
+    populateThrustControls(tuning);
+    populateTuningControls(tuning);
 
     const headingCollision = ['COLLISION', 'VALUE', ];
     let table = createTable('COLLISION', 'collision', 4, 2, headingCollision);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const eventsTitle = document.createElement('h2');
     eventsTitle.innerText = 'GAMEPLAY EVENTS';
-    debugArea.appendChild(eventsTitle);
+    telemetry.appendChild(eventsTitle);
 
     const events = document.createElement('pre');
     events.id = 'gameplayEvents';
     events.className = 'gameplayEvents';
     events.innerText = 'No gameplay events yet.';
-    debugArea.appendChild(events);
+    telemetry.appendChild(events);
 
     const headingScoring = ['SCORING', 'VALUE', ];
     table = createTable('SCORING', 'scoring', 5, 2, headingScoring);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const headingRotation = ['ROTATION', 'VALUE', ];
     table = createTable('ROTATION', 'rotation', 4, 2, headingRotation);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const headingAwards = ['AWARDS', 'VALUE', ];
     table = createTable('AWARDS', 'awards', 3, 2, headingAwards);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const headingPerformance = ['FRAME', 'TIME (s)', 'DELTA (s)', '',];
     table = createTable('PERFORMANCE', 'performance', 3, 4, headingPerformance);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     let fpsGraph = createFpsGraph();
-    debugArea.appendChild(fpsGraph);
+    telemetry.appendChild(fpsGraph);
 
 }
 

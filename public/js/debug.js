@@ -102,12 +102,12 @@ let debug = {
         htmlSetup.writeDebugValue('performance_row_1_col_0', 'FPS (last frame)');
         htmlSetup.writeDebugValue('performance_row_1_col_1', 'FPS (all time)');
         htmlSetup.writeDebugValue('performance_row_1_col_2', 'FPS (max)');
-        htmlSetup.writeDebugValue('performance_row_1_col_3', 'FPS (min)');
+        htmlSetup.writeDebugValue('performance_row_1_col_3', '');
 
         htmlSetup.writeDebugValue('performance_row_2_col_0', gameState.fps.toFixed(0).toString());
         htmlSetup.writeDebugValue('performance_row_2_col_1', (gameState.frame / gameState.gameTime).toFixed(0).toString());
         htmlSetup.writeDebugValue('performance_row_2_col_2', gameState.fpsMax.toFixed(0).toString());
-        htmlSetup.writeDebugValue('performance_row_2_col_3', gameState.fpsMin.toFixed(0).toString());
+        htmlSetup.writeDebugValue('performance_row_2_col_3', '');
 
         for (let i = 0 ; i < 50 ; i++) {
 

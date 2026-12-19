@@ -394,6 +394,7 @@ function createScoringState(options = {}) {
     }
 
     return {
+        updateConfig: (values) => Object.assign(config, values),
         addEvent,
         update,
         bankCombo,

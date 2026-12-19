@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 19 Dec 14:38 · Step 9` /
-`0.1.0+dev.20261219.1438.step9`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 19 Dec 15:39 · Step 10` /
+`0.1.0+dev.20261219.1539.step10`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -30,7 +30,7 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 7 | Face, impact and stable-landing awards | Done | Normal-block face masks, uncapped impact formula, stable-landing banking; tests 22/22 |
 | 8 | Generalise checkpoints | Done | Trigger volumes, any-order all-required, once-only checkpoint scoring/bonuses, visited visuals, chequered final, early-final termination; tests 27/27 |
 | 9 | Level modes, finalisation and records | Done | Goal/trick finalisation, breakdown, per-level/version local records, explicit phase; tests 29/29. Repeatable load/unload remains future engine work |
-| 10 | Debug workflow improvements | Partly done | See Step 2a; split controls/telemetry, tuning controls and G/H/J remain |
+| 10 | Debug workflow improvements | Done | Telemetry/Tuning tabs, tuning sliders, min FPS removed, G/H/J pause-step; tests 30/30 |
 | 11 | Tune and expand | Not started | Playtesting after scoring exists |
 
 ## Current state
@@ -86,7 +86,8 @@ meaningful push so what is on screen can be tracked against GitHub.
   expiry losing active combo, final breakdown (banked, faces, all-six),
   per-level/per-version local-storage records with `(old version)` marking,
   and explicit game phase. Repeatable level load/unload with disposal
-  remains future engine work. Step 10 is next only when Bill commissions it.
+  remains future engine work.
+- Step 10 is implemented: debug Telemetry/Tuning tabs in same panel, tuning sliders, min FPS removed, G pause with H/J frame stepping. Step 11 is next only when Bill commissions it.
 
 ---
 
@@ -246,10 +247,11 @@ load/unload with Three.js/Ammo disposal, which remains future engine work.
 
 ### Step 10: Improve debug workflow
 
-**Status:** partly done. Player, player movement and camera sections were
-removed; gameplay-events telemetry was added with a fixed-height panel; the
-debug panel was constrained to the viewport and made scrollable; and the
-Historic FPS graph was hidden rather than deleted. Remaining work:
+**Status:** implemented on `development`. Debug panel stays in same place
+with Telemetry/Tuning buttons at top; tuning sliders cover thrust, combo,
+stable landing, fall/respawn, impact, edge and checkpoint/time-bonus values;
+minimum FPS removed; G pause/resume, H one-frame and J ten-frame advance
+while paused at fixed 1/60 steps.
 
 - Split desktop debug controls from telemetry.
 - Consider removing minimum FPS from the performance section.

@@ -584,3 +584,8 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 
 .newRecord { color: #7dff8a; font-weight: bold; }
 .oldVersion { color: #ff5252; font-weight: bold; }
+
+
+.debugTabs { display: flex; gap: 6px; margin: 8px 0; }
+.debugTabs button { flex: 1; padding: 6px; cursor: pointer; }
+.debugTabs button.active { font-weight: bold; outline: 2px solid currentColor; }

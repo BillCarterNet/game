@@ -331,6 +331,8 @@ function resetLevel(startImmediately) {
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
     gameState.phase = startImmediately ? 'playing' : 'preGame';
+    gameState.paused = false;
+    gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
     gameState.finalBreakdown = null;
@@ -642,6 +644,16 @@ let renderFrame = function () {
     // Clamp long frames, such as returning from another browser tab, so
     // physics and the timer do not jump forwards all at once.
     let deltaTime = Math.min(clock.getDelta(), 0.05);
+    if (gameState.paused) {
+        if ((gameState.stepFrames || 0) > 0) {
+            gameState.stepFrames--;
+            deltaTime = 1 / 60;
+        } else {
+            deltaTime = 0;
+        }
+    }
+    scoring.updateConfig(gameConfig.scoring);
+    awards.updateOptions(gameConfig.awards);
     gameState.gameTimeDelta = deltaTime;
     gameState.gameTime += deltaTime;
 

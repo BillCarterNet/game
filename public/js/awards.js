@@ -18,23 +18,23 @@ function faceCategory(face) {
 }
 
 function createAwardTracker(options = {}) {
-    const facePoints = {
+    let facePoints = {
         top: options.facePoints?.top ?? 100,
         side: options.facePoints?.side ?? 250,
         bottom: options.facePoints?.bottom ?? 1000,
     };
-    const allSixFacesBonus = options.allSixFacesBonus ?? 1000;
-    const impactMinImpulse = options.impactMinImpulse ?? 750;
-    const impactPointsPerImpulse = options.impactPointsPerImpulse ?? 0.5;
-    const stableLandingSeconds = options.stableLandingSeconds ?? 0.3;
-    const stableMaxLinearSpeed = options.stableMaxLinearSpeed ?? 0.5;
-    const stableMaxAngularSpeed = options.stableMaxAngularSpeed ?? 0.5;
-    const edgeLandingPoints = options.edgeLandingPoints ?? 2500;
-    const edgeLandingSeconds = options.edgeLandingSeconds ?? 0.15;
-    const edgeMinUpDot = options.edgeMinUpDot ?? 0.35;
-    const edgeMaxUpDot = options.edgeMaxUpDot ?? 0.9;
-    const edgeMaxLinearSpeed = options.edgeMaxLinearSpeed ?? 1.5;
-    const edgeMaxAngularSpeed = options.edgeMaxAngularSpeed ?? 1.5;
+    let allSixFacesBonus = options.allSixFacesBonus ?? 1000;
+    let impactMinImpulse = options.impactMinImpulse ?? 750;
+    let impactPointsPerImpulse = options.impactPointsPerImpulse ?? 0.5;
+    let stableLandingSeconds = options.stableLandingSeconds ?? 0.3;
+    let stableMaxLinearSpeed = options.stableMaxLinearSpeed ?? 0.5;
+    let stableMaxAngularSpeed = options.stableMaxAngularSpeed ?? 0.5;
+    let edgeLandingPoints = options.edgeLandingPoints ?? 2500;
+    let edgeLandingSeconds = options.edgeLandingSeconds ?? 0.15;
+    let edgeMinUpDot = options.edgeMinUpDot ?? 0.35;
+    let edgeMaxUpDot = options.edgeMaxUpDot ?? 0.9;
+    let edgeMaxLinearSpeed = options.edgeMaxLinearSpeed ?? 1.5;
+    let edgeMaxAngularSpeed = options.edgeMaxAngularSpeed ?? 1.5;
 
     const faceMasks = new Map();
     const completedBlocks = new Set();
@@ -165,6 +165,16 @@ function createAwardTracker(options = {}) {
     }
 
     return {
+        updateOptions: (values = {}) => {
+            if (values.facePoints) facePoints = values.facePoints;
+            if (values.allSixFacesBonus !== undefined) allSixFacesBonus = values.allSixFacesBonus;
+            if (values.impactMinImpulse !== undefined) impactMinImpulse = values.impactMinImpulse;
+            if (values.impactPointsPerImpulse !== undefined) impactPointsPerImpulse = values.impactPointsPerImpulse;
+            if (values.stableLandingSeconds !== undefined) stableLandingSeconds = values.stableLandingSeconds;
+            if (values.stableMaxLinearSpeed !== undefined) stableMaxLinearSpeed = values.stableMaxLinearSpeed;
+            if (values.stableMaxAngularSpeed !== undefined) stableMaxAngularSpeed = values.stableMaxAngularSpeed;
+            if (values.edgeLandingPoints !== undefined) edgeLandingPoints = values.edgeLandingPoints;
+        },
         recordFaceContact,
         impactAward,
         observeStability,
