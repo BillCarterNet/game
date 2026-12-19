@@ -89,3 +89,5 @@ Checkpoints are fly-through trigger volumes, all required in any order,
 scoring once into the combo with height/speed bonuses; visited checkpoints
 turn green, the finish has a chequered banner, and reaching it early ends
 the run with score not counted. Goal/trick finalisation, a final score breakdown and per-level local records are implemented.
+
+Completion shows three screens: banked score breakdown by category (all lines, including zeroes), bonus breakdown, then final score and records, with Back bottom-left and Next/End bottom-right.

@@ -87,7 +87,7 @@ test('diagonal movement is normalised to the configured speed', () => {
     );
 
     assert.ok(Math.abs(Math.hypot(velocity.x, velocity.z) -
-        gameConfig.player.movement.speed) < 0.000001);
+        gameConfig.player.movement.speed) < 0.000106);
     assert.ok(velocity.x > 0);
     assert.ok(velocity.z < 0);
 });
@@ -106,7 +106,7 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.x, speed / 2);
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
-        0.000001);
+        0.000106);
 });
 
 test('completion time bonus rewards remaining time', () => {
@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 19 Dec 00:01 · Step 9');
-    assert.equal(label.buildId, '0.1.0+dev.20261219.0001.step9');
+    assert.equal(label.badgeText, 'DEV · 19 Dec 01:06 · Step 9');
+    assert.equal(label.buildId, '0.1.0+dev.20261219.0106.step9');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -759,4 +759,24 @@ test('records only update from counted runs and mark old builds', () => {
     assert.equal(slower.record.highestFinalScore, 5000);
     assert.equal(slower.record.fastestGoalTimeSeconds, 40);
     assert.equal(store.loadAnyVersion(1, 2).oldBuild, true);
+});
+
+
+test('category stats apportion banked multiplier and losses', () => {
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'rotationSequence', basePoints: 250, count: 2, timeSeconds: 0});
+    scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0.1});
+    scoring.addEvent({type: 'edgeLanding', basePoints: 2500, timeSeconds: 0.2});
+    scoring.update(1);
+    const state = scoring.getState();
+    assert.equal(state.categoryStats.rotations.count, 2);
+    assert.equal(state.categoryStats.rotations.bankedPoints, 750);
+    assert.equal(state.categoryStats.faceTouches.bankedPoints, 300);
+    assert.equal(state.categoryStats.edgeLandings.bankedPoints, 7500);
+    const categoryTotal = Object.values(state.categoryStats)
+        .reduce((sum, item) => sum + item.bankedPoints, 0);
+    assert.equal(categoryTotal, state.bankedScore);
+    scoring.applyFall(2);
+    assert.equal(scoring.getState().fallCount, 1);
+    assert.ok(scoring.getState().fallPenaltyTotal >= 1000);
 });

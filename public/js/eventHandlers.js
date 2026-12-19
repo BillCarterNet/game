@@ -56,6 +56,16 @@ function handleKeyDown(event) {
         return;
     }
 
+    if (gameState.levelComplete &&
+        ['Enter', 'Space', 'Escape', 'Backspace'].includes(event.code)) {
+        event.preventDefault();
+        if (!event.repeat) {
+            gameState.completionNav =
+                ['Escape', 'Backspace'].includes(event.code) ? 'back' : 'next';
+        }
+        return;
+    }
+
     if (event.code === 'Space' && !gameState.gameRunning) {
         event.preventDefault();
         if (!event.repeat) {
@@ -259,7 +269,7 @@ function setupTouchControls() {
     const messageArea = document.getElementById('messageArea');
     if (messageArea) {
         messageArea.addEventListener('click', function() {
-            if (!gameState.gameRunning) {
+            if (!gameState.gameRunning && !gameState.levelComplete) {
                 gameState.startRequested = true;
             }
         });

@@ -67,6 +67,25 @@ function createScoringState(options = {}) {
     let highestBankedMultiplier = 0;
     let highestBankedComboActions = 0;
     const recentOutcomes = [];
+    const categoryStats = {};
+    let fallPenaltyTotal = 0;
+    let fallCount = 0;
+    let lostComboPotentialTotal = 0;
+    function categoryFor(type) {
+        return {
+            rotationSequence: 'rotations',
+            faceContact: 'faceTouches',
+            edgeLanding: 'edgeLandings',
+            impact: 'impacts',
+            checkpoint: 'checkpoints',
+        }[type] || 'other';
+    }
+    function statsFor(category) {
+        if (!categoryStats[category]) {
+            categoryStats[category] = {count: 0, basePoints: 0, bankedPoints: 0};
+        }
+        return categoryStats[category];
+    }
 
     function recordOutcome(outcome) {
         recentOutcomes.push(outcome);
@@ -116,6 +135,10 @@ function createScoringState(options = {}) {
             bankedScoreBefore: bankedScore,
             bankedScoreAfter: bankedScore + bankedPoints,
         };
+        for (const event of combo.events) {
+            statsFor(categoryFor(event.type)).bankedPoints +=
+                event.effectiveBasePoints * combo.multiplier;
+        }
         bankedScore += bankedPoints;
         bestBankedComboPoints = Math.max(
             bestBankedComboPoints,
@@ -148,6 +171,7 @@ function createScoringState(options = {}) {
             distinctVarietyCount: combo.distinctVarietyKeys.size,
             bankedScore,
         };
+        lostComboPotentialTotal += outcome.lostPotentialPoints;
         clearCombo();
         return recordOutcome(outcome);
     }
@@ -236,6 +260,9 @@ function createScoringState(options = {}) {
             extendsCombo: event.extendsCombo !== false,
         };
         combo.events.push(storedEvent);
+        const stats = statsFor(categoryFor(event.type));
+        stats.count += Number.isFinite(event.count) ? event.count : 1;
+        stats.basePoints += effectiveBasePoints;
 
         return {
             accepted: true,
@@ -255,6 +282,8 @@ function createScoringState(options = {}) {
         );
         const bankedScoreBefore = bankedScore;
         bankedScore -= penalty;
+        fallPenaltyTotal += penalty;
+        fallCount++;
         return recordOutcome({
             type: 'fallPenalty',
             timeSeconds,
@@ -309,6 +338,10 @@ function createScoringState(options = {}) {
             finalScore,
             bankedCombo,
             brokenCombo,
+            categoryStats: JSON.parse(JSON.stringify(categoryStats)),
+            fallPenaltyTotal,
+            fallCount,
+            lostComboPotentialTotal,
             bestBankedComboPoints,
             highestBankedMultiplier,
             highestBankedComboActions,
@@ -324,6 +357,10 @@ function createScoringState(options = {}) {
         highestBankedMultiplier = 0;
         highestBankedComboActions = 0;
         recentOutcomes.length = 0;
+        for (const key of Object.keys(categoryStats)) delete categoryStats[key];
+        fallPenaltyTotal = 0;
+        fallCount = 0;
+        lostComboPotentialTotal = 0;
     }
 
     function getState(timeSeconds = null) {
@@ -344,6 +381,10 @@ function createScoringState(options = {}) {
                 Math.max(0, combo.expiresAtSeconds - timeSeconds) : null,
             distinctVarietyCount: combo ?
                 combo.distinctVarietyKeys.size : 0,
+            categoryStats: JSON.parse(JSON.stringify(categoryStats)),
+            fallPenaltyTotal,
+            fallCount,
+            lostComboPotentialTotal,
             bestBankedComboPoints,
             highestBankedMultiplier,
             highestBankedComboActions,

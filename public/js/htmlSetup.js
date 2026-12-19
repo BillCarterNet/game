@@ -115,6 +115,24 @@ function populateMessageArea() {
   p.setAttribute('id', 'messageAreaP');
   messageArea.appendChild(p);
 
+  const gameArea = document.getElementById('gameArea');
+  for (const [id, label, nav] of [
+      ['completionBackButton', 'Back', 'back'],
+      ['completionNextButton', 'Next', 'next'],
+  ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = id;
+      button.className = 'completionNavButton';
+      button.innerText = label;
+      button.hidden = true;
+      button.addEventListener('click', function(event) {
+          event.stopPropagation();
+          gameState.completionNav = nav;
+      });
+      gameArea.appendChild(button);
+  }
+
 }
 
 
@@ -295,6 +313,12 @@ function writePlayerArea(state) {
     let h1 = document.getElementById('messageAreaH1');
     let p = document.getElementById('messageAreaP');
     let text = '';
+    if (state !== 'levelComplete') {
+        for (const id of ['completionBackButton', 'completionNextButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
     
     switch (state) {
         case 'preGame':
@@ -314,31 +338,65 @@ function writePlayerArea(state) {
             text += '<strong>Press Enter or tap here to start</strong>';
             break;
         case 'levelComplete': {
-            h1.innerText = gameState.levelMode === 'trick' ?
-                'Time up!' : 'Level complete!';
             const breakdown = gameState.finalBreakdown || {};
-            text = `Time: ${gameState.completionTimeSeconds.toFixed(1)} seconds<br>`;
-            text += `Banked score: ${breakdown.bankedScore ?? gameState.score}<br>`;
-            text += `Faces touched: ${breakdown.facesTouched ?? 0}`;
-            text += ` · All-six blocks: ${breakdown.allSixBlocks ?? 0}<br>`;
-            text += `All-six bonus: ${breakdown.allSixFacesBonus ?? 0}<br>`;
-            text += `<strong>Final score: ${gameState.score}</strong><br>`;
-            if (gameState.newRecords && gameState.newRecords.length) {
-                text += `New record: ${gameState.newRecords.join(', ')}!<br>`;
-            }
-            if (gameState.record) {
-                const record = gameState.record;
-                text += `Best score: ${record.highestFinalScore ?? '—'}`;
-                if (record.fastestGoalTimeSeconds !== undefined) {
-                    text += ` · Fastest: ${record.fastestGoalTimeSeconds.toFixed(1)}s`;
+            const stats = breakdown.categoryStats || {};
+            const bonus = breakdown.bonus || {};
+            const screen = gameState.completionScreen || 1;
+            const line = (label, count, score) =>
+                `${label}: ${count} &nbsp; score: ${Math.round(score || 0)}<br>`;
+            const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
+            if (screen === 1) {
+                h1.innerText = 'Score breakdown';
+                text = line('Rotations', cat('rotations').count, cat('rotations').bankedPoints);
+                text += line('Face touches', cat('faceTouches').count, cat('faceTouches').bankedPoints);
+                text += line('Edge landings', cat('edgeLandings').count, cat('edgeLandings').bankedPoints);
+                text += line('Impacts', cat('impacts').count, cat('impacts').bankedPoints);
+                if (gameState.levelMode !== 'trick') {
+                    text += line('Checkpoints', cat('checkpoints').count, cat('checkpoints').bankedPoints);
                 }
-                text += ` · Best combo: ${record.bestBankedComboPoints ?? 0}`;
-                if (record.oldBuild) {
-                    text += ' (OLD BUILD)';
+                text += line('Fall penalties', breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
+                text += `Combo lost (unbanked): ${Math.round(breakdown.lostComboPotentialTotal || 0)}<br>`;
+                text += `<br><strong>Total score: ${Math.round(breakdown.bankedScore ?? 0)}</strong>`;
+            } else if (screen === 2) {
+                h1.innerText = 'Bonus';
+                if (gameState.levelMode !== 'trick') {
+                    text = line('Time remaining', `${(bonus.timeRemainingSeconds || 0).toFixed(1)}s`, bonus.timeBonus);
+                } else {
+                    text = '';
                 }
-                text += '<br>';
+                text += line('6 face touches', bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
+                if (gameState.levelMode !== 'trick') {
+                    text += line('Goal height', (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
+                    text += line('Goal speed', (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
+                }
+                text += `<br><strong>Total bonus: ${Math.round(bonus.totalBonus || 0)}</strong>`;
+            } else {
+                h1.innerText = 'Final score';
+                text = `Total score: ${Math.round(breakdown.bankedScore ?? 0)}<br>`;
+                text += `Total bonus: ${Math.round(breakdown.totalBonus || 0)}<br>`;
+                text += `<strong>Final score: ${Math.round(gameState.score)}</strong><br><br>`;
+                if (gameState.newRecords && gameState.newRecords.length) {
+                    text += `New record: ${gameState.newRecords.join(', ')}!<br>`;
+                }
+                if (gameState.record) {
+                    const record = gameState.record;
+                    text += `High score: ${record.highestFinalScore ?? '—'}<br>`;
+                    if (record.fastestGoalTimeSeconds !== undefined) {
+                        text += `Fastest time: ${record.fastestGoalTimeSeconds.toFixed(1)}s<br>`;
+                    }
+                    text += `Best combo: ${record.bestBankedComboPoints ?? 0}<br>`;
+                    text += `Most combo actions: ${record.highestBankedComboActions ?? 0}<br>`;
+                    text += `Highest multiplier: x${record.highestBankedMultiplier ?? 0}`;
+                    if (record.oldBuild) text += ' (OLD BUILD)';
+                }
             }
-            text += '<br><strong>Press Enter or tap here to play again</strong>';
+            const back = document.getElementById('completionBackButton');
+            const next = document.getElementById('completionNextButton');
+            if (back) back.hidden = screen === 1;
+            if (next) {
+                next.hidden = false;
+                next.innerText = screen === 3 ? 'End' : 'Next';
+            }
             break;
         }
         case 'gameOver':

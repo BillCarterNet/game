@@ -102,6 +102,7 @@ function addPendingRotationsToCombo(reason) {
         basePoints: result.basePoints,
         timeSeconds: gameState.levelElapsedSeconds,
         varietyKey: 'rotationSequence',
+        count: result.count,
     });
     gameplayEvents.emit('rotationSequenceScored', {
         count: result.count,
@@ -333,6 +334,8 @@ function resetLevel(startImmediately) {
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
     gameState.finalBreakdown = null;
+    gameState.completionScreen = 1;
+    gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
     scoring = createScoringState({
@@ -391,37 +394,64 @@ function updateRespawnMessage() {
 
 }
 
+function buildFinalBreakdown(result, awardState, mode) {
+    const crossing = gameState.finalCrossing || {};
+    const timeRemaining = mode === 'goal' ?
+        Math.max(0, gameState.timeRemainingSeconds) : 0;
+    const bonus = {
+        timeRemainingSeconds: timeRemaining,
+        timeBonus: mode === 'goal' ? Math.round(
+            timeRemaining * gameConfig.checkpoints.timeBonusPointsPerSecond
+        ) : 0,
+        allSixBlocks: awardState.allSixBlocks,
+        allSixFacesBonus: awardState.allSixFacesBonusTotal,
+        goalHeight: mode === 'goal' ? (crossing.centreSeparation || 0) : 0,
+        goalHeightBonus: mode === 'goal' ? Math.round(
+            (crossing.centreSeparation || 0) *
+            gameConfig.checkpoints.goalHeightPointsPerUnit
+        ) : 0,
+        goalSpeed: mode === 'goal' ? (crossing.overallSpeed || 0) : 0,
+        goalSpeedBonus: mode === 'goal' ? Math.round(
+            (crossing.overallSpeed || 0) *
+            gameConfig.checkpoints.goalSpeedPointsPerUnit
+        ) : 0,
+    };
+    bonus.totalBonus = bonus.timeBonus + bonus.allSixFacesBonus +
+        bonus.goalHeightBonus + bonus.goalSpeedBonus;
+    return {
+        mode,
+        bankedScore: result.bankedScore,
+        categoryStats: result.categoryStats || {},
+        fallPenaltyTotal: result.fallPenaltyTotal || 0,
+        fallCount: result.fallCount || 0,
+        lostComboPotentialTotal: result.lostComboPotentialTotal || 0,
+        facesTouched: awardState.facesTouched,
+        bonus,
+        totalBonus: bonus.totalBonus,
+        finalScore: result.bankedScore + bonus.totalBonus,
+    };
+}
+
 function finishLevel() {
 
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
     addPendingRotationsToCombo('finalCheckpoint');
-    // Goal time bonus enters the combo, so it is multiplied on banking.
-    scoring.addEvent({
-        type: 'timeBonus',
-        basePoints: Math.round(
-            gameState.timeRemainingSeconds *
-            gameConfig.checkpoints.timeBonusPointsPerSecond
-        ),
-        timeSeconds: gameState.levelElapsedSeconds,
-        varietyKey: 'timeBonus',
-    });
     const awardState = awards.getState();
+    const provisional = buildFinalBreakdown(
+        {bankedScore: 0}, awardState, 'goal'
+    );
     const result = scoring.finalise({
         mode: 'goal',
         successful: true,
         timeSeconds: gameState.levelElapsedSeconds,
-        finalBreakdownPoints: awardState.allSixFacesBonusTotal,
+        finalBreakdownPoints: provisional.totalBonus,
     });
-    gameState.score = result.finalScore;
-    gameState.finalBreakdown = {
-        bankedScore: result.bankedScore,
-        allSixFacesBonus: awardState.allSixFacesBonusTotal,
-        facesTouched: awardState.facesTouched,
-        allSixBlocks: awardState.allSixBlocks,
-        finalScore: result.finalScore,
-    };
+    gameState.finalBreakdown = buildFinalBreakdown(result, awardState, 'goal');
+    gameState.score = gameState.finalBreakdown.finalScore;
+    gameState.completionScreen = 1;
     const stored = recordStore.update(currentLevel(), {
         ...result,
+        finalScore: gameState.score,
         completionTimeSeconds: gameState.completionTimeSeconds,
     });
     gameState.record = stored.record;
@@ -440,21 +470,21 @@ function timeOut() {
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
     if (level.mode === 'trick') {
         const awardState = awards.getState();
+        const provisional = buildFinalBreakdown(
+            {bankedScore: 0}, awardState, 'trick'
+        );
         const result = scoring.finalise({
             mode: 'trick',
             timeSeconds: gameState.levelElapsedSeconds,
-            finalBreakdownPoints: awardState.allSixFacesBonusTotal,
+            finalBreakdownPoints: provisional.totalBonus,
         });
-        gameState.score = result.finalScore;
-        gameState.finalBreakdown = {
-            bankedScore: result.bankedScore,
-            allSixFacesBonus: awardState.allSixFacesBonusTotal,
-            facesTouched: awardState.facesTouched,
-            allSixBlocks: awardState.allSixBlocks,
-            finalScore: result.finalScore,
-        };
+        gameState.finalBreakdown =
+            buildFinalBreakdown(result, awardState, 'trick');
+        gameState.score = gameState.finalBreakdown.finalScore;
+        gameState.completionScreen = 1;
         const stored = recordStore.update(level, {
             ...result,
+            finalScore: gameState.score,
             completionTimeSeconds: gameState.completionTimeSeconds,
         });
         gameState.record = stored.record;
@@ -484,7 +514,7 @@ function updateMessageArea() {
     if (gameState.preGame) {
         messageState = 'preGame';
     } else if (gameState.levelComplete) {
-        messageState = 'levelComplete';
+        messageState = `levelComplete:${gameState.completionScreen || 1}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
     }
@@ -493,7 +523,7 @@ function updateMessageArea() {
     messageArea.hidden = messageState === null;
 
     if (messageState && messageState !== displayedMessageState) {
-        htmlSetup.populatePlayerArea(messageState);
+        htmlSetup.populatePlayerArea(messageState.split(':')[0]);
         displayedMessageState = messageState;
     }
 
@@ -604,6 +634,23 @@ let renderFrame = function () {
         if (gameState.fps < gameState.fpsMin) {gameState.fpsMin = gameState.fps;}
     }
 
+    if (gameState.completionNav) {
+        const nav = gameState.completionNav;
+        gameState.completionNav = null;
+        if (gameState.levelComplete) {
+            if (nav === 'back') {
+                gameState.completionScreen = Math.max(
+                    1, (gameState.completionScreen || 1) - 1
+                );
+            } else if ((gameState.completionScreen || 1) < 3) {
+                gameState.completionScreen =
+                    (gameState.completionScreen || 1) + 1;
+            } else {
+                resetLevel(false);
+            }
+        }
+    }
+
     if (gameState.startRequested) {
         gameState.startRequested = false;
         resetLevel(true);
@@ -692,6 +739,7 @@ let renderFrame = function () {
                     `checkpoint:${result.checkpointId}`
                 );
             } else if (result.type === 'finalCheckpoint') {
+                gameState.finalCrossing = result;
                 finished = true;
             } else if (result.type === 'earlyFinal') {
                 gameState.earlyFinal = true;
