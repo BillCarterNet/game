@@ -84,7 +84,6 @@ const awards = createAwardTracker(gameConfig.awards);
 let checkpoints = null;
 const notificationElements = [];
 let lastScoringOutcome = null;
-    comboFinishedDisplay = null;
 let comboFinishedDisplay = null;
 
 const gameplayEvents = createGameplayEventTracker({
