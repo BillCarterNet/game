@@ -581,3 +581,6 @@ body {
 }
 
 div#messageArea { background: rgba(0, 0, 0, 0.82); }
+
+.newRecord { color: #7dff8a; font-weight: bold; }
+.oldVersion { color: #ff5252; font-weight: bold; }

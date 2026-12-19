@@ -335,7 +335,9 @@ function writePlayerArea(state) {
             }
             text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
             text += 'and purple is bouncy. Falling breaks your combo and costs points.<br><br>';
-            text += '<strong>Press Enter or tap here to start</strong>';
+            text += window.matchMedia('(pointer: coarse)').matches ?
+                '<strong>Tap here to start</strong>' :
+                '<strong>Press Enter to start</strong>';
             break;
         case 'levelComplete': {
             const breakdown = gameState.finalBreakdown || {};
@@ -386,19 +388,21 @@ function writePlayerArea(state) {
                 text += line('Total bonus', '', breakdown.totalBonus || 0);
                 text += totalLine('Final score', gameState.score);
                 text += '<br>';
-                if (gameState.newRecords && gameState.newRecords.length) {
-                    text += `New record: ${gameState.newRecords.join(', ')}!<br>`;
-                }
                 if (gameState.record) {
                     const record = gameState.record;
-                    text += `High score: ${record.highestFinalScore ?? '—'}<br>`;
+                    const beaten = new Set(gameState.newRecordFields || []);
+                    const mark = (field) => beaten.has(field) ?
+                        ' <span class="newRecord">(new record)</span>' : '';
+                    text += `High score: ${record.highestFinalScore ?? '—'}${mark('highestFinalScore')}<br>`;
                     if (record.fastestGoalTimeSeconds !== undefined) {
-                        text += `Fastest time: ${record.fastestGoalTimeSeconds.toFixed(1)}s<br>`;
+                        text += `Fastest time: ${record.fastestGoalTimeSeconds.toFixed(1)}s${mark('fastestGoalTimeSeconds')}<br>`;
                     }
-                    text += `Best combo: ${record.bestBankedComboPoints ?? 0}<br>`;
-                    text += `Most combo actions: ${record.highestBankedComboActions ?? 0}<br>`;
-                    text += `Highest multiplier: x${record.highestBankedMultiplier ?? 0}`;
-                    if (record.oldBuild) text += ' (OLD BUILD)';
+                    text += `Best combo: ${record.bestBankedComboPoints ?? 0}${mark('bestBankedComboPoints')}<br>`;
+                    text += `Most combo actions: ${record.highestBankedComboActions ?? 0}${mark('highestBankedComboActions')}<br>`;
+                    text += `Highest multiplier: x${record.highestBankedMultiplier ?? 0}${mark('highestBankedMultiplier')}`;
+                    if (record.oldBuild) {
+                        text += ' <span class="oldVersion">(old version)</span>';
+                    }
                 }
             }
             const back = document.getElementById('completionBackButton');

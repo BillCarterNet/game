@@ -339,6 +339,7 @@ function resetLevel(startImmediately) {
     gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
+    gameState.newRecordFields = [];
     scoring = createScoringState({
         ...gameConfig.scoring,
         fallPenaltyPercent: level.fallPenaltyPercent,
@@ -458,6 +459,7 @@ function finishLevel() {
     });
     gameState.record = stored.record;
     gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
     gameState.phase = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
@@ -492,6 +494,7 @@ function timeOut() {
         });
         gameState.record = stored.record;
         gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
         gameState.levelComplete = true;
         gameState.phase = 'levelComplete';
     } else {

@@ -73,7 +73,7 @@ function createChequeredBanner(block) {
 
 function createBeacon(block, color, opacity) {
 
-    const geometry = new THREE.CylinderGeometry(0.75, 0.75, 12, 24, 1, true);
+    const geometry = new THREE.BoxGeometry(block.width, 12, block.depth);
     const material = new THREE.MeshBasicMaterial({
         color: color,
         transparent: true,

@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 19 Dec 01:41 · Step 9` /
-`0.1.0+dev.20261219.0141.step9`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 19 Dec 14:38 · Step 9` /
+`0.1.0+dev.20261219.1438.step9`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -84,7 +84,7 @@ meaningful push so what is on screen can be tracked against GitHub.
 - Step 9 is implemented: validated level mode/version/time limit/fall
   penalty, goal finalisation on completion, trick finalisation on timer
   expiry losing active combo, final breakdown (banked, faces, all-six),
-  per-level/per-version local-storage records with `(OLD BUILD)` marking,
+  per-level/per-version local-storage records with `(old version)` marking,
   and explicit game phase. Repeatable level load/unload with disposal
   remains future engine work. Step 10 is next only when Bill commissions it.
 
@@ -241,7 +241,7 @@ load/unload with Three.js/Ammo disposal, which remains future engine work.
 - Add per-level/per-version local-storage records: highest final score,
   fastest goal time, best multiplied banked combo points, highest combo
   actions and highest banked multiplier from successful or finalised runs
-  only; hide or mark old-version records `(OLD BUILD)`.
+  only; hide or mark old-version records `(old version)`.
 - Add explicit game states and repeatable level load/unload.
 
 ### Step 10: Improve debug workflow

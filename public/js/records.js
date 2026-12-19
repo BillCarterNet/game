@@ -31,11 +31,12 @@ function createRecordStore(storage) {
 
     function update(level, result) {
         if (!result || !result.counts) {
-            return {record: load(level.number, level.version), newRecords: []};
+            return {record: load(level.number, level.version), newRecords: [], newRecordFields: []};
         }
         const previous = load(level.number, level.version) || {};
         const record = {...previous};
         const newRecords = [];
+        const newRecordFields = [];
         function improve(field, value, better, label) {
             if (value === null || value === undefined) {
                 return;
@@ -43,6 +44,7 @@ function createRecordStore(storage) {
             if (record[field] === undefined || better(value, record[field])) {
                 record[field] = value;
                 newRecords.push(label);
+                newRecordFields.push(field);
             }
         }
         improve('highestFinalScore', result.finalScore,
@@ -69,7 +71,7 @@ function createRecordStore(storage) {
         } catch {
             // Storage may be unavailable; records are best-effort.
         }
-        return {record, newRecords};
+        return {record, newRecords, newRecordFields};
     }
 
     return {load, loadAnyVersion, update};
