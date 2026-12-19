@@ -8,12 +8,12 @@ const levelOne = {
     number: 1,
     name: 'First Steps',
     mode: 'goal',
-    version: 1,
+    version: 2,
     timeLimitSeconds: 75,
     fallPenaltyPercent: 10,
-    spawn: {x: 0, y: 2, z: 0},
+    spawn: {x: 0, y: 2, z: 3},
     blocks: [
-        {id: 'start', x: 0,   z: 0,   width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'start', x: 0,   z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
         {id: 'normal-1', x: 0,   z: -11, width: 7, depth: 7, top: 0, type: 'normal', rotationX: -5},
         {id: 'step-1', x: 5,   z: -20, width: 6, depth: 6, top: 1, type: 'step', rotationZ: -7},
         {id: 'step-2', x: 10,  z: -28, width: 6, depth: 6, top: 2, type: 'step'},
@@ -24,7 +24,7 @@ const levelOne = {
         {id: 'narrow-2', x: 4,   z: -70, width: 5, depth: 5, top: 4, type: 'narrow', rotationZ: -8},
         {id: 'bouncy-1', x: 9,   z: -78, width: 6, depth: 6, top: 5, type: 'bouncy', rotationX: 7},
         {id: 'normal-2', x: 4,   z: -87, width: 6, depth: 6, top: 5, type: 'normal', rotationZ: 5},
-        {id: 'finish', x: 0,   z: -96, width: 9, depth: 9, top: 6, type: 'finish'},
+        {id: 'finish', x: 0,   z: -99, width: 9, depth: 9, top: 6, type: 'finish'},
     ],
 };
 

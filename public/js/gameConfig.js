@@ -10,9 +10,9 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '19 Dec',
-        timeLabel: '01:34',
+        timeLabel: '01:41',
         dateCompact: '20261219',
-        timeCompact: '0134',
+        timeCompact: '0141',
         stepLabel: 'Step 9',
         stepCompact: 'step9',
 
@@ -29,7 +29,7 @@ let gameConfig = {
 
         fov: 70,
         nearClip: 0.1,
-        farClip: 10134,
+        farClip: 10141,
         followOffset: {x: 0, y: 13, z: 20},
         lookAhead: {x: 0, y: 0, z: -6},
 

@@ -87,7 +87,7 @@ test('diagonal movement is normalised to the configured speed', () => {
     );
 
     assert.ok(Math.abs(Math.hypot(velocity.x, velocity.z) -
-        gameConfig.player.movement.speed) < 0.000134);
+        gameConfig.player.movement.speed) < 0.000141);
     assert.ok(velocity.x > 0);
     assert.ok(velocity.z < 0);
 });
@@ -106,7 +106,7 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.x, speed / 2);
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
-        0.000134);
+        0.000141);
 });
 
 test('completion time bonus rewards remaining time', () => {
@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 19 Dec 01:34 · Step 9');
-    assert.equal(label.buildId, '0.1.0+dev.20261219.0134.step9');
+    assert.equal(label.badgeText, 'DEV · 19 Dec 01:41 · Step 9');
+    assert.equal(label.buildId, '0.1.0+dev.20261219.0141.step9');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -731,7 +731,7 @@ test('level validation defaults mode version and fall penalty', () => {
     );
     assert.equal(validateLevel({mode: 'trick', version: 2}).mode, 'trick');
     assert.equal(levelOne.mode, 'goal');
-    assert.equal(levelOne.version, 1);
+    assert.equal(levelOne.version, 2);
 });
 
 test('records only update from counted runs and mark old builds', () => {
