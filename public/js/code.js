@@ -84,6 +84,8 @@ const awards = createAwardTracker(gameConfig.awards);
 let checkpoints = null;
 const notificationElements = [];
 let lastScoringOutcome = null;
+    comboFinishedDisplay = null;
+let comboFinishedDisplay = null;
 
 const gameplayEvents = createGameplayEventTracker({
     maxRecentEvents: gameConfig.gameplayEvents.maxRecentEvents,
@@ -209,18 +211,20 @@ function processScoringOutcomes() {
     }
     for (const outcome of outcomes.slice(startIndex)) {
         if (outcome.type === 'comboBanked') {
-            notify('Banked', 'banked', outcome.bankedPoints,
-                `banked:${outcome.timeSeconds}`);
-        } else if (outcome.type === 'comboBroken') {
-            if (outcome.reason === 'trickTimerExpired') {
-                notify('Trick combo lost', 'trickLost',
-                    -outcome.lostPotentialPoints,
-                    `trickLost:${outcome.timeSeconds}`);
-            } else if (outcome.lostPotentialPoints > 0) {
-                notify('Combo broken', 'broken',
-                    -outcome.lostPotentialPoints,
-                    `broken:${outcome.timeSeconds}`);
-            }
+            comboFinishedDisplay = {
+                points: outcome.bankedPoints,
+                lost: false,
+                untilGameTime: gameState.gameTime +
+                    gameConfig.notifications.comboFinishedSeconds,
+            };
+        } else if (outcome.type === 'comboBroken' &&
+            outcome.lostPotentialPoints > 0) {
+            comboFinishedDisplay = {
+                points: outcome.lostPotentialPoints,
+                lost: true,
+                untilGameTime: gameState.gameTime +
+                    gameConfig.notifications.comboFinishedSeconds,
+            };
         } else if (outcome.type === 'fallPenalty') {
             notify('Fall penalty', 'penalty', -outcome.penalty,
                 `fall:${outcome.timeSeconds}`);
@@ -266,19 +270,62 @@ function updateNotificationsAndComboHud() {
     }
 
     const state = scoring.getState(gameState.levelElapsedSeconds);
-    const banked = document.getElementById('comboBanked');
-    const unbanked = document.getElementById('comboUnbanked');
-    const multiplier = document.getElementById('comboMultiplier');
-    const expiryBar = document.getElementById('comboExpiryBar');
-    if (banked) { banked.innerText = state.bankedScore; }
-    if (unbanked) { unbanked.innerText = state.unbankedPotentialPoints; }
-    if (multiplier) { multiplier.innerText = `x${state.multiplier}`; }
-    if (expiryBar) {
-        const fraction = state.comboActive ?
-            Math.min(1, Math.max(0,
+    const comboSide = document.getElementById('comboSide');
+    const rotationSide = document.getElementById('rotationSide');
+    if (comboSide && rotationSide && gameArea) {
+        const projected = gameCamera.projectToScreen(
+            newPlayer.getPosVector(),
+            gameArea.clientWidth || gameConfig.window.width,
+            gameArea.clientHeight || gameConfig.window.height
+        );
+        const centreX = projected.x;
+        const centreY = Math.min(
+            gameArea.clientHeight - 60,
+            Math.max(60, projected.y)
+        );
+        const finishedActive = comboFinishedDisplay &&
+            gameState.gameTime < comboFinishedDisplay.untilGameTime;
+        if (!finishedActive) {
+            comboFinishedDisplay = null;
+        }
+        if (finishedActive) {
+            comboSide.hidden = false;
+            comboSide.className = 'comboSide finished ' +
+                (comboFinishedDisplay.lost ? 'finishedLost' : 'finishedBanked');
+            document.getElementById('comboSideScore').innerText =
+                Math.round(comboFinishedDisplay.points).toLocaleString('en-GB');
+            document.getElementById('comboSideMultiplier').innerText = '';
+        } else if (state.comboActive) {
+            comboSide.hidden = false;
+            comboSide.className = 'comboSide';
+            document.getElementById('comboSideScore').innerText =
+                Math.round(state.unbankedPotentialPoints).toLocaleString('en-GB');
+            document.getElementById('comboSideMultiplier').innerText =
+                `x${state.multiplier}`;
+            const fraction = Math.min(1, Math.max(0,
                 state.comboTimeRemainingSeconds /
-                    gameConfig.scoring.comboWindowSeconds)) : 0;
-        expiryBar.style.width = `${fraction * 100}%`;
+                    gameConfig.scoring.comboWindowSeconds));
+            document.getElementById('comboSideTimerBar').style.width =
+                `${fraction * 100}%`;
+        } else {
+            comboSide.hidden = true;
+        }
+        comboSide.style.left = `${Math.max(4, centreX - 150)}px`;
+        comboSide.style.top = `${centreY}px`;
+        comboSide.style.width = '76px';
+
+        const rotationState = rotation.getState();
+        rotationSide.hidden = rotationState.pendingRotations <= 0;
+        if (!rotationSide.hidden) {
+            document.getElementById('rotationSideCount').innerText =
+                `x${rotationState.pendingRotations}`;
+            document.getElementById('rotationSidePoints').innerText =
+                Math.round(rotationState.pendingBasePoints).toLocaleString('en-GB');
+            rotationSide.style.left = `${Math.min(
+                gameArea.clientWidth - 84, centreX + 74
+            )}px`;
+            rotationSide.style.top = `${centreY}px`;
+        }
     }
 
 }
@@ -360,6 +407,7 @@ function resetLevel(startImmediately) {
     newPlayer.reset(level.spawn, true);
     scoring.reset();
     lastScoringOutcome = null;
+    comboFinishedDisplay = null;
     notifications.clear();
     awards.reset();
     rotation.reset();
@@ -858,14 +906,6 @@ let renderFrame = function () {
         gameState.score = scoring.getState().bankedScore;
     }
     updateRespawnMessage();
-    const pendingElement = document.getElementById('pendingRotations');
-    if (pendingElement) {
-        const rotationState = rotation.getState();
-        pendingElement.hidden = rotationState.pendingRotations <= 0;
-        pendingElement.innerText = rotationState.pendingRotations > 0 ?
-            `Rotations x${rotationState.pendingRotations} pending ` +
-            `(${rotationState.pendingBasePoints} pts)` : '';
-    }
     updateNotificationsAndComboHud();
     debug.write(gameplayEvents, scoring, rotation, awards);
     hud.write();

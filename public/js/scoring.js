@@ -17,7 +17,7 @@
 // }
 
 const DEFAULT_SCORING_CONFIG = {
-    comboWindowSeconds: 0.6,
+    comboWindowSeconds: 3,
     stableLandingSeconds: 0.3,
     fallPenaltyPercent: 10,
     fallPenaltyMinimum: 1000,
@@ -37,7 +37,7 @@ function createScoringState(options = {}) {
     const config = {...DEFAULT_SCORING_CONFIG, ...options};
     config.comboWindowSeconds = Math.max(
         0,
-        finiteNumber(config.comboWindowSeconds, 0.6)
+        finiteNumber(config.comboWindowSeconds, 3)
     );
     config.stableLandingSeconds = Math.max(
         0,

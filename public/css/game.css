@@ -589,3 +589,29 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .debugTabs { display: flex; gap: 6px; margin: 8px 0; }
 .debugTabs button { flex: 1; padding: 6px; cursor: pointer; }
 .debugTabs button.active { font-weight: bold; outline: 2px solid currentColor; }
+
+
+.comboSide, .rotationSide {
+    position: absolute;
+    z-index: 12;
+    transform: translateY(-50%);
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
+    pointer-events: none;
+    min-width: 76px;
+}
+.comboSide { text-align: right; }
+.rotationSide { text-align: left; }
+.comboSide[hidden], .rotationSide[hidden] { display: none !important; }
+.comboSideTimer {
+    height: 7px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.8);
+    margin-bottom: 3px;
+    overflow: hidden;
+}
+#comboSideTimerBar { height: 100%; background: #ffd23f; width: 100%; }
+.comboSide.finishedBanked { color: #fff; }
+.comboSide.finishedLost { color: #ff5252; }
+.comboSide.finished .comboSideTimer { visibility: hidden; }

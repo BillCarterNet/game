@@ -216,7 +216,8 @@ function populateThrustControls(debugArea) {
 
 function populateTuningControls(container) {
     const controls = [
-        ['Combo window (s)', () => gameConfig.scoring.comboWindowSeconds, v => gameConfig.scoring.comboWindowSeconds = v, 0.1, 3, 0.1],
+        ['Combo window (s)', () => gameConfig.scoring.comboWindowSeconds, v => gameConfig.scoring.comboWindowSeconds = v, 0.1, 10, 0.1],
+        ['Combo finished display (s)', () => gameConfig.notifications.comboFinishedSeconds, v => gameConfig.notifications.comboFinishedSeconds = v, 0, 5, 0.1],
         ['Stable landing (s)', () => gameConfig.awards.stableLandingSeconds, v => { gameConfig.awards.stableLandingSeconds = v; gameConfig.scoring.stableLandingSeconds = v; }, 0, 2, 0.05],
         ['Stable max linear speed', () => gameConfig.awards.stableMaxLinearSpeed, v => gameConfig.awards.stableMaxLinearSpeed = v, 0, 3, 0.1],
         ['Stable max angular speed', () => gameConfig.awards.stableMaxAngularSpeed, v => gameConfig.awards.stableMaxAngularSpeed = v, 0, 3, 0.1],
@@ -552,15 +553,18 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
-        addDivToDiv('gameArea', 'comboHud', 'comboHud');
-        document.getElementById('comboHud').innerHTML =
-            '<div class="comboHudBanked">Banked <strong id="comboBanked">0</strong></div>' +
-            '<div class="comboHudCombo">Combo <strong id="comboUnbanked">0</strong> ' +
-            '<span id="comboMultiplier">x1</span></div>' +
-            '<div class="comboExpiry"><div id="comboExpiryBar"></div></div>';
+        addDivToDiv('gameArea', 'comboSide', 'comboSide');
+        document.getElementById('comboSide').innerHTML =
+            '<div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
+            '<div id="comboSideScore">0</div>' +
+            '<div id="comboSideMultiplier">x1</div>';
+        document.getElementById('comboSide').hidden = true;
+        addDivToDiv('gameArea', 'rotationSide', 'rotationSide');
+        document.getElementById('rotationSide').innerHTML =
+            '<div>rotations</div><div id="rotationSideCount">x0</div>' +
+            '<div id="rotationSidePoints">0</div>';
+        document.getElementById('rotationSide').hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');
-        addDivToDiv('gameArea', 'pendingRotations', 'pendingRotations');
-        document.getElementById('pendingRotations').hidden = true;
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = 'Respawn';
         document.getElementById('respawnMessage').hidden = true;

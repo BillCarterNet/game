@@ -10,9 +10,9 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '19 Dec',
-        timeLabel: '15:39',
+        timeLabel: '16:06',
         dateCompact: '20261219',
-        timeCompact: '1539',
+        timeCompact: '1606',
         stepLabel: 'Step 10',
         stepCompact: 'step10',
 
@@ -29,7 +29,7 @@ let gameConfig = {
 
         fov: 70,
         nearClip: 0.1,
-        farClip: 11539,
+        farClip: 11606,
         followOffset: {x: 0, y: 13, z: 20},
         lookAhead: {x: 0, y: 0, z: -6},
 
@@ -53,7 +53,7 @@ let gameConfig = {
     scoring: {
 
         // Step 3 playtest defaults.
-        comboWindowSeconds: 0.6,
+        comboWindowSeconds: 3,
         stableLandingSeconds: 0.3,
         fallPenaltyPercent: 10,
         fallPenaltyMinimum: 1000,
@@ -113,6 +113,7 @@ let gameConfig = {
         maxVisible: 6,
         mergeWindowSeconds: 0.8,
         lifetimeSeconds: 1.6,
+        comboFinishedSeconds: 1.6,
 
     },
 

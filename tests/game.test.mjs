@@ -87,7 +87,7 @@ test('diagonal movement is normalised to the configured speed', () => {
     );
 
     assert.ok(Math.abs(Math.hypot(velocity.x, velocity.z) -
-        gameConfig.player.movement.speed) < 0.001539);
+        gameConfig.player.movement.speed) < 0.001606);
     assert.ok(velocity.x > 0);
     assert.ok(velocity.z < 0);
 });
@@ -106,7 +106,7 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.x, speed / 2);
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
-        0.001539);
+        0.001606);
 });
 
 test('completion time bonus rewards remaining time', () => {
@@ -301,7 +301,7 @@ test('gameplay tracker emits a newly revealed face without separation', () => {
 
 
 test('scoring combo banks multiplied base points on window expiry', () => {
-    const scoring = createScoringState(gameConfig.scoring);
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     scoring.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
     scoring.addEvent({
         type: 'faceContact',
@@ -330,7 +330,7 @@ test('scoring combo banks multiplied base points on window expiry', () => {
 });
 
 test('scoring stable landing banks before combo window expiry', () => {
-    const scoring = createScoringState(gameConfig.scoring);
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     scoring.addEvent({type: 'impact', basePoints: 300, timeSeconds: 5});
     assert.equal(scoring.update(5.2, {stillSeconds: 0.29}), null);
     const banked = scoring.update(5.3, {stillSeconds: 0.3});
@@ -339,7 +339,7 @@ test('scoring stable landing banks before combo window expiry', () => {
 });
 
 test('scoring fall breaks combo and applies larger fall penalty', () => {
-    const scoring = createScoringState(gameConfig.scoring);
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     scoring.addEvent({type: 'rotation', basePoints: 20000, timeSeconds: 1});
     scoring.update(1.6);
     assert.equal(scoring.getState().bankedScore, 20000);
@@ -349,14 +349,14 @@ test('scoring fall breaks combo and applies larger fall penalty', () => {
     assert.equal(fall.penalty, 2000);
     assert.equal(scoring.getState().bankedScore, 18000);
 
-    const lowScoring = createScoringState(gameConfig.scoring);
+    const lowScoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     const lowFall = lowScoring.applyFall(1);
     assert.equal(lowFall.penalty, 1000);
     assert.equal(lowScoring.getState().bankedScore, -1000);
 });
 
 test('scoring finalisation distinguishes trick expiry and goal completion', () => {
-    const trick = createScoringState(gameConfig.scoring);
+    const trick = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     trick.addEvent({type: 'rotation', basePoints: 400, timeSeconds: 1});
     trick.update(1.6);
     trick.addEvent({type: 'impact', basePoints: 900, timeSeconds: 10});
@@ -365,7 +365,7 @@ test('scoring finalisation distinguishes trick expiry and goal completion', () =
     assert.equal(trickResult.finalScore, 400);
     assert.equal(trickResult.brokenCombo.reason, 'trickTimerExpired');
 
-    const goal = createScoringState(gameConfig.scoring);
+    const goal = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     goal.addEvent({type: 'checkpoint', basePoints: 500, timeSeconds: 20});
     goal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 20.4});
     const goalResult = goal.finalise({
@@ -377,7 +377,7 @@ test('scoring finalisation distinguishes trick expiry and goal completion', () =
     assert.equal(goalResult.bankedCombo.bankedPoints, 1400);
     assert.equal(goalResult.finalScore, 2400);
 
-    const failedGoal = createScoringState(gameConfig.scoring);
+    const failedGoal = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     failedGoal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
     const failedResult = failedGoal.finalise({
         mode: 'goal',
@@ -413,7 +413,7 @@ test('scoring variety hooks and passive events do not inflate multiplier', () =>
 });
 
 test('scoring event after expiry banks previous combo first', () => {
-    const scoring = createScoringState(gameConfig.scoring);
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     scoring.addEvent({type: 'rotation', basePoints: 100, timeSeconds: 1});
     const result = scoring.addEvent({
         type: 'impact',
@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 19 Dec 15:39 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261219.1539.step10');
+    assert.equal(label.badgeText, 'DEV · 19 Dec 16:06 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261219.1606.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -764,7 +764,7 @@ test('records only update from counted runs and mark old builds', () => {
 
 
 test('category stats apportion banked multiplier and losses', () => {
-    const scoring = createScoringState(gameConfig.scoring);
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
     scoring.addEvent({type: 'rotationSequence', basePoints: 250, count: 2, timeSeconds: 0});
     scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0.1});
     scoring.addEvent({type: 'edgeLanding', basePoints: 2500, timeSeconds: 0.2});
@@ -780,4 +780,8 @@ test('category stats apportion banked multiplier and losses', () => {
     scoring.applyFall(2);
     assert.equal(scoring.getState().fallCount, 1);
     assert.ok(scoring.getState().fallPenaltyTotal >= 1000);
+});
+
+test('combo window defaults to three seconds', () => {
+    assert.equal(gameConfig.scoring.comboWindowSeconds, 3);
 });
