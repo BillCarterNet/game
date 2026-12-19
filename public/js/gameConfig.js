@@ -10,9 +10,9 @@ let gameConfig = {
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
         dateLabel: '19 Dec',
-        timeLabel: '01:13',
+        timeLabel: '01:26',
         dateCompact: '20261219',
-        timeCompact: '0113',
+        timeCompact: '0126',
         stepLabel: 'Step 9',
         stepCompact: 'step9',
 
@@ -29,7 +29,7 @@ let gameConfig = {
 
         fov: 70,
         nearClip: 0.1,
-        farClip: 10113,
+        farClip: 10126,
         followOffset: {x: 0, y: 13, z: 20},
         lookAhead: {x: 0, y: 0, z: -6},
 
@@ -102,7 +102,7 @@ let gameConfig = {
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
         triggerHeight: 5,
-        timeBonusPointsPerSecond: 1000,
+        timeBonusPointsPerSecond: 500,
         goalHeightPointsPerUnit: 40,
         goalSpeedPointsPerUnit: 100,
 

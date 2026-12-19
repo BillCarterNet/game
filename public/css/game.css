@@ -563,3 +563,19 @@ body {
 #completionNextButton { right: max(16px, env(safe-area-inset-right)); }
 
 .completionNavButton[hidden] { display: none !important; }
+
+
+.breakdownRow {
+    display: grid;
+    grid-template-columns: 1fr auto 7em;
+    column-gap: 1em;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+.breakdownCount, .breakdownScore { text-align: right; }
+.breakdownTotal {
+    border-top: 2px solid currentColor;
+    margin-top: 0.35em;
+    padding-top: 0.35em;
+    font-weight: bold;
+}

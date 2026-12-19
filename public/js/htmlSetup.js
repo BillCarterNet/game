@@ -343,7 +343,17 @@ function writePlayerArea(state) {
             const bonus = breakdown.bonus || {};
             const screen = gameState.completionScreen || 1;
             const line = (label, count, score) =>
-                `${label}: ${count} &nbsp; score: ${Math.round(score || 0)}<br>`;
+                '<div class="breakdownRow">' +
+                `<span class="breakdownLabel">${label}</span>` +
+                `<span class="breakdownCount">${count}</span>` +
+                `<span class="breakdownScore">${Math.round(score || 0).toLocaleString('en-GB')}</span>` +
+                '</div>';
+            const totalLine = (label, score) =>
+                '<div class="breakdownRow breakdownTotal">' +
+                `<span class="breakdownLabel">${label}</span>` +
+                '<span class="breakdownCount"></span>' +
+                `<span class="breakdownScore">${Math.round(score || 0).toLocaleString('en-GB')}</span>` +
+                '</div>';
             const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
             if (screen === 1) {
                 h1.innerText = 'Score breakdown';
@@ -355,8 +365,8 @@ function writePlayerArea(state) {
                     text += line('Checkpoints', cat('checkpoints').count, cat('checkpoints').bankedPoints);
                 }
                 text += line('Fall penalties', breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
-                text += `Combo lost (unbanked): ${Math.round(breakdown.lostComboPotentialTotal || 0)}<br>`;
-                text += `<br><strong>Total score: ${Math.round(breakdown.bankedScore ?? 0)}</strong>`;
+                text += line('Combo lost (unbanked, not deducted)', '', breakdown.lostComboPotentialTotal || 0);
+                text += totalLine('Total score', breakdown.bankedScore ?? 0);
             } else if (screen === 2) {
                 h1.innerText = 'Bonus';
                 if (gameState.levelMode !== 'trick') {
@@ -369,12 +379,13 @@ function writePlayerArea(state) {
                     text += line('Goal height', (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
                     text += line('Goal speed', (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
                 }
-                text += `<br><strong>Total bonus: ${Math.round(bonus.totalBonus || 0)}</strong>`;
+                text += totalLine('Total bonus', bonus.totalBonus || 0);
             } else {
                 h1.innerText = 'Final score';
-                text = `Total score: ${Math.round(breakdown.bankedScore ?? 0)}<br>`;
-                text += `Total bonus: ${Math.round(breakdown.totalBonus || 0)}<br>`;
-                text += `<strong>Final score: ${Math.round(gameState.score)}</strong><br><br>`;
+                text = line('Total score', '', breakdown.bankedScore ?? 0);
+                text += line('Total bonus', '', breakdown.totalBonus || 0);
+                text += totalLine('Final score', gameState.score);
+                text += '<br>';
                 if (gameState.newRecords && gameState.newRecords.length) {
                     text += `New record: ${gameState.newRecords.join(', ')}!<br>`;
                 }
