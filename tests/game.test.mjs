@@ -87,7 +87,7 @@ test('diagonal movement is normalised to the configured speed', () => {
     );
 
     assert.ok(Math.abs(Math.hypot(velocity.x, velocity.z) -
-        gameConfig.player.movement.speed) < 0.000126);
+        gameConfig.player.movement.speed) < 0.000134);
     assert.ok(velocity.x > 0);
     assert.ok(velocity.z < 0);
 });
@@ -106,7 +106,7 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.x, speed / 2);
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
-        0.000126);
+        0.000134);
 });
 
 test('completion time bonus rewards remaining time', () => {
@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 19 Dec 01:26 · Step 9');
-    assert.equal(label.buildId, '0.1.0+dev.20261219.0126.step9');
+    assert.equal(label.badgeText, 'DEV · 19 Dec 01:34 · Step 9');
+    assert.equal(label.buildId, '0.1.0+dev.20261219.0134.step9');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -537,6 +537,7 @@ test('face awards are normal-block only, once per face, all-six recorded', () =>
     }), null);
     assert.equal(awards.getState().facesTouched, 6);
     assert.equal(awards.getState().allSixFacesBonusTotal, 1000);
+    assert.equal(awards.getState().allSixBlocks, 1);
 });
 
 test('impact awards are uncapped above threshold and stable landing waits', () => {

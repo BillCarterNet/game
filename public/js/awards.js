@@ -157,6 +157,7 @@ function createAwardTracker(options = {}) {
         return {
             facesTouched,
             completedBlocks: [...completedBlocks],
+            allSixBlocks: completedBlocks.size,
             allSixFacesBonusTotal: completedBlocks.size * allSixFacesBonus,
             faceMasks: Object.fromEntries(faceMasks),
             stableReported,
