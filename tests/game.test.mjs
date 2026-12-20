@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 19 Dec 16:09 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261219.1609.step10');
+    assert.equal(label.badgeText, 'DEV · 20 Dec 19:04 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261220.1904.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -784,4 +784,30 @@ test('category stats apportion banked multiplier and losses', () => {
 
 test('combo window defaults to three seconds', () => {
     assert.equal(gameConfig.scoring.comboWindowSeconds, 3);
+});
+
+
+test('half rotations score and only new maximum resets combo timer', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 1, y: 0, z: 0};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    let state;
+    for (let degrees = 30; degrees <= 180; degrees += 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(state.pendingRotations, 0.5);
+    assert.equal(state.pendingBasePoints, 50);
+    assert.equal(state.newHalfRotations, 1);
+    // Reverse and re-cross same half: no new timer reset.
+    for (let degrees = 150; degrees >= 90; degrees -= 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    for (let degrees = 120; degrees <= 180; degrees += 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(state.newHalfRotations, 0);
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0});
+    assert.equal(scoring.extendCombo(2.9), true);
+    assert.ok(Math.abs(scoring.getState(2.9).comboTimeRemainingSeconds - 3) < 1e-9);
 });

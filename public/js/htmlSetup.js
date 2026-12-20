@@ -555,7 +555,7 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
         addDivToDiv('gameArea', 'comboSide', 'comboSide');
         document.getElementById('comboSide').innerHTML =
-            '<div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
+            '<div>combo</div><div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
             '<div id="comboSideScore">0</div>' +
             '<div id="comboSideMultiplier">x1</div>';
         document.getElementById('comboSide').hidden = true;

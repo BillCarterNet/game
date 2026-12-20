@@ -771,10 +771,13 @@ let renderFrame = function () {
         updatePhysics(deltaTime);
         detectCollisions(deltaTime);
         if (gameState.gameRunning) {
-            rotation.observe(
+            const rotationState = rotation.observe(
                 newPlayer.getRotQuaternion(),
                 gameplayEvents.isAirborne()
             );
+            if (rotationState.newHalfRotations > 0) {
+                scoring.extendCombo(gameState.levelElapsedSeconds);
+            }
         }
     }
 

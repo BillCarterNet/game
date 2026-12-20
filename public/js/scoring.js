@@ -395,6 +395,12 @@ function createScoringState(options = {}) {
 
     return {
         updateConfig: (values) => Object.assign(config, values),
+        extendCombo: (timeSeconds) => {
+            if (!combo || finalResult) return false;
+            combo.lastEventAtSeconds = timeSeconds;
+            combo.expiresAtSeconds = timeSeconds + config.comboWindowSeconds;
+            return true;
+        },
         addEvent,
         update,
         bankCombo,

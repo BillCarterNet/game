@@ -7,7 +7,7 @@
 // top-surface contact, ordinary checkpoint or successful finish converts
 // them into one combo action; falling discards them.
 
-const FULL_ROTATION_RADIANS = Math.PI * 2;
+const HALF_ROTATION_RADIANS = Math.PI;
 
 function normaliseQuaternion(quaternion) {
     const q = quaternion || {};
@@ -42,6 +42,9 @@ function rotationPoints(count, basePoints, incrementPerExtraRotation) {
     }
     // Each additional spin in the sequence adds an increasing amount:
     // 1 spin = base, 2 = base + (base+increment), etc.
+    if (count < 1) {
+        return count * basePoints;
+    }
     return count * basePoints +
         incrementPerExtraRotation * count * (count - 1) / 2;
 }
@@ -54,7 +57,9 @@ function createRotationTracker(options = {}) {
     let previousQuaternion = null;
     let referenceAxis = null;
     let accumulatedRadians = 0;
-    let pendingRotations = 0;
+    let pendingHalfRotations = 0;
+    let maxHalfRotationsReached = 0;
+    let newHalfRotations = 0;
     let airborne = false;
     let totalCompletedRotations = 0;
 
@@ -62,19 +67,23 @@ function createRotationTracker(options = {}) {
         previousQuaternion = null;
         referenceAxis = null;
         accumulatedRadians = 0;
-        pendingRotations = 0;
+        pendingHalfRotations = 0;
+        maxHalfRotationsReached = 0;
+        newHalfRotations = 0;
         airborne = false;
     }
 
     function discard() {
-        const discarded = pendingRotations;
+        const discarded = pendingHalfRotations / 2;
         accumulatedRadians = 0;
-        pendingRotations = 0;
+        pendingHalfRotations = 0;
+        maxHalfRotationsReached = 0;
         referenceAxis = null;
         return discarded;
     }
 
     function observe(quaternion, isAirborne) {
+        newHalfRotations = 0;
         const current = normaliseQuaternion(quaternion);
         airborne = Boolean(isAirborne);
 
@@ -87,7 +96,7 @@ function createRotationTracker(options = {}) {
             // Contact ends the current airborne period: partial rotation is
             // lost, completed pending rotations remain until they qualify
             // or are discarded by falling/reset.
-            accumulatedRadians = 0;
+            accumulatedRadians = pendingHalfRotations * HALF_ROTATION_RADIANS;
             referenceAxis = null;
             previousQuaternion = current;
             return getState();
@@ -131,32 +140,37 @@ function createRotationTracker(options = {}) {
             }
         }
 
-        while (accumulatedRadians >= FULL_ROTATION_RADIANS - 1e-9) {
-            accumulatedRadians -= FULL_ROTATION_RADIANS;
-            pendingRotations++;
-            totalCompletedRotations++;
+        pendingHalfRotations = Math.floor(
+            (accumulatedRadians + 1e-9) / HALF_ROTATION_RADIANS
+        );
+        if (pendingHalfRotations > maxHalfRotationsReached) {
+            newHalfRotations =
+                pendingHalfRotations - maxHalfRotationsReached;
+            maxHalfRotationsReached = pendingHalfRotations;
+            totalCompletedRotations += newHalfRotations / 2;
         }
         return getState();
     }
 
     function consume(reason = 'landed') {
-        if (pendingRotations <= 0) {
+        if (pendingHalfRotations <= 0) {
             accumulatedRadians = 0;
             referenceAxis = null;
             return null;
         }
-        const count = pendingRotations;
+        const count = pendingHalfRotations / 2;
         const result = {
             type: 'rotationSequence',
             reason,
             count,
-            basePoints: rotationPoints(
+            basePoints: Math.round(rotationPoints(
                 count,
                 basePoints,
                 incrementPerExtraRotation
-            ),
+            )),
         };
-        pendingRotations = 0;
+        pendingHalfRotations = 0;
+        maxHalfRotationsReached = 0;
         accumulatedRadians = 0;
         referenceAxis = null;
         return result;
@@ -165,13 +179,15 @@ function createRotationTracker(options = {}) {
     function getState() {
         return {
             airborne,
-            pendingRotations,
+            pendingRotations: pendingHalfRotations / 2,
+            pendingHalfRotations,
+            newHalfRotations,
             accumulatedDegrees: accumulatedRadians * 180 / Math.PI,
-            pendingBasePoints: rotationPoints(
-                pendingRotations,
+            pendingBasePoints: Math.round(rotationPoints(
+                pendingHalfRotations / 2,
                 basePoints,
                 incrementPerExtraRotation
-            ),
+            )),
             totalCompletedRotations,
         };
     }
