@@ -1,4 +1,4 @@
-# A game
+# Block
 
 A browser platform game built with Three.js and Ammo.js.
 
@@ -77,17 +77,27 @@ over an edge.
 
 The small build badge shows environment, date, time and step so the build on
 screen can be tracked against GitHub; it is not a release version. The
-desktop debug display also shows scoring state, recent gameplay events and active block
-contacts. Step 3 scoring/combo state exists as testable logic with debug
-telemetry. Completed airborne rotations show as pending and convert to
-combo points on a top-surface landing, ordinary checkpoint or finish.
-Floating notifications and a combo HUD show banked/unbanked points,
-multiplier and combo expiry;
-Touching new faces of normal blocks and hard impacts also score into the
-combo, an edge landing scores 2500, and a stable landing banks the combo.
-Checkpoints are fly-through trigger volumes, all required in any order,
-scoring once into the combo with height/speed bonuses; visited checkpoints
-turn green, the finish has a chequered banner, and reaching it early ends
-the run with score not counted. Goal/trick finalisation, a final score breakdown and per-level local records are implemented.
+desktop-only debug display (F) has Telemetry and Tuning tabs, including
+scoring state, recent gameplay events, active block contacts, tuning sliders,
+pause/frame-step keys, reset tuning and reset high scores.
 
-Completion shows three screens: banked score breakdown by category (all lines, including zeroes), bonus breakdown, then final score and records, with Back bottom-left and Next/End bottom-right.
+Scoring uses banked **session score** plus unbanked combo points. Combo and
+pending-rotation indications sit beside the player; rotations count in halves,
+each new half-rotation resets the 3-second combo timer, and the sequence
+converts to combo points on a top-surface landing, ordinary checkpoint or
+finish. Touching new faces of normal blocks and hard impacts also score into
+the combo, an edge landing scores 2500, and a stable landing banks the combo.
+Mid checkpoints trigger when any part of the player enters their volume, are
+all required in any order, score once into the combo with height/speed
+bonuses, and turn green when visited. The finish block has chequered front
+and side faces; the whole player must be inside its trigger volume, and
+reaching it early ends the run with score not counted. Physics pauses at
+level end.
+
+Completion shows three screens: session-score breakdown by category (all
+lines, including zeroes), bonus breakdown, then session score + total bonus
+= **total score**, with a Record / This run / Best table. Back is bottom-left
+and Next/End bottom-right. Per-level local records are stored in the browser.
+
+Player-facing text lives in `public/js/strings.js` for easy editing and
+future localisation. Debug text remains en-GB in code.

@@ -29,10 +29,8 @@ export const strings = {
         mobileThrust: '<strong>Hold THRUST</strong> — thrust',
         desktopMove: '<strong>WASD / arrow keys</strong> — move',
         desktopThrust: '<strong>Space</strong> — thrust',
-        desktopDebug: '<strong>F</strong> — debug and thrust settings',
         desktopRestart: '<strong>R</strong> — restart',
-        blockGuide: 'Green is the start, blue is a checkpoint, pale blue is slippery ' +
-            'and purple is bouncy. Falling breaks your combo and costs points.',
+        blockGuide: 'Falling breaks your combo and costs points.',
         mobileStart: '<strong>Tap here to start</strong>',
         desktopStart: '<strong>Press Enter to start</strong>',
     },

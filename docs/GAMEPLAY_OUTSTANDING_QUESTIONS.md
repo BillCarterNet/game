@@ -1,7 +1,7 @@
 # Block Gameplay Outstanding Questions
 
 **Status:** Living list of unresolved design and tuning decisions  
-**Last updated:** 18 December 2026  
+**Last updated:** 21 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
@@ -19,10 +19,9 @@ or mark it resolved here.
 2. Step 3 allows later event producers to mark passive/repeated events
    `countsForMultiplier: false` and/or `extendsCombo: false`. Which events
    should use those flags still needs deciding when awards are implemented.
-3. Do pending rotations extend the 0.6-second combo window?
-4. Debug telemetry currently shows unbanked base points and multiplier
-   separately. Player HUD presentation remains for Step 5.
-5. With a 0.6-second combo window and uncapped multiplier, how are very
+3. Resolved 20 Dec 2026: half-rotations reset the 3-second combo timer.
+4. Resolved: combo/rotations displays sit beside the player.
+5. With a 3-second combo window and uncapped multiplier, how are very
    rapid repeated impact/contact events prevented from creating absurd
    multipliers without removing the intended chaos?
 

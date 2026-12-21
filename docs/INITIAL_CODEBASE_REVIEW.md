@@ -1,5 +1,7 @@
 # Initial Codebase Review – Block
 
+
+> **Archive note:** Historical snapshot — superseded by current README, gameplay design and implementation plan. Kept for provenance.
 **Review date:** 15 December 2026  
 **Branch reviewed:** `development`  
 **Commit reviewed:** `00e50d43760ce586c64625a8fea13a6a543ad90c`  

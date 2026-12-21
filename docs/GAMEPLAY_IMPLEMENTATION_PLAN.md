@@ -1,7 +1,7 @@
 # Block Gameplay Implementation Plan
 
 **Status:** Living implementation plan and tracker
-**Last updated:** 19 December 2026
+**Last updated:** 21 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)
 **Open decisions:** [GAMEPLAY_OUTSTANDING_QUESTIONS.md](GAMEPLAY_OUTSTANDING_QUESTIONS.md)
 
@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 21 Dec 15:05 · Step 10` /
-`0.1.0+dev.20261221.1505.step10`. This is not a release version. The preserved
+date, time (Europe/London) and step, e.g. `DEV · 21 Dec 15:26 · Step 10` /
+`0.1.0+dev.20261221.1526.step10`. This is not a release version. The preserved
 pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
 another GitHub release. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
@@ -31,7 +31,8 @@ meaningful push so what is on screen can be tracked against GitHub.
 | 8 | Generalise checkpoints | Done | Trigger volumes, any-order all-required, once-only checkpoint scoring/bonuses, visited visuals, chequered final, early-final termination; tests 27/27 |
 | 9 | Level modes, finalisation and records | Done | Goal/trick finalisation, breakdown, per-level/version local records, explicit phase; tests 29/29. Repeatable load/unload remains future engine work |
 | 10 | Debug workflow improvements | Done | Telemetry/Tuning tabs, tuning sliders, min FPS removed, G/H/J pause-step; tests 30/30 |
-| 11 | Tune and expand | Not started | Playtesting after scoring exists |
+| 10a | v0.2 cleanup | Done | Session/total terminology, beside-player displays, half-rotations, chequered finish faces, player-facing strings, docs refresh; tests 36/36 |
+| 11 | Tune and expand | Not started | Playtesting after scoring exists; next only when commissioned |
 
 ## Current state
 
@@ -58,11 +59,10 @@ meaningful push so what is on screen can be tracked against GitHub.
   `Respawn` text shows during a 0.8-second control lockout
   (`gameConfig.respawn.lockoutSeconds`, playtest default).
 - Step 5 is implemented after Step 6: world-to-screen floating notifications
-  with visible cap/merging, persistent banked/unbanked/multiplier combo HUD
-  with expiry bar, and distinct banked/broken/trick-lost/penalty colours.
+  with visible cap/merging, floating notifications; combo/rotations displays now sit beside the player.
 - Step 6 is implemented: airborne delta-quaternion
   rotation tracking regardless of axis, reversal subtracts accumulated
-  rotation, completed rotations show as a pending pill, and a sequence
+  rotation, rotations count in halves beside the player and reset the combo timer, and a sequence
   converts to one combo action on top-surface contact, ordinary checkpoint
   or successful finish. Playtest values: 100 points first rotation, +50
   increasing increment per extra spin (`gameConfig.rotation`). Falling
@@ -78,13 +78,12 @@ meaningful push so what is on screen can be tracked against GitHub.
   order, scoring is once-only into the combo (base 500 + 20/unit centre
   separation + 50/unit overall speed, uncapped playtest defaults), respawn
   follows the most recently passed checkpoint, visited checkpoints turn
-  green, the final checkpoint has a chequered banner, goal time bonus enters
-  the combo so it is multiplied, and reaching the final early terminates
+  green, the finish block has chequered front/side faces, goal bonuses are post-level, and reaching the final early terminates
   the run with score not counted.
 - Step 9 is implemented: validated level mode/version/time limit/fall
   penalty, goal finalisation on completion, trick finalisation on timer
-  expiry losing active combo, final breakdown (banked, faces, all-six),
-  per-level/per-version local-storage records with `(old version)` marking,
+  expiry losing active combo, three completion screens (session breakdown, bonus, total score + records table),
+  per-level/per-version local-storage records with `(new)`/`(old)` marking,
   and explicit game phase. Repeatable level load/unload with disposal
   remains future engine work.
 - Step 10 is implemented: debug Telemetry/Tuning tabs in same panel, tuning sliders, min FPS removed, G pause with H/J frame stepping. Step 11 is next only when Bill commissions it.

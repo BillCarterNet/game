@@ -1,7 +1,7 @@
 # Block Gameplay Design
 
 **Status:** Living design document  
-**Last updated:** 18 December 2026  
+**Last updated:** 21 December 2026
 **Scope:** Agreed gameplay direction, scoring rules, proposals and playtest
 defaults. Implementation status lives in
 [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md); unresolved
@@ -17,11 +17,12 @@ This document uses these labels:
 Exact point values and formulae remain tuning decisions unless explicitly
 recorded below. Examples are illustrative.
 
-Implementation note: Step 3 banked/unbanked score and combo state is
-implemented in `public/js/scoring.js` with debug SCORING telemetry. Step 4
-made the player indestructible and implemented the falling penalty/respawn
-rules. Step 6 implemented pending rotation tricks and Step 5 then added
-floating notifications and the persistent combo HUD.
+Implementation note (v0.2 cleanup, 21 Dec 2026): Steps 1-10 are implemented.
+Session score is banked score before bonus; total score means only
+session score + total bonus. Combo window default is 3 seconds. Rotations
+count in halves and each new-maximum half-rotation resets the combo timer.
+Time/goal bonuses are post-level bonus, not multiplied through the combo.
+Player-facing text is in `public/js/strings.js`; debug text remains en-GB.
 
 ---
 
@@ -562,11 +563,11 @@ the whole combo.
 - The HUD communicates multiplier and time remaining.
 - A large impact extends the timer.
 
-Default playtesting values are a **0.6-second combo window** and
+Default playtesting values are a **3-second combo window** and
 **0.3-second stillness/stable-landing duration**. Stillness is deliberately
 shorter than the combo window. Both need playtesting: implementation should
 check whether airborne rotations, checkpoint approaches and impact recovery
-can realistically chain within 0.6 seconds. Pending rotations may need to
+can realistically chain within 3 seconds. Pending rotations may need to
 extend the window or count as combo activity, but that is not decided.
 Deliberately staying still for 0.3 seconds is an intended way to bank a
 combo, so stillness/stable-landing detection should not be treated as

@@ -469,7 +469,6 @@ function writePlayerArea(state) {
             } else {
                 text += t('start.desktopMove') + '<br>';
                 text += t('start.desktopThrust') + '<br>';
-                text += t('start.desktopDebug') + '<br>';
                 text += t('start.desktopRestart') + '<br><br>';
             }
             text += t('start.blockGuide') + '<br><br>';
