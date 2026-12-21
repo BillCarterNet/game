@@ -469,7 +469,7 @@ function writePlayerArea(state) {
                     const record = gameState.record;
                     const beaten = new Set(gameState.newRecordFields || []);
                     const mark = (field) => beaten.has(field) ?
-                        ' <span class="newRecord">(new record)</span>' : '';
+                        ' <span class="newRecord">(new)</span>' : '';
                     const fmt = (value, suffix = '') => value === undefined || value === null ?
                         '—' : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
                     const recordRow = (label, run, best, field) =>
@@ -496,7 +496,7 @@ function writePlayerArea(state) {
                         `x${record.highestBankedMultiplier ?? 0}`,
                         'highestBankedMultiplier');
                     if (record.oldBuild) {
-                        text += '<div class="oldVersion">(old version)</div>';
+                        text += '<div class="oldVersion">(old)</div>';
                     }
                 }
             }

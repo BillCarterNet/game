@@ -92,6 +92,55 @@ function playerSegmentHit(from, to, box, sample) {
     return best;
 }
 
+function segmentBoxInterval(from, to, box) {
+    let tMin = 0;
+    let tMax = 1;
+    for (const axis of ['x', 'y', 'z']) {
+        const delta = to[axis] - from[axis];
+        if (Math.abs(delta) < 1e-9) {
+            if (from[axis] < box.min[axis] || from[axis] > box.max[axis]) return null;
+            continue;
+        }
+        let t1 = (box.min[axis] - from[axis]) / delta;
+        let t2 = (box.max[axis] - from[axis]) / delta;
+        if (t1 > t2) [t1, t2] = [t2, t1];
+        tMin = Math.max(tMin, t1);
+        tMax = Math.min(tMax, t2);
+        if (tMin > tMax) return null;
+    }
+    return {tMin, tMax};
+}
+
+function playerEntirelyWithinHit(from, to, box, sample) {
+    const half = sample.playerHalfExtents;
+    if (!half) return segmentIntersectsBox(from, to, box);
+    let interval = {tMin: 0, tMax: 1};
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        const offset = rotateVector(
+            {x: sx * half.x, y: sy * half.y, z: sz * half.z},
+            sample.playerQuaternion
+        );
+        const cornerInterval = segmentBoxInterval(
+            {x: from.x + offset.x, y: from.y + offset.y, z: from.z + offset.z},
+            {x: to.x + offset.x, y: to.y + offset.y, z: to.z + offset.z},
+            box
+        );
+        if (!cornerInterval) return null;
+        interval.tMin = Math.max(interval.tMin, cornerInterval.tMin);
+        interval.tMax = Math.min(interval.tMax, cornerInterval.tMax);
+        if (interval.tMin > interval.tMax) return null;
+    }
+    const t = interval.tMin;
+    return {
+        t,
+        point: {
+            x: from.x + (to.x - from.x) * t,
+            y: from.y + (to.y - from.y) * t,
+            z: from.z + (to.z - from.z) * t,
+        },
+    };
+}
+
 function createCheckpointTracker(level, options = {}) {
     const basePoints = options.basePoints ?? 500;
     const heightPointsPerUnit = options.heightPointsPerUnit ?? 20;
@@ -183,7 +232,7 @@ function createCheckpointTracker(level, options = {}) {
             });
         }
         if (final && !final.visited && !terminatedEarly) {
-            const hit = playerSegmentHit(from, to, final.box, sample);
+            const hit = playerEntirelyWithinHit(from, to, final.box, sample);
             if (hit) {
                 const missingCheckpoints = missing();
                 if (missingCheckpoints.length > 0) {

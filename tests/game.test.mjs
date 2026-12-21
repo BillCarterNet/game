@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 21 Dec 10:35 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261221.1035.step10');
+    assert.equal(label.badgeText, 'DEV · 21 Dec 11:08 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261221.1108.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -826,4 +826,20 @@ test('checkpoint triggers when any part of player enters volume', () => {
          playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
     );
     assert.equal(results[0].checkpointId, 'checkpoint-1');
+});
+
+
+test('final checkpoint requires whole player inside trigger', () => {
+    const tracker = createCheckpointTracker({blocks: [
+        {id: 'finish', x: 0, z: 0, width: 9, depth: 9, top: 6, type: 'finish'},
+    ]}, {...gameConfig.checkpoints, tileThickness: 2});
+    const sample = {overallSpeed: 5,
+        playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+        playerQuaternion: {x: 0, y: 0, z: 0, w: 1}};
+    // Edge clips trigger but centre/corner not wholly inside in x.
+    assert.equal(tracker.observeSegment(
+        {x: 5, y: 7, z: 6}, {x: 5, y: 7, z: 3}, sample).length, 0);
+    const results = tracker.observeSegment(
+        {x: 0, y: 7, z: 6}, {x: 0, y: 7, z: 0}, sample);
+    assert.equal(results[0].type, 'finalCheckpoint');
 });
