@@ -494,7 +494,7 @@ function writePlayerArea(state) {
                     const record = gameState.record;
                     const beaten = new Set(gameState.newRecordFields || []);
                     const mark = (field) => beaten.has(field) ?
-                        ' <span class="newRecord">(new)</span>' : '';
+                        ' <span class="newRecord">(new) </span>' : '';
                     const fmt = (value, suffix = '') => value === undefined || value === null ?
                         '—' : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
                     const recordRow = (label, run, best, field) =>
