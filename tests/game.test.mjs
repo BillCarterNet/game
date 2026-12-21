@@ -24,6 +24,8 @@ import {
 import {createAwardTracker} from '../public/js/awards.js';
 import {createCheckpointTracker} from '../public/js/checkpoints.js';
 import {createRecordStore, validateLevel} from '../public/js/records.js';
+import {strings, t} from '../public/js/strings.js';
+import {readFileSync} from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -442,8 +444,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 21 Dec 12:42 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261221.1242.step10');
+    assert.equal(label.badgeText, 'DEV · 21 Dec 15:05 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261221.1505.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -860,4 +862,25 @@ test('record store clearAll removes only block records', () => {
     };
     assert.equal(createRecordStore(storage).clearAll(), 2);
     assert.deepEqual([...data.keys()], ['other']);
+});
+
+
+test('player-facing string keys exist and placeholders format', () => {
+    assert.equal(t('hud.sessionScore'), 'Session score');
+    assert.equal(t('notifications.checkpoint', {visited: 1, required: 2}),
+        'Checkpoint 1/2');
+    assert.equal(t('missing.key'), 'missing.key');
+    const sources = ['htmlSetup.js', 'code.js', 'hud.js', 'loadingScreen.js']
+        .map((file) => readFileSync(new URL(`../public/js/${file}`, import.meta.url), 'utf8'))
+        .join('\n');
+    const keys = [...sources.matchAll(/t\('([a-z]+\.[A-Za-z0-9]+)'/g)]
+        .map((match) => match[1]);
+    assert.ok(keys.length > 40);
+    for (const key of new Set(keys)) {
+        assert.notEqual(t(key), key, `missing string ${key}`);
+    }
+    assert.ok(strings.start.mobileStart);
+    assert.ok(strings.start.desktopStart);
+    assert.notEqual(strings.gameOver.mobileTryAgain,
+        strings.gameOver.desktopTryAgain);
 });

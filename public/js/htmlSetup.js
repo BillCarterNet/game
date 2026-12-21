@@ -2,6 +2,7 @@ import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
 import { buildLabel } from './buildInfo.js';
 import { createRecordStore } from './records.js';
+import { t } from './strings.js';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -37,7 +38,7 @@ function populatePlayerHud() {
 
     let thrustLabel = document.createElement('p');
     thrustLabel.className = 'hudLabel hudThrustLabel';
-    thrustLabel.innerText = 'Thrust';
+    thrustLabel.innerText = t('hud.thrust');
     playerHud.appendChild(thrustLabel);
 
     let thrustBarContainer = document.createElement('div');
@@ -52,7 +53,7 @@ function populatePlayerHud() {
     let scoreLabel = document.createElement('p');
     scoreLabel.className = 'hudLabel hudStatLabel';
     scoreLabel.setAttribute('id', 'playerScoreLabel');
-    scoreLabel.innerText = 'Session score';
+    scoreLabel.innerText = t('hud.sessionScore');
     playerHud.appendChild(scoreLabel);
 
     let score = document.createElement('p');
@@ -63,7 +64,7 @@ function populatePlayerHud() {
 
     let levelLabel = document.createElement('p');
     levelLabel.className = 'hudLabel hudStatLabel';
-    levelLabel.innerText = 'Level';
+    levelLabel.innerText = t('hud.level');
     playerHud.appendChild(levelLabel);
 
     let level = document.createElement('p');
@@ -74,7 +75,7 @@ function populatePlayerHud() {
 
     let timeLabel = document.createElement('p');
     timeLabel.className = 'hudLabel hudStatLabel';
-    timeLabel.innerText = 'Time left';
+    timeLabel.innerText = t('hud.timeLeft');
     playerHud.appendChild(timeLabel);
 
     let time = document.createElement('p');
@@ -94,7 +95,7 @@ function populateTouchControls() {
     joystick.id = 'touchJoystick';
     joystick.className = 'touchJoystick';
     joystick.setAttribute('role', 'application');
-    joystick.setAttribute('aria-label', 'Movement joystick');
+    joystick.setAttribute('aria-label', t('controls.movementJoystick'));
 
     const joystickKnob = document.createElement('div');
     joystickKnob.id = 'touchJoystickKnob';
@@ -106,8 +107,8 @@ function populateTouchControls() {
     thrustButton.type = 'button';
     thrustButton.id = 'touchThrustButton';
     thrustButton.className = 'touchThrustButton';
-    thrustButton.setAttribute('aria-label', 'Hold to thrust');
-    thrustButton.innerText = 'THRUST';
+    thrustButton.setAttribute('aria-label', t('controls.holdToThrust'));
+    thrustButton.innerText = t('controls.thrustButton');
     touchControls.appendChild(thrustButton);
 
 }
@@ -128,8 +129,8 @@ function populateMessageArea() {
 
   const gameArea = document.getElementById('gameArea');
   for (const [id, label, nav] of [
-      ['completionBackButton', 'Back', 'back'],
-      ['completionNextButton', 'Next', 'next'],
+      ['completionBackButton', t('controls.back'), 'back'],
+      ['completionNextButton', t('controls.next'), 'next'],
   ]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -460,22 +461,21 @@ function writePlayerArea(state) {
     
     switch (state) {
         case 'preGame':
-            h1.innerText = 'Level 1: First Steps';
-            text = 'Reach the gold finish block before the timer runs out.<br><br>';
+            h1.innerText = t('start.levelTitle', {level: gameState.level, name: t('start.level1Name')});
+            text = t('start.goal') + '<br><br>';
             if (window.matchMedia('(pointer: coarse)').matches) {
-                text += '<strong>Joystick</strong> — move<br>';
-                text += '<strong>Hold THRUST</strong> — thrust<br><br>';
+                text += t('start.mobileMove') + '<br>';
+                text += t('start.mobileThrust') + '<br><br>';
             } else {
-                text += '<strong>WASD / arrow keys</strong> — move<br>';
-                text += '<strong>Space</strong> — thrust<br>';
-                text += '<strong>F</strong> — debug and thrust settings<br>';
-                text += '<strong>R</strong> — restart<br><br>';
+                text += t('start.desktopMove') + '<br>';
+                text += t('start.desktopThrust') + '<br>';
+                text += t('start.desktopDebug') + '<br>';
+                text += t('start.desktopRestart') + '<br><br>';
             }
-            text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
-            text += 'and purple is bouncy. Falling breaks your combo and costs points.<br><br>';
+            text += t('start.blockGuide') + '<br><br>';
             text += window.matchMedia('(pointer: coarse)').matches ?
-                '<strong>Tap here to start</strong>' :
-                '<strong>Press Enter to start</strong>';
+                t('start.mobileStart') :
+                t('start.desktopStart');
             break;
         case 'levelComplete': {
             const breakdown = gameState.finalBreakdown || {};
@@ -496,67 +496,67 @@ function writePlayerArea(state) {
                 '</div>';
             const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
             if (screen === 1) {
-                h1.innerText = 'Score breakdown';
-                text = line('Rotations', cat('rotations').count, cat('rotations').bankedPoints);
-                text += line('Face touches', cat('faceTouches').count, cat('faceTouches').bankedPoints);
-                text += line('Edge landings', cat('edgeLandings').count, cat('edgeLandings').bankedPoints);
-                text += line('Impacts', cat('impacts').count, cat('impacts').bankedPoints);
+                h1.innerText = t('completion.scoreBreakdown');
+                text = line(t('completion.rotations'), cat('rotations').count, cat('rotations').bankedPoints);
+                text += line(t('completion.faceTouches'), cat('faceTouches').count, cat('faceTouches').bankedPoints);
+                text += line(t('completion.edgeLandings'), cat('edgeLandings').count, cat('edgeLandings').bankedPoints);
+                text += line(t('completion.impacts'), cat('impacts').count, cat('impacts').bankedPoints);
                 if (gameState.levelMode !== 'trick') {
-                    text += line('Checkpoints', cat('checkpoints').count, cat('checkpoints').bankedPoints);
+                    text += line(t('completion.checkpoints'), cat('checkpoints').count, cat('checkpoints').bankedPoints);
                 }
-                text += line('Fall penalties', breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
-                text += line('Combo lost (unbanked, not deducted)', '', breakdown.lostComboPotentialTotal || 0);
-                text += totalLine('Session score', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
+                text += line(t('completion.fallPenalties'), breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
+                text += line(t('completion.comboLost'), '', breakdown.lostComboPotentialTotal || 0);
+                text += totalLine(t('hud.sessionScore'), breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
             } else if (screen === 2) {
-                h1.innerText = 'Bonus';
+                h1.innerText = t('completion.bonus');
                 if (gameState.levelMode !== 'trick') {
-                    text = line('Time remaining', `${(bonus.timeRemainingSeconds || 0).toFixed(1)}s`, bonus.timeBonus);
+                    text = line(t('completion.timeRemaining'), t('completion.seconds', {value: (bonus.timeRemainingSeconds || 0).toFixed(1)}), bonus.timeBonus);
                 } else {
                     text = '';
                 }
-                text += line('6 face touches', bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
+                text += line(t('completion.sixFaceTouches'), bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
                 if (gameState.levelMode !== 'trick') {
-                    text += line('Goal height', (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
-                    text += line('Goal speed', (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
+                    text += line(t('completion.goalHeight'), (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
+                    text += line(t('completion.goalSpeed'), (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
                 }
-                text += totalLine('Total bonus', bonus.totalBonus || 0);
-                text += totalLine('Total score', breakdown.totalScore ?? 0);
+                text += totalLine(t('completion.totalBonus'), bonus.totalBonus || 0);
+                text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);
             } else {
-                h1.innerText = 'Total score';
-                text = line('Session score', '', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
-                text += line('Total bonus', '', breakdown.totalBonus || 0);
-                text += totalLine('Total score', breakdown.totalScore ?? 0);
+                h1.innerText = t('completion.totalScore');
+                text = line(t('hud.sessionScore'), '', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
+                text += line(t('completion.totalBonus'), '', breakdown.totalBonus || 0);
+                text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);
                 if (gameState.record) {
                     const record = gameState.record;
                     const beaten = new Set(gameState.newRecordFields || []);
                     const mark = (field) => beaten.has(field) ?
-                        ' <span class="newRecord">(new) </span>' : '';
+                        ' <span class="newRecord">' + t('records.new') + '</span>' : '';
                     const fmt = (value, suffix = '') => value === undefined || value === null ?
-                        '—' : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
+                        t('records.missing') : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
                     const recordRow = (label, run, best, field) =>
                         '<div class="recordRow">' +
                         `<span>${label}</span><span>${run}</span>` +
                         `<span>${mark(field)}${best}</span></div>`;
                     text += '<br><div class="recordRow recordHeader">' +
-                        "<span>Record</span><span>This run</span><span>" +
-                        (record.oldBuild ? '<span class="oldVersion">(old) </span>' : '') +
-                        'Best</span></div>';
-                    text += recordRow('Total score', fmt(breakdown.totalScore),
+                        '<span>' + t('records.record') + '</span><span>' + t('records.thisRun') + '</span><span>' +
+                        (record.oldBuild ? '<span class="oldVersion">' + t('records.old') + '</span>' : '') +
+                        t('records.best') + '</span></div>';
+                    text += recordRow(t('records.totalScore'), fmt(breakdown.totalScore),
                         fmt(record.highestFinalScore), 'highestFinalScore');
                     if (gameState.levelMode !== 'trick') {
-                        text += recordRow('Fastest time',
-                            `${(breakdown.completionTimeSeconds || 0).toFixed(1)}s`,
-                            record.fastestGoalTimeSeconds === undefined ? '—' :
+                        text += recordRow(t('records.fastestTime'),
+                            t('completion.seconds', {value: (breakdown.completionTimeSeconds || 0).toFixed(1)}),
+                            record.fastestGoalTimeSeconds === undefined ? t('records.missing') :
                                 `${record.fastestGoalTimeSeconds.toFixed(1)}s`,
                             'fastestGoalTimeSeconds');
                     }
-                    text += recordRow('Best combo', fmt(breakdown.bestBankedComboPoints),
+                    text += recordRow(t('records.bestCombo'), fmt(breakdown.bestBankedComboPoints),
                         fmt(record.bestBankedComboPoints), 'bestBankedComboPoints');
-                    text += recordRow('Most combo actions', fmt(breakdown.highestBankedComboActions),
+                    text += recordRow(t('records.mostComboActions'), fmt(breakdown.highestBankedComboActions),
                         fmt(record.highestBankedComboActions), 'highestBankedComboActions');
-                    text += recordRow('Highest multiplier',
-                        `x${breakdown.highestBankedMultiplier || 0}`,
-                        `x${record.highestBankedMultiplier ?? 0}`,
+                    text += recordRow(t('records.highestMultiplier'),
+                        t('completion.multiplier', {value: breakdown.highestBankedMultiplier || 0}),
+                        t('completion.multiplier', {value: record.highestBankedMultiplier ?? 0}),
                         'highestBankedMultiplier');
                 }
             }
@@ -565,21 +565,23 @@ function writePlayerArea(state) {
             if (back) back.hidden = screen === 1;
             if (next) {
                 next.hidden = false;
-                next.innerText = screen === 3 ? 'End' : 'Next';
+                next.innerText = screen === 3 ? t('controls.end') : t('controls.next');
             }
             break;
         }
         case 'gameOver':
             if (gameState.earlyFinal) {
-                h1.innerText = 'Checkpoints missing!';
-                text = 'You reached the finish before all checkpoints.<br>';
-                text += 'Score not counted.<br><br>';
-                text += '<strong>Press Enter or tap here to try again</strong>';
+                h1.innerText = t('gameOver.checkpointsMissing');
+                text = t('gameOver.reachedFinishEarly') + '<br>';
+                text += t('gameOver.scoreNotCounted') + '<br><br>';
+                text += window.matchMedia('(pointer: coarse)').matches ?
+                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
                 break;
             }
-            h1.innerText = 'Out of time';
-            text = `Session score: ${gameState.score}<br><br>`;
-            text += '<strong>Press Enter or tap here to try again</strong>';
+            h1.innerText = t('gameOver.outOfTime');
+            text = t('gameOver.sessionScore', {score: gameState.score}) + '<br><br>';
+            text += window.matchMedia('(pointer: coarse)').matches ?
+                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
             break;
     }
 
@@ -634,18 +636,18 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
         addDivToDiv('gameArea', 'comboSide', 'comboSide');
         document.getElementById('comboSide').innerHTML =
-            '<div>combo</div><div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
+            '<div>' + t('hud.combo') + '</div><div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
             '<div id="comboSideScore">0</div>' +
             '<div id="comboSideMultiplier">x1</div>';
         document.getElementById('comboSide').hidden = true;
         addDivToDiv('gameArea', 'rotationSide', 'rotationSide');
         document.getElementById('rotationSide').innerHTML =
-            '<div>rotations</div><div id="rotationSideCount">x0</div>' +
+            '<div>' + t('hud.rotations') + '</div><div id="rotationSideCount">x0</div>' +
             '<div id="rotationSidePoints">0</div>';
         document.getElementById('rotationSide').hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
-        document.getElementById('respawnMessage').innerText = 'Respawn';
+        document.getElementById('respawnMessage').innerText = t('hud.respawn');
         document.getElementById('respawnMessage').hidden = true;
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(

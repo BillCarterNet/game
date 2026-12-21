@@ -13,6 +13,7 @@ import { gameState } from './gameState.js';
 import { debug } from './debug.js';
 import { gameCamera } from './gameCamera.js';
 import { hud } from './hud.js';
+import { t } from './strings.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
 import { createGameplayEventTracker } from './gameplayEvents.js';
@@ -130,13 +131,13 @@ gameplayEvents.subscribe((event) => {
                 varietyKey: `face:${award.blockId}:${award.face}`,
             });
             notify(
-                `${award.category} face ${award.facesOnBlock}/6`,
+                t('notifications.faceTouch', {category: t(`notifications.face${award.category[0].toUpperCase()}${award.category.slice(1)}`), count: award.facesOnBlock}),
                 'trick',
                 award.basePoints,
                 `face:${award.blockId}:${award.face}`
             );
             if (award.completedAllSix) {
-                notify('All six faces!', 'banked', null,
+                notify(t('notifications.allSixFaces'), 'banked', null,
                     `allSix:${award.blockId}`);
             }
         }
@@ -151,11 +152,11 @@ gameplayEvents.subscribe((event) => {
                 face: award.face,
                 varietyKey: 'impact',
             });
-            notify('Impact', 'trick', award.basePoints,
+            notify(t('notifications.impact'), 'trick', award.basePoints,
                 `impact:${event.sequence}`);
         }
     } else if (event.type === 'rotationSequenceScored') {
-        notify(`Rotations x${event.count}`, 'trick', event.basePoints,
+        notify(t('notifications.rotations', {count: event.count}), 'trick', event.basePoints,
             `rotation:${event.sequence}`);
     } else if (event.type === 'topSurfaceContact') {
         addPendingRotationsToCombo('topSurfaceContact');
@@ -225,7 +226,7 @@ function processScoringOutcomes() {
                     gameConfig.notifications.comboFinishedSeconds,
             };
         } else if (outcome.type === 'fallPenalty') {
-            notify('Fall penalty', 'penalty', -outcome.penalty,
+            notify(t('notifications.fallPenalty'), 'penalty', -outcome.penalty,
                 `fall:${outcome.timeSeconds}`);
         }
     }
@@ -300,7 +301,7 @@ function updateNotificationsAndComboHud() {
             document.getElementById('comboSideScore').innerText =
                 Math.round(state.unbankedPotentialPoints).toLocaleString('en-GB');
             document.getElementById('comboSideMultiplier').innerText =
-                `x${state.multiplier}`;
+                t('completion.multiplier', {value: state.multiplier});
             const fraction = Math.min(1, Math.max(0,
                 state.comboTimeRemainingSeconds /
                     gameConfig.scoring.comboWindowSeconds));
@@ -317,7 +318,7 @@ function updateNotificationsAndComboHud() {
         rotationSide.hidden = rotationState.pendingRotations <= 0;
         if (!rotationSide.hidden) {
             document.getElementById('rotationSideCount').innerText =
-                `x${rotationState.pendingRotations}`;
+                t('completion.multiplier', {value: rotationState.pendingRotations});
             document.getElementById('rotationSidePoints').innerText =
                 Math.round(rotationState.pendingBasePoints).toLocaleString('en-GB');
             rotationSide.style.left = `${Math.min(
@@ -646,7 +647,20 @@ let start = function () {
 // start() has created the physics world, level and player, reset the game
 // to its pre-game state and rendered the first frame. The loading screen
 // independently enforces its four-second minimum display time.
+function applyLoadingStrings() {
+    document.title = t('loading.title');
+    const setText = (id, key) => {
+        const element = document.getElementById(id);
+        if (element) element.innerText = t(key);
+    };
+    setText('loadingText', 'loading.loading');
+    setText('loadingErrorTitle', 'loading.couldNotStart');
+    setText('loadingErrorMessage', 'loading.loadingFailed');
+    setText('loadingReload', 'loading.reload');
+}
+
 function initialiseGame() {
+    applyLoadingStrings();
 
     // Wrap Ammo in a native promise. Ammo's Emscripten module is itself
     // thenable and Ammo().then(...) returns that module, so passing it to
@@ -841,7 +855,7 @@ let renderFrame = function () {
                     varietyKey: `checkpoint:${result.checkpointId}`,
                 });
                 notify(
-                    `Checkpoint ${result.visitedCount}/${result.requiredCount}`,
+                    t('notifications.checkpoint', {visited: result.visitedCount, required: result.requiredCount}),
                     'trick',
                     result.basePoints,
                     `checkpoint:${result.checkpointId}`
@@ -858,7 +872,7 @@ let renderFrame = function () {
                 gameState.gameRunning = false;
                 rotation.discard();
                 newPlayer.stop();
-                notify('Checkpoints missing!', 'penalty', null,
+                notify(t('notifications.checkpointsMissing'), 'penalty', null,
                     'earlyFinal');
             }
         }
@@ -916,7 +930,7 @@ let renderFrame = function () {
                 timeSeconds: gameState.levelElapsedSeconds,
                 varietyKey: 'edgeLanding',
             });
-            notify('Edge landing', 'trick', edgeLanding.basePoints,
+            notify(t('notifications.edgeLanding'), 'trick', edgeLanding.basePoints,
                 `edgeLanding:${gameState.levelElapsedSeconds}`);
         }
         const stableLanding = awards.observeStability({
