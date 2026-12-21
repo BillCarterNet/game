@@ -1,6 +1,7 @@
 import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
 import { buildLabel } from './buildInfo.js';
+import { createRecordStore } from './records.js';
 
 function addDivToBody(divId, divClass) {
 
@@ -260,6 +261,28 @@ function populateTuningControls(container) {
         });
         section.appendChild(row);
     });
+    const resetRecords = document.createElement('button');
+    resetRecords.type = 'button';
+    resetRecords.innerText = 'Reset high scores';
+    let armed = false;
+    resetRecords.addEventListener('click', function() {
+        if (!armed) {
+            armed = true;
+            resetRecords.innerText = 'Click again to reset high scores';
+            setTimeout(() => {
+                armed = false;
+                resetRecords.innerText = 'Reset high scores';
+            }, 3000);
+            return;
+        }
+        const removed = createRecordStore(window.localStorage).clearAll();
+        gameState.record = null;
+        gameState.newRecords = [];
+        gameState.newRecordFields = [];
+        armed = false;
+        resetRecords.innerText = `High scores reset (${removed})`;
+    });
+    section.appendChild(resetRecords);
     container.appendChild(section);
 }
 

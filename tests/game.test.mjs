@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 21 Dec 11:08 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261221.1108.step10');
+    assert.equal(label.badgeText, 'DEV · 21 Dec 11:10 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261221.1110.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -842,4 +842,22 @@ test('final checkpoint requires whole player inside trigger', () => {
     const results = tracker.observeSegment(
         {x: 0, y: 7, z: 6}, {x: 0, y: 7, z: 0}, sample);
     assert.equal(results[0].type, 'finalCheckpoint');
+});
+
+
+test('record store clearAll removes only block records', () => {
+    const data = new Map([
+        ['block.records.level1.v2', '{}'],
+        ['block.records.level1.v1', '{}'],
+        ['other', 'keep'],
+    ]);
+    const storage = {
+        get length() { return data.size; },
+        key: (i) => [...data.keys()][i],
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => data.set(k, v),
+        removeItem: (k) => data.delete(k),
+    };
+    assert.equal(createRecordStore(storage).clearAll(), 2);
+    assert.deepEqual([...data.keys()], ['other']);
 });

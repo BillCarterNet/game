@@ -74,7 +74,22 @@ function createRecordStore(storage) {
         return {record, newRecords, newRecordFields};
     }
 
-    return {load, loadAnyVersion, update};
+    function clearAll() {
+        let removed = 0;
+        try {
+            const keys = [];
+            for (let i = 0; i < storage.length; i++) {
+                const key = storage.key(i);
+                if (key && key.startsWith('block.records.')) keys.push(key);
+            }
+            keys.forEach((key) => { storage.removeItem(key); removed++; });
+        } catch {
+            // Storage may be unavailable.
+        }
+        return removed;
+    }
+
+    return {load, loadAnyVersion, update, clearAll};
 }
 
 function validateLevel(level) {
