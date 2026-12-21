@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 21 Dec 11:19 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261221.1119.step10');
+    assert.equal(label.badgeText, 'DEV · 21 Dec 12:42 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261221.1242.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 

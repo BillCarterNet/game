@@ -3,6 +3,15 @@ import { gameConfig } from './gameConfig.js';
 import { buildLabel } from './buildInfo.js';
 import { createRecordStore } from './records.js';
 
+const tuningDefaults = JSON.parse(JSON.stringify({
+    thrust: gameConfig.player.thrust,
+    scoring: gameConfig.scoring,
+    awards: gameConfig.awards,
+    notifications: gameConfig.notifications,
+    respawn: gameConfig.respawn,
+    checkpoints: gameConfig.checkpoints,
+}));
+
 function addDivToBody(divId, divClass) {
 
     let element = document.createElement('div');
@@ -242,7 +251,7 @@ function populateTuningControls(container) {
     const note = document.createElement('p');
     note.innerText = 'G pause/resume · H step 1 frame · J step 10 frames (paused only)';
     section.appendChild(note);
-    controls.forEach(([label, get, set, min, max, step]) => {
+    controls.forEach(([label, get, set, min, max, step], index) => {
         const row = document.createElement('label');
         row.className = 'thrustControl';
         const text = document.createElement('span');
@@ -250,6 +259,7 @@ function populateTuningControls(container) {
         row.appendChild(text);
         const input = document.createElement('input');
         input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = get();
+        input.setAttribute('data-tuning-index', index);
         row.appendChild(input);
         const value = document.createElement('output');
         value.innerText = get();
@@ -261,6 +271,32 @@ function populateTuningControls(container) {
         });
         section.appendChild(row);
     });
+    const resetTuning = document.createElement('button');
+    resetTuning.type = 'button';
+    resetTuning.innerText = 'Reset tuning to defaults';
+    resetTuning.addEventListener('click', function() {
+        Object.assign(gameConfig.player.thrust, tuningDefaults.thrust);
+        Object.assign(gameConfig.scoring, tuningDefaults.scoring);
+        Object.assign(gameConfig.awards, tuningDefaults.awards);
+        Object.assign(gameConfig.notifications, tuningDefaults.notifications);
+        Object.assign(gameConfig.respawn, tuningDefaults.respawn);
+        Object.assign(gameConfig.checkpoints, tuningDefaults.checkpoints);
+        document.querySelectorAll('[data-thrust-key]').forEach((input) => {
+            const key = input.getAttribute('data-thrust-key');
+            input.value = gameConfig.player.thrust[key];
+            const output = document.getElementById(`thrust-${key}-value`);
+            if (output) output.innerText = gameConfig.player.thrust[key];
+        });
+        document.querySelectorAll('[data-tuning-index]').forEach((input) => {
+            const control = controls[Number(input.getAttribute('data-tuning-index'))];
+            if (!control) return;
+            input.value = control[1]();
+            const output = input.parentElement.querySelector('output');
+            if (output) output.innerText = control[1]();
+        });
+        resetTuning.innerText = 'Tuning reset to defaults';
+    });
+    section.appendChild(resetTuning);
     const resetRecords = document.createElement('button');
     resetRecords.type = 'button';
     resetRecords.innerText = 'Reset high scores';

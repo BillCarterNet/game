@@ -49,7 +49,7 @@ function surfaceHeightAt(block, position) {
 
 }
 
-function createChequeredBanner(block) {
+function createChequeredFaces(block) {
 
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -62,12 +62,30 @@ function createChequeredBanner(block) {
         }
     }
     const texture = new THREE.CanvasTexture(canvas);
-    const banner = new THREE.Mesh(
-        new THREE.PlaneGeometry(block.width, 1.6),
-        new THREE.MeshBasicMaterial({map: texture, side: THREE.DoubleSide})
+    const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide,
+    });
+    const group = new THREE.Group();
+    const thickness = gameConfig.tile.thickness;
+    const centreY = block.top - thickness / 2;
+    // Front face (approach side, +z) and both side faces.
+    const front = new THREE.Mesh(
+        new THREE.PlaneGeometry(block.width, thickness), material
     );
-    banner.position.set(block.x, block.top + 3.2, block.z);
-    return banner;
+    front.position.set(block.x, centreY, block.z + block.depth / 2 + 0.01);
+    group.add(front);
+    for (const side of [-1, 1]) {
+        const face = new THREE.Mesh(
+            new THREE.PlaneGeometry(block.depth, thickness), material
+        );
+        face.position.set(
+            block.x + side * (block.width / 2 + 0.01), centreY, block.z
+        );
+        face.rotation.y = side * Math.PI / 2;
+        group.add(face);
+    }
+    return group;
 
 }
 
@@ -134,7 +152,7 @@ var newGround = {
             if (block.type === 'finish') {
                 beacon = createBeacon(block, 0xffd23f, 0.24);
                 levelGroup.add(beacon);
-                levelGroup.add(createChequeredBanner(block));
+                levelGroup.add(createChequeredFaces(block));
             } else if (block.type === 'checkpoint') {
                 beacon = createBeacon(block, 0x1fa8c9, 0.2);
                 levelGroup.add(beacon);
