@@ -1,9 +1,7 @@
 // Build identification for tracking what is on screen against GitHub.
 //
-// This is not a release version. The preserved pre-AI release is
-// v0.1-pre-ai; until Bill makes another release, development builds use
-// 0.1.0+dev.<date>.<time>.<step> so the screen does not imply a release
-// that does not exist. Update gameConfig.build for each meaningful push.
+// This is not a release version. Base release is v0.2 (21 Dec 2026); builds use
+// 0.2.0+dev.<date>.<time>.<label>. Update gameConfig.build for each meaningful push.
 
 function environmentForHostname(hostname) {
     const host = (hostname || '').toLowerCase();

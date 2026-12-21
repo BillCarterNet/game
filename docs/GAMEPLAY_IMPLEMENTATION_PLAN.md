@@ -10,10 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 21 Dec 15:26 · Step 10` /
-`0.1.0+dev.20261221.1526.step10`. This is not a release version. The preserved
-pre-AI release is `v0.1-pre-ai`; do not bump the base version until Bill makes
-another GitHub release. Update `gameConfig.build` date/time/step for each
+date, time (Europe/London) and step, e.g. `DEV · 21 Dec 15:29 · v0.2` /
+`0.2.0+dev.20261221.1529.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
 
 ## Tracker
