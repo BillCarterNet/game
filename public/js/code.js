@@ -13,9 +13,19 @@ import { gameState } from './gameState.js';
 import { debug } from './debug.js';
 import { gameCamera } from './gameCamera.js';
 import { hud } from './hud.js';
+import { t } from './strings.js';
 import { newPlayer } from './newPlayer.js';
 import { eventHandlers } from './eventHandlers.js';
-import { scoreForCompletion } from './playerMovement.js';
+import { createGameplayEventTracker } from './gameplayEvents.js';
+import { createScoringState } from './scoring.js';
+import { createRotationTracker } from './rotation.js';
+import {
+    createNotificationPool,
+    layoutNotifications
+} from './notifications.js';
+import { createAwardTracker } from './awards.js';
+import { createCheckpointTracker } from './checkpoints.js';
+import { createRecordStore, validateLevel } from './records.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -64,10 +74,291 @@ let overlappingPairCache;
 let solver;
 let displayedMessageState = null;
 let respawnPosition = null;
+let preStepPlayerState = null;
+
+let scoring = createScoringState(gameConfig.scoring);
+const recordStore = createRecordStore(window.localStorage);
+
+const rotation = createRotationTracker(gameConfig.rotation);
+const notifications = createNotificationPool(gameConfig.notifications);
+const awards = createAwardTracker(gameConfig.awards);
+let checkpoints = null;
+const notificationElements = [];
+let lastScoringOutcome = null;
+let comboFinishedDisplay = null;
+
+const gameplayEvents = createGameplayEventTracker({
+    maxRecentEvents: gameConfig.gameplayEvents.maxRecentEvents,
+    impactMinImpulse: gameConfig.gameplayEvents.impactMinImpulse,
+    clearDominance: gameConfig.gameplayEvents.faceClearDominance,
+});
+
+function addPendingRotationsToCombo(reason) {
+
+    const result = rotation.consume(reason);
+    if (!result) {
+        return null;
+    }
+    scoring.addEvent({
+        type: 'rotationSequence',
+        basePoints: result.basePoints,
+        timeSeconds: gameState.levelElapsedSeconds,
+        varietyKey: 'rotationSequence',
+        count: result.count,
+    });
+    gameplayEvents.emit('rotationSequenceScored', {
+        count: result.count,
+        basePoints: result.basePoints,
+        reason,
+    }, eventContext());
+    return result;
+
+}
+
+gameplayEvents.subscribe((event) => {
+    if (!gameState.gameRunning) {
+        return;
+    }
+    if (event.type === 'blockFaceContact') {
+        const award = awards.recordFaceContact(event);
+        if (award) {
+            scoring.addEvent({
+                type: 'faceContact',
+                basePoints: award.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                blockId: award.blockId,
+                face: award.face,
+                varietyKey: `face:${award.blockId}:${award.face}`,
+            });
+            notify(
+                t('notifications.faceTouch', {category: t(`notifications.face${award.category[0].toUpperCase()}${award.category.slice(1)}`), count: award.facesOnBlock}),
+                'trick',
+                award.basePoints,
+                `face:${award.blockId}:${award.face}`
+            );
+            if (award.completedAllSix) {
+                notify(t('notifications.allSixFaces'), 'banked', null,
+                    `allSix:${award.blockId}`);
+            }
+        }
+    } else if (event.type === 'impact') {
+        const award = awards.impactAward(event);
+        if (award && award.basePoints > 0) {
+            scoring.addEvent({
+                type: 'impact',
+                basePoints: award.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                blockId: award.blockId,
+                face: award.face,
+                varietyKey: 'impact',
+            });
+            notify(t('notifications.impact'), 'trick', award.basePoints,
+                `impact:${event.sequence}`);
+        }
+    } else if (event.type === 'rotationSequenceScored') {
+        notify(t('notifications.rotations', {count: event.count}), 'trick', event.basePoints,
+            `rotation:${event.sequence}`);
+    } else if (event.type === 'topSurfaceContact') {
+        addPendingRotationsToCombo('topSurfaceContact');
+    } else if (
+        event.type === 'checkpointCrossed' &&
+        event.checkpointKind === 'ordinary'
+    ) {
+        addPendingRotationsToCombo('ordinaryCheckpoint');
+    } else if (event.type === 'fellOutOfWorld') {
+        rotation.discard();
+    }
+});
+
+function playerScreenPosition() {
+
+    const gameArea = document.getElementById('gameArea');
+    const projected = gameCamera.projectToScreen(
+        newPlayer.getPosVector(),
+        gameArea.clientWidth || gameConfig.window.width,
+        gameArea.clientHeight || gameConfig.window.height
+    );
+    return {
+        x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
+        // Notifications start underneath the player and drop away below it.
+        y: Math.min(0.9, Math.max(0.12, projected.normalizedY + 0.08)),
+    };
+
+}
+
+function notify(label, kind, points, key) {
+
+    const position = playerScreenPosition();
+    notifications.add({
+        label,
+        kind,
+        points,
+        key: key || `${kind}:${label}`,
+        x: position.x,
+        y: position.y,
+        timeSeconds: gameState.gameTime,
+    });
+
+}
+
+function processScoringOutcomes() {
+
+    const outcomes = scoring.getRecentOutcomes();
+    let startIndex = 0;
+    if (lastScoringOutcome) {
+        const index = outcomes.indexOf(lastScoringOutcome);
+        startIndex = index >= 0 ? index + 1 : 0;
+    }
+    for (const outcome of outcomes.slice(startIndex)) {
+        if (outcome.type === 'comboBanked') {
+            comboFinishedDisplay = {
+                points: outcome.bankedPoints,
+                lost: false,
+                untilGameTime: gameState.gameTime +
+                    gameConfig.notifications.comboFinishedSeconds,
+            };
+        } else if (outcome.type === 'comboBroken' &&
+            outcome.lostPotentialPoints > 0) {
+            comboFinishedDisplay = {
+                points: outcome.lostPotentialPoints,
+                lost: true,
+                untilGameTime: gameState.gameTime +
+                    gameConfig.notifications.comboFinishedSeconds,
+            };
+        } else if (outcome.type === 'fallPenalty') {
+            notify(t('notifications.fallPenalty'), 'penalty', -outcome.penalty,
+                `fall:${outcome.timeSeconds}`);
+        }
+    }
+    if (outcomes.length) {
+        lastScoringOutcome = outcomes[outcomes.length - 1];
+    }
+
+}
+
+function updateNotificationsAndComboHud() {
+
+    processScoringOutcomes();
+    const container = document.getElementById('notifications');
+    const gameArea = document.getElementById('gameArea');
+    if (container && gameArea) {
+        while (notificationElements.length <
+            gameConfig.notifications.maxVisible) {
+            const element = document.createElement('div');
+            element.className = 'floatingNotification';
+            element.hidden = true;
+            container.appendChild(element);
+            notificationElements.push(element);
+        }
+        const active = layoutNotifications(
+            notifications.update(gameState.gameTime),
+            gameArea.clientWidth,
+            gameArea.clientHeight
+        );
+        notificationElements.forEach((element, index) => {
+            const item = active[index];
+            element.hidden = !item;
+            if (!item) {
+                return;
+            }
+            element.className = `floatingNotification ${item.kind}`;
+            element.innerText = item.text;
+            element.style.left = `${item.leftPixels}px`;
+            element.style.top = `${item.topPixels}px`;
+            element.style.opacity = item.opacity.toFixed(2);
+        });
+    }
+
+    const state = scoring.getState(gameState.levelElapsedSeconds);
+    const comboSide = document.getElementById('comboSide');
+    const rotationSide = document.getElementById('rotationSide');
+    if (comboSide && rotationSide && gameArea) {
+        const projected = gameCamera.projectToScreen(
+            newPlayer.getPosVector(),
+            gameArea.clientWidth || gameConfig.window.width,
+            gameArea.clientHeight || gameConfig.window.height
+        );
+        const centreX = projected.x;
+        const centreY = Math.min(
+            gameArea.clientHeight - 60,
+            Math.max(60, projected.y)
+        );
+        const finishedActive = comboFinishedDisplay &&
+            gameState.gameTime < comboFinishedDisplay.untilGameTime;
+        if (!finishedActive) {
+            comboFinishedDisplay = null;
+        }
+        if (finishedActive) {
+            comboSide.hidden = false;
+            comboSide.className = 'comboSide finished ' +
+                (comboFinishedDisplay.lost ? 'finishedLost' : 'finishedBanked');
+            document.getElementById('comboSideScore').innerText =
+                Math.round(comboFinishedDisplay.points).toLocaleString('en-GB');
+            document.getElementById('comboSideMultiplier').innerText = '';
+        } else if (state.comboActive) {
+            comboSide.hidden = false;
+            comboSide.className = 'comboSide';
+            document.getElementById('comboSideScore').innerText =
+                Math.round(state.unbankedPotentialPoints).toLocaleString('en-GB');
+            document.getElementById('comboSideMultiplier').innerText =
+                t('completion.multiplier', {value: state.multiplier});
+            const fraction = Math.min(1, Math.max(0,
+                state.comboTimeRemainingSeconds /
+                    gameConfig.scoring.comboWindowSeconds));
+            document.getElementById('comboSideTimerBar').style.width =
+                `${fraction * 100}%`;
+        } else {
+            comboSide.hidden = true;
+        }
+        comboSide.style.left = `${Math.max(4, centreX - 150)}px`;
+        comboSide.style.top = `${centreY}px`;
+        comboSide.style.width = '76px';
+
+        const rotationState = rotation.getState();
+        rotationSide.hidden = rotationState.pendingRotations <= 0;
+        if (!rotationSide.hidden) {
+            document.getElementById('rotationSideCount').innerText =
+                t('completion.multiplier', {value: rotationState.pendingRotations});
+            document.getElementById('rotationSidePoints').innerText =
+                Math.round(rotationState.pendingBasePoints).toLocaleString('en-GB');
+            rotationSide.style.left = `${Math.min(
+                gameArea.clientWidth - 84, centreX + 74
+            )}px`;
+            rotationSide.style.top = `${centreY}px`;
+        }
+    }
+
+}
+
+function eventContext() {
+
+    return {
+        timeSeconds: gameState.levelElapsedSeconds,
+        frame: gameState.frame,
+    };
+
+}
+
+function capturePreStepPlayerState() {
+
+    const position = newPlayer.getPosVector();
+    const linearVelocity = newPlayer.getLinearVelocity();
+    preStepPlayerState = {
+        position: {x: position.x, y: position.y, z: position.z},
+        linearVelocity,
+        angularVelocity: newPlayer.getAngularVelocity(),
+        speed: Math.hypot(
+            linearVelocity.x,
+            linearVelocity.y,
+            linearVelocity.z
+        ),
+    };
+
+}
 
 function currentLevel() {
 
-    return levels.getLevel(gameState.level);
+    return validateLevel(levels.getLevel(gameState.level));
 
 }
 
@@ -81,17 +372,50 @@ function resetLevel(startImmediately) {
     gameState.levelComplete = false;
     gameState.gameOver = false;
     gameState.score = 0;
-    gameState.falls = 0;
     gameState.levelElapsedSeconds = 0;
     gameState.timeRemainingSeconds = level.timeLimitSeconds;
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
+    gameState.earlyFinal = false;
+    gameState.phase = startImmediately ? 'playing' : 'preGame';
+    gameState.paused = false;
+    gameState.pausePhysics = false;
+    gameState.stepFrames = 0;
+    gameState.levelMode = level.mode;
+    gameState.levelVersion = level.version;
+    gameState.finalBreakdown = null;
+    gameState.completionScreen = 1;
+    gameState.completionNavReadyAt = 0;
+    gameState.finalCrossing = null;
+    gameState.record = recordStore.loadAnyVersion(level.number, level.version);
+    gameState.newRecords = [];
+    gameState.newRecordFields = [];
+    scoring = createScoringState({
+        ...gameConfig.scoring,
+        fallPenaltyPercent: level.fallPenaltyPercent,
+    });
+    checkpoints = createCheckpointTracker(level, {
+        ...gameConfig.checkpoints,
+        tileThickness: gameConfig.tile.thickness,
+    });
+    newGround.resetCheckpointVisuals();
     gameState.resetGraceSeconds = 0.3;
+    gameState.respawnLockoutSeconds = 0;
     gameState.collisionImpulse = 0;
     gameState.collisionImpulseMax = 0;
     displayedMessageState = null;
 
     newPlayer.reset(level.spawn, true);
+    scoring.reset();
+    lastScoringOutcome = null;
+    comboFinishedDisplay = null;
+    notifications.clear();
+    awards.reset();
+    rotation.reset();
+    gameplayEvents.reset(
+        startImmediately ? 'levelStart' : 'levelReset',
+        eventContext()
+    );
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
     clock.getDelta();
 
@@ -99,19 +423,102 @@ function resetLevel(startImmediately) {
 
 function respawnPlayer() {
 
-    gameState.resetGraceSeconds = 0.3;
+    gameState.resetGraceSeconds = Math.max(
+        0.3,
+        gameConfig.respawn.lockoutSeconds
+    );
+    gameState.respawnLockoutSeconds = gameConfig.respawn.lockoutSeconds;
+    rotation.discard();
     newPlayer.reset(respawnPosition, true);
+    gameplayEvents.reset('respawn', eventContext());
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
 
+}
+
+function updateRespawnMessage() {
+
+    const element = document.getElementById('respawnMessage');
+    if (element) {
+        element.hidden = !(
+            gameState.gameRunning &&
+            gameState.respawnLockoutSeconds > 0
+        );
+    }
+
+}
+
+function buildFinalBreakdown(result, awardState, mode) {
+    const crossing = gameState.finalCrossing || {};
+    const timeRemaining = mode === 'goal' ?
+        Math.max(0, gameState.timeRemainingSeconds) : 0;
+    const bonus = {
+        timeRemainingSeconds: timeRemaining,
+        timeBonus: mode === 'goal' ? Math.round(
+            timeRemaining * gameConfig.checkpoints.timeBonusPointsPerSecond
+        ) : 0,
+        allSixBlocks: awardState.allSixBlocks,
+        allSixFacesBonus: awardState.allSixFacesBonusTotal,
+        goalHeight: mode === 'goal' ? (crossing.centreSeparation || 0) : 0,
+        goalHeightBonus: mode === 'goal' ? Math.round(
+            (crossing.centreSeparation || 0) *
+            gameConfig.checkpoints.goalHeightPointsPerUnit
+        ) : 0,
+        goalSpeed: mode === 'goal' ? (crossing.overallSpeed || 0) : 0,
+        goalSpeedBonus: mode === 'goal' ? Math.round(
+            (crossing.overallSpeed || 0) *
+            gameConfig.checkpoints.goalSpeedPointsPerUnit
+        ) : 0,
+    };
+    bonus.totalBonus = bonus.timeBonus + bonus.allSixFacesBonus +
+        bonus.goalHeightBonus + bonus.goalSpeedBonus;
+    return {
+        mode,
+        bankedScore: result.bankedScore,
+        sessionScore: result.bankedScore,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+        bestBankedComboPoints: result.bestBankedComboPoints || 0,
+        highestBankedComboActions: result.highestBankedComboActions || 0,
+        highestBankedMultiplier: result.highestBankedMultiplier || 0,
+        categoryStats: result.categoryStats || {},
+        fallPenaltyTotal: result.fallPenaltyTotal || 0,
+        fallCount: result.fallCount || 0,
+        lostComboPotentialTotal: result.lostComboPotentialTotal || 0,
+        facesTouched: awardState.facesTouched,
+        bonus,
+        totalBonus: bonus.totalBonus,
+        totalScore: result.bankedScore + bonus.totalBonus,
+        finalScore: result.bankedScore + bonus.totalBonus,
+    };
 }
 
 function finishLevel() {
 
     gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
-    gameState.score = scoreForCompletion(
-        gameState.timeRemainingSeconds,
-        gameState.falls
+    addPendingRotationsToCombo('finalCheckpoint');
+    const awardState = awards.getState();
+    const provisional = buildFinalBreakdown(
+        {bankedScore: 0}, awardState, 'goal'
     );
+    const result = scoring.finalise({
+        mode: 'goal',
+        successful: true,
+        timeSeconds: gameState.levelElapsedSeconds,
+        finalBreakdownPoints: provisional.totalBonus,
+    });
+    gameState.finalBreakdown = buildFinalBreakdown(result, awardState, 'goal');
+    gameState.score = gameState.finalBreakdown.sessionScore;
+    gameState.completionScreen = 1;
+    gameState.completionNavReadyAt = performance.now() + 700;
+    const stored = recordStore.update(currentLevel(), {
+        ...result,
+        finalScore: gameState.finalBreakdown.totalScore,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+    });
+    gameState.record = stored.record;
+    gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
+    gameState.pausePhysics = true;
+    gameState.phase = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -120,8 +527,47 @@ function finishLevel() {
 
 function timeOut() {
 
+    const level = currentLevel();
     gameState.timeRemainingSeconds = 0;
-    gameState.gameOver = true;
+    gameState.completionTimeSeconds = gameState.levelElapsedSeconds;
+    if (level.mode === 'trick') {
+        const awardState = awards.getState();
+        const provisional = buildFinalBreakdown(
+            {bankedScore: 0}, awardState, 'trick'
+        );
+        const result = scoring.finalise({
+            mode: 'trick',
+            timeSeconds: gameState.levelElapsedSeconds,
+            finalBreakdownPoints: provisional.totalBonus,
+        });
+        gameState.finalBreakdown =
+            buildFinalBreakdown(result, awardState, 'trick');
+        gameState.score = gameState.finalBreakdown.sessionScore;
+        gameState.completionScreen = 1;
+        gameState.completionNavReadyAt = performance.now() + 700;
+        const stored = recordStore.update(level, {
+            ...result,
+            finalScore: gameState.finalBreakdown.totalScore,
+            completionTimeSeconds: gameState.completionTimeSeconds,
+        });
+        gameState.record = stored.record;
+        gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
+        gameState.levelComplete = true;
+        gameState.pausePhysics = true;
+        gameState.phase = 'levelComplete';
+    } else {
+        scoring.finalise({
+            mode: 'goal',
+            successful: false,
+            reason: 'goalTimeout',
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        gameState.score = scoring.getState().bankedScore;
+        gameState.gameOver = true;
+        gameState.pausePhysics = true;
+        gameState.phase = 'gameOver';
+    }
     gameState.gameRunning = false;
     newPlayer.stop();
 
@@ -134,16 +580,30 @@ function updateMessageArea() {
     if (gameState.preGame) {
         messageState = 'preGame';
     } else if (gameState.levelComplete) {
-        messageState = 'levelComplete';
+        messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
     }
 
     const messageArea = document.getElementById('messageArea');
     messageArea.hidden = messageState === null;
+    // Completion buttons must never linger into gameplay (e.g. over the
+    // mobile THRUST button after End -> start).
+    const showCompletionButtons = Boolean(gameState.levelComplete);
+    for (const id of ['completionBackButton', 'completionNextButton']) {
+        const button = document.getElementById(id);
+        if (button && !showCompletionButtons) {
+            button.hidden = true;
+        }
+    }
+    const touchControls = document.getElementById('touchControls');
+    if (touchControls) {
+        touchControls.style.visibility = showCompletionButtons ?
+            'hidden' : '';
+    }
 
     if (messageState && messageState !== displayedMessageState) {
-        htmlSetup.populatePlayerArea(messageState);
+        htmlSetup.populatePlayerArea(messageState.split(':')[0]);
         displayedMessageState = messageState;
     }
 
@@ -187,7 +647,20 @@ let start = function () {
 // start() has created the physics world, level and player, reset the game
 // to its pre-game state and rendered the first frame. The loading screen
 // independently enforces its four-second minimum display time.
+function applyLoadingStrings() {
+    document.title = t('loading.title');
+    const setText = (id, key) => {
+        const element = document.getElementById(id);
+        if (element) element.innerText = t(key);
+    };
+    setText('loadingText', 'loading.loading');
+    setText('loadingErrorTitle', 'loading.couldNotStart');
+    setText('loadingErrorMessage', 'loading.loadingFailed');
+    setText('loadingReload', 'loading.reload');
+}
+
 function initialiseGame() {
+    applyLoadingStrings();
 
     // Wrap Ammo in a native promise. Ammo's Emscripten module is itself
     // thenable and Ammo().then(...) returns that module, so passing it to
@@ -242,6 +715,16 @@ let renderFrame = function () {
     // Clamp long frames, such as returning from another browser tab, so
     // physics and the timer do not jump forwards all at once.
     let deltaTime = Math.min(clock.getDelta(), 0.05);
+    if (gameState.paused) {
+        if ((gameState.stepFrames || 0) > 0) {
+            gameState.stepFrames--;
+            deltaTime = 1 / 60;
+        } else {
+            deltaTime = 0;
+        }
+    }
+    scoring.updateConfig(gameConfig.scoring);
+    awards.updateOptions(gameConfig.awards);
     gameState.gameTimeDelta = deltaTime;
     gameState.gameTime += deltaTime;
 
@@ -252,6 +735,31 @@ let renderFrame = function () {
     if (gameState.frame > 100) {
         if (gameState.fps > gameState.fpsMax) {gameState.fpsMax = gameState.fps;}
         if (gameState.fps < gameState.fpsMin) {gameState.fpsMin = gameState.fps;}
+    }
+
+    if (gameState.completionNav) {
+        const nav = gameState.completionNav;
+        gameState.completionNav = null;
+        if (gameState.levelComplete &&
+            performance.now() >= (gameState.completionNavReadyAt || 0)) {
+            gameState.completionNavReadyAt = performance.now() + 350;
+            if (nav === 'back') {
+                gameState.completionScreen = Math.max(
+                    1, (gameState.completionScreen || 1) - 1
+                );
+            } else if ((gameState.completionScreen || 1) < 3) {
+                gameState.completionScreen =
+                    (gameState.completionScreen || 1) + 1;
+            } else {
+                resetLevel(false);
+            }
+        }
+    }
+
+    if (gameState.levelComplete && gameState.finalBreakdown) {
+        gameState.score = (gameState.completionScreen || 1) === 1 ?
+            gameState.finalBreakdown.sessionScore :
+            gameState.finalBreakdown.totalScore;
     }
 
     if (gameState.startRequested) {
@@ -270,9 +778,16 @@ let renderFrame = function () {
             0,
             gameState.resetGraceSeconds - deltaTime
         );
+        gameState.respawnLockoutSeconds = Math.max(
+            0,
+            gameState.respawnLockoutSeconds - deltaTime
+        );
 
-        newPlayer.move(deltaTime);
-        newPlayer.regenHealth(deltaTime);
+        if (gameState.respawnLockoutSeconds > 0) {
+            newPlayer.stop();
+        } else {
+            newPlayer.move(deltaTime);
+        }
         newPlayer.regenThrust(deltaTime);
 
         if (gameState.timeRemainingSeconds <= 0) {
@@ -282,8 +797,18 @@ let renderFrame = function () {
     }
 
     if (!gameState.pausePhysics) {
+        capturePreStepPlayerState();
         updatePhysics(deltaTime);
         detectCollisions(deltaTime);
+        if (gameState.gameRunning) {
+            const rotationState = rotation.observe(
+                newPlayer.getRotQuaternion(),
+                gameplayEvents.isAirborne()
+            );
+            if (rotationState.newHalfRotations > 0) {
+                scoring.extendCombo(gameState.levelElapsedSeconds);
+            }
+        }
     }
 
     // Ammo's motion state can report the pre-reset position for a frame.
@@ -292,39 +817,82 @@ let renderFrame = function () {
     if (gameState.gameRunning && gameState.resetGraceSeconds <= 0) {
 
         const playerPosition = newPlayer.getPosVector();
-        const currentBlock = newGround.getBlockAtPosition(playerPosition);
-
-        if (
-            currentBlock &&
-            currentBlock.type === 'checkpoint' &&
-            newPlayer.isGrounded() &&
-            !gameState.checkpointReached
-        ) {
-            gameState.checkpointReached = true;
-            respawnPosition = {
-                x: currentBlock.x,
-                y: currentBlock.top + 2,
-                z: currentBlock.z,
-            };
+        const fromPosition = preStepPlayerState ?
+            preStepPlayerState.position : playerPosition;
+        const checkpointResults = checkpoints.observeSegment(
+            fromPosition,
+            playerPosition,
+            {
+                overallSpeed: newPlayer.getSpeed(),
+                playerHalfExtents: {
+                    x: gameConfig.player.dimensions.width / 2,
+                    y: gameConfig.player.dimensions.height / 2,
+                    z: gameConfig.player.dimensions.length / 2,
+                },
+                playerQuaternion: newPlayer.getRotQuaternion(),
+            }
+        );
+        let finished = false;
+        for (const result of checkpointResults) {
+            gameplayEvents.emit('checkpointCrossed', {
+                blockId: result.checkpointId,
+                checkpointKind: result.kind,
+                centreSeparation: result.centreSeparation,
+                overallSpeed: result.overallSpeed,
+                crossingPoint: result.crossingPoint,
+                preStepLinearVelocity: preStepPlayerState ?
+                    preStepPlayerState.linearVelocity : null,
+            }, eventContext());
+            if (result.type === 'checkpoint') {
+                gameState.checkpointReached = true;
+                respawnPosition = result.respawnPosition;
+                newGround.setCheckpointVisited(result.checkpointId);
+                scoring.addEvent({
+                    type: 'checkpoint',
+                    basePoints: result.basePoints,
+                    timeSeconds: gameState.levelElapsedSeconds,
+                    checkpointId: result.checkpointId,
+                    varietyKey: `checkpoint:${result.checkpointId}`,
+                });
+                notify(
+                    t('notifications.checkpoint', {visited: result.visitedCount, required: result.requiredCount}),
+                    'trick',
+                    result.basePoints,
+                    `checkpoint:${result.checkpointId}`
+                );
+            } else if (result.type === 'finalCheckpoint') {
+                gameState.finalCrossing = result;
+                finished = true;
+            } else if (result.type === 'earlyFinal') {
+                gameState.earlyFinal = true;
+                gameState.score = 0;
+                gameState.gameOver = true;
+                gameState.pausePhysics = true;
+                gameState.phase = 'gameOver';
+                gameState.gameRunning = false;
+                rotation.discard();
+                newPlayer.stop();
+                notify(t('notifications.checkpointsMissing'), 'penalty', null,
+                    'earlyFinal');
+            }
         }
-
-        if (currentBlock && currentBlock.type === 'finish') {
+        if (finished) {
             finishLevel();
         } else if (
-            playerPosition.y < gameConfig.player.movement.fallY ||
-            newPlayer.getHealth() <= 0
+            playerPosition.y < gameConfig.player.movement.fallY
         ) {
-            gameState.falls++;
-            gameState.levelElapsedSeconds +=
-                gameConfig.player.movement.fallTimePenaltySeconds;
-            gameState.timeRemainingSeconds =
-                currentLevel().timeLimitSeconds - gameState.levelElapsedSeconds;
-
-            if (gameState.timeRemainingSeconds <= 0) {
-                timeOut();
-            } else {
-                respawnPlayer();
-            }
+            gameplayEvents.emit('fellOutOfWorld', {
+                reason: 'belowFallY',
+                position: {
+                    x: playerPosition.x,
+                    y: playerPosition.y,
+                    z: playerPosition.z,
+                },
+                overallSpeed: newPlayer.getSpeed(),
+            }, eventContext());
+            scoring.applyFall(gameState.levelElapsedSeconds);
+            gameState.score = scoring.getState().bankedScore;
+            respawnPlayer();
         }
 
     }
@@ -337,7 +905,50 @@ let renderFrame = function () {
 
     updateMessageArea();
     gameCamera.render(renderer, scene);
-    debug.write();
+    if (gameState.gameRunning) {
+        const angularVelocity = newPlayer.getAngularVelocity();
+        const quaternion = newPlayer.getRotQuaternion();
+        const upDot = 1 - 2 * (
+            quaternion.x * quaternion.x +
+            quaternion.z * quaternion.z
+        );
+        const edgeLanding = awards.observeEdgeLanding({
+            hasContact: !gameplayEvents.isAirborne(),
+            upDot,
+            linearSpeed: newPlayer.getSpeed(),
+            angularSpeed: Math.hypot(
+                angularVelocity.x,
+                angularVelocity.y,
+                angularVelocity.z
+            ),
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        if (edgeLanding) {
+            scoring.addEvent({
+                type: 'edgeLanding',
+                basePoints: edgeLanding.basePoints,
+                timeSeconds: gameState.levelElapsedSeconds,
+                varietyKey: 'edgeLanding',
+            });
+            notify(t('notifications.edgeLanding'), 'trick', edgeLanding.basePoints,
+                `edgeLanding:${gameState.levelElapsedSeconds}`);
+        }
+        const stableLanding = awards.observeStability({
+            hasContact: !gameplayEvents.isAirborne(),
+            linearSpeed: newPlayer.getSpeed(),
+            angularSpeed: Math.hypot(
+                angularVelocity.x,
+                angularVelocity.y,
+                angularVelocity.z
+            ),
+            timeSeconds: gameState.levelElapsedSeconds,
+        });
+        scoring.update(gameState.levelElapsedSeconds, {stableLanding});
+        gameState.score = scoring.getState().bankedScore;
+    }
+    updateRespawnMessage();
+    updateNotificationsAndComboHud();
+    debug.write(gameplayEvents, scoring, rotation, awards);
     hud.write();
 
     if (renderLoopStarted) {
@@ -389,10 +1000,21 @@ function updatePhysics(deltaTime){
 function detectCollisions(deltaTime) {
 
     gameState.collisionImpulse = 0;
+    const contactsByBlockId = new Map();
 
     for (let i = 0; i < dispatcher.getNumManifolds(); i++) {
 
         const manifold = dispatcher.getManifoldByIndexInternal(i);
+        const body0 = manifold.getBody0();
+        const body1 = manifold.getBody1();
+        const userIndex0 = body0.getUserIndex();
+        const userIndex1 = body1.getUserIndex();
+        const playerIsBody0 = userIndex0 === newPlayer.getUserIndex();
+        const playerIsBody1 = userIndex1 === newPlayer.getUserIndex();
+        const blockUserIndex = playerIsBody0 ? userIndex1 :
+            (playerIsBody1 ? userIndex0 : null);
+        const runtimeBlock = blockUserIndex === null ? null :
+            newGround.getRuntimeBlockByUserIndex(blockUserIndex);
 
         for (let j = 0; j < manifold.getNumContacts(); j++) {
 
@@ -407,13 +1029,103 @@ function detectCollisions(deltaTime) {
                 gameState.collisionImpulseMax = impulse;
             }
 
-            if (gameState.gameRunning && impulse > 250) {
-                newPlayer.decreaseHealth(
-                    gameConfig.player.health.collisionHealthLoss * deltaTime
-                );
+            // Indestructible player: impacts do not damage the player.
+            // Impact scoring is a later step.
+
+            if (!runtimeBlock || point.getDistance() > 0.05) {
+                continue;
             }
+
+            // Ammo's normalWorldOnB points from body B towards body A.
+            // Convert it to the block's outward normal, then into block-local
+            // space so angled blocks still classify as top/side/bottom.
+            const ammoNormal = point.get_m_normalWorldOnB();
+            const blockIsBody1 = playerIsBody0;
+            const outwardNormal = new THREE.Vector3(
+                ammoNormal.x(),
+                ammoNormal.y(),
+                ammoNormal.z()
+            );
+            if (!blockIsBody1) {
+                outwardNormal.multiplyScalar(-1);
+            }
+            const normalLocal = outwardNormal.clone().applyQuaternion(
+                runtimeBlock.mesh.quaternion.clone().inverse()
+            );
+            const localPoint = blockIsBody1 ?
+                point.get_m_localPointB() : point.get_m_localPointA();
+            const worldPoint = blockIsBody1 ?
+                point.get_m_positionWorldOnB() :
+                point.get_m_positionWorldOnA();
+
+            let contact = contactsByBlockId.get(runtimeBlock.id);
+            if (!contact) {
+                contact = {
+                    blockId: runtimeBlock.id,
+                    blockType: runtimeBlock.type,
+                    points: [],
+                    maxImpulse: 0,
+                    totalImpulse: 0,
+                    outwardNormalTotal: new THREE.Vector3(),
+                    outwardNormalWeight: 0,
+                };
+                contactsByBlockId.set(runtimeBlock.id, contact);
+            }
+
+            contact.points.push({
+                normalLocal: {
+                    x: normalLocal.x,
+                    y: normalLocal.y,
+                    z: normalLocal.z,
+                },
+                localPoint: {
+                    x: localPoint.x(),
+                    y: localPoint.y(),
+                    z: localPoint.z(),
+                },
+                worldPoint: {
+                    x: worldPoint.x(),
+                    y: worldPoint.y(),
+                    z: worldPoint.z(),
+                },
+                impulse,
+                distance: point.getDistance(),
+            });
+            contact.maxImpulse = Math.max(contact.maxImpulse, impulse);
+            contact.totalImpulse += Math.max(0, impulse);
+            const weight = 1 + Math.max(0, impulse);
+            contact.outwardNormalTotal.addScaledVector(outwardNormal, weight);
+            contact.outwardNormalWeight += weight;
 
         }
     }
+
+    const contacts = [...contactsByBlockId.values()].map((contact) => {
+        const outwardNormal = contact.outwardNormalWeight ?
+            contact.outwardNormalTotal
+                .divideScalar(contact.outwardNormalWeight)
+                .normalize() :
+            new THREE.Vector3();
+        const velocity = preStepPlayerState ?
+            preStepPlayerState.linearVelocity : {x: 0, y: 0, z: 0};
+        return {
+            blockId: contact.blockId,
+            blockType: contact.blockType,
+            points: contact.points,
+            maxImpulse: contact.maxImpulse,
+            totalImpulse: contact.totalImpulse,
+            preStepLinearVelocity: velocity,
+            preStepAngularVelocity: preStepPlayerState ?
+                preStepPlayerState.angularVelocity : null,
+            preStepSpeed: preStepPlayerState ? preStepPlayerState.speed : null,
+            closingSpeed: -(
+                (velocity.x * outwardNormal.x) +
+                (velocity.y * outwardNormal.y) +
+                (velocity.z * outwardNormal.z)
+            ),
+        };
+    });
+
+    gameplayEvents.observeContacts(contacts, eventContext());
 
 };

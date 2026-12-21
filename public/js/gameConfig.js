@@ -1,5 +1,22 @@
 let gameConfig = {
 
+    build: {
+
+        // Build identification, not a release version. Update date/time
+        // (Europe/London) and step for each meaningful push so what is on
+        // screen can be tracked against GitHub. Base release is the
+        // v0.2 release prepared 21 Dec 2026.
+        baseVersion: '0.2.0',
+        baseRelease: 'v0.2',
+        dateLabel: '21 Dec',
+        timeLabel: '15:29',
+        dateCompact: '20261221',
+        timeCompact: '1529',
+        stepLabel: 'v0.2',
+        stepCompact: 'v02',
+
+    },
+
     window: {
 
         height: 720,
@@ -11,7 +28,7 @@ let gameConfig = {
 
         fov: 70,
         nearClip: 0.1,
-        farClip: 10001,
+        farClip: 11609,
         followOffset: {x: 0, y: 13, z: 20},
         lookAhead: {x: 0, y: 0, z: -6},
 
@@ -20,6 +37,90 @@ let gameConfig = {
     physics: {
 
         gravity: -12,
+
+    },
+
+    gameplayEvents: {
+
+        // Telemetry/event thresholds only for now. These do not award points.
+        impactMinImpulse: 250,
+        faceClearDominance: 0.8,
+        maxRecentEvents: 50,
+
+    },
+
+    scoring: {
+
+        // Step 3 playtest defaults.
+        comboWindowSeconds: 3,
+        stableLandingSeconds: 0.3,
+        fallPenaltyPercent: 10,
+        fallPenaltyMinimum: 1000,
+        varietyBonusPerDistinctType: 0,
+        repeatEventFactor: 1,
+
+    },
+
+    rotation: {
+
+        // Step 6 playtest defaults: first completed rotation in a sequence,
+        // plus increasing value for each additional spin before landing.
+        basePoints: 100,
+        incrementPerExtraRotation: 50,
+
+    },
+
+    awards: {
+
+        // Step 10 playtest defaults. Face values are top/side/bottom;
+        // all-six bonus is final-breakdown only, not live combo.
+        facePoints: {top: 100, side: 250, bottom: 1000},
+        allSixFacesBonus: 1000,
+        // Normal landings should not trigger: scoring threshold is well
+        // above the Step 2 impact-event telemetry threshold.
+        impactMinImpulse: 750,
+        impactPointsPerImpulse: 0.5,
+        stableLandingSeconds: 0.3,
+        stableMaxLinearSpeed: 0.5,
+        stableMaxAngularSpeed: 0.5,
+        // Edge landing: balanced on an edge, neither flat nor on a side.
+        edgeLandingPoints: 2500,
+        edgeLandingSeconds: 0.15,
+        edgeMinUpDot: 0.35,
+        edgeMaxUpDot: 0.9,
+        edgeMaxLinearSpeed: 1.5,
+        edgeMaxAngularSpeed: 1.5,
+
+    },
+
+    checkpoints: {
+
+        // Step 10 playtest defaults. Bonuses are uncapped and enter the
+        // combo, so they are multiplied when the combo banks.
+        basePoints: 500,
+        heightPointsPerUnit: 20,
+        speedPointsPerUnit: 50,
+        triggerHeight: 5,
+        timeBonusPointsPerSecond: 500,
+        goalHeightPointsPerUnit: 40,
+        goalSpeedPointsPerUnit: 100,
+
+    },
+
+    notifications: {
+
+        maxVisible: 6,
+        mergeWindowSeconds: 0.8,
+        lifetimeSeconds: 1.6,
+        comboFinishedSeconds: 1.6,
+
+    },
+
+    respawn: {
+
+        // Playtest default: central Respawn text while control is locked
+        // out. Timer keeps running during respawn.
+        lockoutSeconds: 0.8,
 
     },
 
@@ -39,14 +140,6 @@ let gameConfig = {
 
     player: {
 
-        health: {
-
-            initial: 100,
-            max: 100,
-            regenRate: 10, // per sec
-            collisionHealthLoss: 10,
-
-        },
 
         thrust: {
 
@@ -63,7 +156,6 @@ let gameConfig = {
 
             speed: 7.5,
             fallY: -14,
-            fallTimePenaltySeconds: 5,
 
         },
 

@@ -92,6 +92,9 @@ function addDebugHud() {
     addRule('#debugHud', 'width: min(300px, 70vw);');
     addRule('#debugHud', 'font-size: 10px;');
     addRule('#debugHud', 'z-index: 4;');
+    addRule('#debugHud', 'max-height: calc(100% - 96px);');
+    addRule('#debugHud', 'overflow-y: auto;');
+    addRule('#debugHud', 'box-sizing: border-box;');
     addRule('#tableContainer', 'margin: 5px;');
     addRule('#tableContainer', 'text-align: center;');
     addRule('h1', 'margin: 5px;');
@@ -103,23 +106,6 @@ function addDebugHud() {
     addRule('.bar', 'width: 3px;');
     addRule('.bar', 'text-align: center;');
     addRule('.bar', 'border: 1px solid #d3d3d3;');
-
-}
-
-function addPlayerHealthBarContainer() {
-
-    addRule('#healthBarContainer', 'margin-left: 10%;');
-    addRule('#healthBarContainer', 'margin-right: 10%;');
-    addRule('#healthBarContainer', 'border: 1px solid #d3d3d3;');
-    addRule('#healthBarContainer', 'height: 20px;');
-
-}
-  
-function addPlayerHealthBar() {
-
-    addRule('#healthBar', 'background-color: rgba(0, 200, 0, 0.5)');
-    addRule('#healthBar', 'height: 20px;');
-    addRule('#healthBar', 'width: 100%;');
 
 }
 
@@ -151,18 +137,8 @@ let cssSetup = {
         addPlayerHud();
         addMessageArea();
         addDebugHud();
-        addPlayerHealthBarContainer();
-        addPlayerHealthBar();
         addPlayerThrustBarContainer();
         addPlayerThrustBar();
-
-    },
-
-    displayHealth: function (x) {
-
-        if (x <= 0) {x = 0};
-        if (x >= 100) {x = 100};
-        editElementCSS('healthBar', 'width', `${x}%`);        
 
     },
 

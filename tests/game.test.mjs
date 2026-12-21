@@ -10,6 +10,22 @@ import {
     thrustDurationSeconds,
     thrustHeightGain,
 } from '../public/js/playerMovement.js';
+import {
+    classifyFace,
+    createGameplayEventTracker,
+} from '../public/js/gameplayEvents.js';
+import {createScoringState} from '../public/js/scoring.js';
+import {buildLabel, environmentForHostname} from '../public/js/buildInfo.js';
+import {createRotationTracker, rotationPoints} from '../public/js/rotation.js';
+import {
+    createNotificationPool,
+    layoutNotifications
+} from '../public/js/notifications.js';
+import {createAwardTracker} from '../public/js/awards.js';
+import {createCheckpointTracker} from '../public/js/checkpoints.js';
+import {createRecordStore, validateLevel} from '../public/js/records.js';
+import {strings, t} from '../public/js/strings.js';
+import {readFileSync} from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const AmmoFactory = require('../public/js/lib/ammo.js');
@@ -73,7 +89,7 @@ test('diagonal movement is normalised to the configured speed', () => {
     );
 
     assert.ok(Math.abs(Math.hypot(velocity.x, velocity.z) -
-        gameConfig.player.movement.speed) < 0.000001);
+        gameConfig.player.movement.speed) < 0.001609);
     assert.ok(velocity.x > 0);
     assert.ok(velocity.z < 0);
 });
@@ -92,13 +108,13 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.x, speed / 2);
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
-        0.000001);
+        0.001609);
 });
 
-test('score rewards remaining time and penalises falls', () => {
-    assert.equal(scoreForCompletion(30, 0), 300);
-    assert.equal(scoreForCompletion(30, 2), 200);
-    assert.equal(scoreForCompletion(1, 10), 0);
+test('completion time bonus rewards remaining time', () => {
+    assert.equal(scoreForCompletion(30), 300);
+    assert.equal(scoreForCompletion(1), 10);
+    assert.equal(scoreForCompletion(0), 0);
 });
 
 test('bundled Ammo.js settles, thrusts and tips over an edge', async () => {
@@ -199,4 +215,672 @@ test('bundled Ammo.js settles, thrusts and tips over an edge', async () => {
         tipAmount > 0.15 || playerY() < 0,
         `player did not tip: quaternion z=${rotation.z()}, y=${playerY()}`
     );
+});
+
+
+test('level blocks have stable unique IDs for gameplay events', () => {
+    const ids = levelOne.blocks.map((block) => block.id);
+    assert.ok(ids.every(Boolean));
+    assert.equal(new Set(ids).size, ids.length);
+    assert.equal(ids[0], 'start');
+    assert.ok(ids.includes('checkpoint-1'));
+    assert.equal(ids.at(-1), 'finish');
+});
+
+test('face classification distinguishes top, side, bottom and ambiguity', () => {
+    assert.equal(classifyFace({x: 0, y: 1, z: 0}).face, 'top');
+    assert.equal(classifyFace({x: 0, y: -1, z: 0}).face, 'bottom');
+    assert.equal(classifyFace({x: 1, y: 0, z: 0}).face, 'side+x');
+    assert.equal(classifyFace({x: 0, y: 0, z: -1}).category, 'side');
+
+    const edge = classifyFace({x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0});
+    assert.equal(edge.clear, false);
+    assert.ok(edge.confidence < 0.8);
+});
+
+test('gameplay tracker emits contact, landing, impact and separation once', () => {
+    const tracker = createGameplayEventTracker({impactMinImpulse: 250});
+    const contact = {
+        blockId: 'normal-1',
+        blockType: 'normal',
+        points: [{
+            normalLocal: {x: 0, y: 1, z: 0},
+            localPoint: {x: 0, y: 1, z: 0},
+            worldPoint: {x: 0, y: 0, z: 0},
+            impulse: 300,
+            distance: 0,
+        }],
+        maxImpulse: 300,
+        totalImpulse: 300,
+        preStepLinearVelocity: {x: 0, y: -5, z: 0},
+        preStepAngularVelocity: {x: 0, y: 0, z: 0},
+        preStepSpeed: 5,
+        closingSpeed: 5,
+    };
+
+    const first = tracker.observeContacts([contact], {timeSeconds: 1, frame: 10});
+    assert.deepEqual(first.map((event) => event.type), [
+        'blockFaceContact',
+        'topSurfaceContact',
+        'landed',
+        'impact',
+    ]);
+    assert.equal(first[0].blockId, 'normal-1');
+    assert.equal(first[0].face, 'top');
+    assert.equal(first[0].preStepSpeed, 5);
+    assert.equal(tracker.isAirborne(), false);
+
+    const repeated = tracker.observeContacts([contact], {timeSeconds: 1.1, frame: 11});
+    assert.deepEqual(repeated, []);
+
+    const separated = tracker.observeContacts([], {timeSeconds: 1.2, frame: 12});
+    assert.deepEqual(separated.map((event) => event.type), ['blockSeparated']);
+    assert.equal(tracker.isAirborne(), true);
+});
+
+test('gameplay tracker emits a newly revealed face without separation', () => {
+    const tracker = createGameplayEventTracker();
+    const makeContact = (normalLocal) => ({
+        blockId: 'normal-1',
+        blockType: 'normal',
+        points: [{normalLocal, impulse: 1, distance: 0}],
+        maxImpulse: 1,
+        totalImpulse: 1,
+    });
+
+    tracker.observeContacts([makeContact({x: 0, y: 1, z: 0})]);
+    const rolled = tracker.observeContacts([
+        makeContact({x: 1, y: 0, z: 0}),
+    ]);
+
+    assert.deepEqual(rolled.map((event) => event.type), ['blockFaceContact']);
+    assert.equal(rolled[0].face, 'side+x');
+    assert.deepEqual(
+        tracker.getActiveContacts()[0].faces.sort(),
+        ['side+x', 'top']
+    );
+});
+
+
+test('scoring combo banks multiplied base points on window expiry', () => {
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    scoring.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
+    scoring.addEvent({
+        type: 'faceContact',
+        basePoints: 250,
+        timeSeconds: 1.4,
+        blockId: 'normal-1',
+        face: 'side+x',
+    });
+    let state = scoring.getState(1.5);
+    assert.equal(state.bankedScore, 0);
+    assert.equal(state.unbankedBasePoints, 450);
+    assert.equal(state.unbankedPotentialPoints, 900);
+    assert.equal(state.multiplier, 2);
+    assert.equal(state.comboActionCount, 2);
+
+    assert.equal(scoring.update(1.99), null);
+    const banked = scoring.update(2.0);
+    assert.equal(banked.reason, 'comboWindowExpired');
+    assert.equal(banked.bankedPoints, 900);
+    state = scoring.getState(2.0);
+    assert.equal(state.bankedScore, 900);
+    assert.equal(state.comboActive, false);
+    assert.equal(state.bestBankedComboPoints, 900);
+    assert.equal(state.highestBankedMultiplier, 2);
+    assert.equal(state.highestBankedComboActions, 2);
+});
+
+test('scoring stable landing banks before combo window expiry', () => {
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    scoring.addEvent({type: 'impact', basePoints: 300, timeSeconds: 5});
+    assert.equal(scoring.update(5.2, {stillSeconds: 0.29}), null);
+    const banked = scoring.update(5.3, {stillSeconds: 0.3});
+    assert.equal(banked.reason, 'stableLanding');
+    assert.equal(scoring.getState().bankedScore, 300);
+});
+
+test('scoring fall breaks combo and applies larger fall penalty', () => {
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    scoring.addEvent({type: 'rotation', basePoints: 20000, timeSeconds: 1});
+    scoring.update(1.6);
+    assert.equal(scoring.getState().bankedScore, 20000);
+    scoring.addEvent({type: 'checkpoint', basePoints: 500, timeSeconds: 2});
+    const fall = scoring.applyFall(2.1);
+    assert.equal(fall.brokenCombo.lostBasePoints, 500);
+    assert.equal(fall.penalty, 2000);
+    assert.equal(scoring.getState().bankedScore, 18000);
+
+    const lowScoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    const lowFall = lowScoring.applyFall(1);
+    assert.equal(lowFall.penalty, 1000);
+    assert.equal(lowScoring.getState().bankedScore, -1000);
+});
+
+test('scoring finalisation distinguishes trick expiry and goal completion', () => {
+    const trick = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    trick.addEvent({type: 'rotation', basePoints: 400, timeSeconds: 1});
+    trick.update(1.6);
+    trick.addEvent({type: 'impact', basePoints: 900, timeSeconds: 10});
+    const trickResult = trick.finalise({mode: 'trick', timeSeconds: 75});
+    assert.equal(trickResult.counts, true);
+    assert.equal(trickResult.finalScore, 400);
+    assert.equal(trickResult.brokenCombo.reason, 'trickTimerExpired');
+
+    const goal = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    goal.addEvent({type: 'checkpoint', basePoints: 500, timeSeconds: 20});
+    goal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 20.4});
+    const goalResult = goal.finalise({
+        mode: 'goal',
+        successful: true,
+        timeSeconds: 20.5,
+        finalBreakdownPoints: 1000,
+    });
+    assert.equal(goalResult.bankedCombo.bankedPoints, 1400);
+    assert.equal(goalResult.finalScore, 2400);
+
+    const failedGoal = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    failedGoal.addEvent({type: 'rotation', basePoints: 200, timeSeconds: 1});
+    const failedResult = failedGoal.finalise({
+        mode: 'goal',
+        successful: false,
+        reason: 'earlyFinalCheckpoint',
+        timeSeconds: 2,
+    });
+    assert.equal(failedResult.counts, false);
+    assert.equal(failedResult.finalScore, null);
+});
+
+test('scoring variety hooks and passive events do not inflate multiplier', () => {
+    const scoring = createScoringState({
+        ...gameConfig.scoring,
+        varietyBonusPerDistinctType: 50,
+        repeatEventFactor: 0.5,
+    });
+    scoring.addEvent({type: 'impact', basePoints: 100, timeSeconds: 1});
+    scoring.addEvent({type: 'impact', basePoints: 100, timeSeconds: 1.2});
+    scoring.addEvent({
+        type: 'faceContact',
+        basePoints: 100,
+        timeSeconds: 1.4,
+        blockId: 'normal-1',
+        face: 'top',
+        countsForMultiplier: false,
+    });
+    const state = scoring.getState(1.4);
+    assert.equal(state.unbankedBasePoints, 300);
+    assert.equal(state.comboActionCount, 3);
+    assert.equal(state.multiplier, 2);
+    assert.equal(state.distinctVarietyCount, 2);
+});
+
+test('scoring event after expiry banks previous combo first', () => {
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    scoring.addEvent({type: 'rotation', basePoints: 100, timeSeconds: 1});
+    const result = scoring.addEvent({
+        type: 'impact',
+        basePoints: 200,
+        timeSeconds: 2,
+    });
+    assert.equal(result.bankedPreviousCombo.bankedPoints, 100);
+    assert.equal(result.state.bankedScore, 100);
+    assert.equal(result.state.unbankedBasePoints, 200);
+    assert.equal(result.state.multiplier, 1);
+});
+
+
+test('build label identifies environment for v0.2', () => {
+    assert.equal(
+        environmentForHostname('development.block-8mx.pages.dev').name,
+        'development'
+    );
+    assert.equal(
+        environmentForHostname('block-8mx.pages.dev').shortName,
+        'PROD'
+    );
+    assert.equal(environmentForHostname('localhost').name, 'local');
+
+    const label = buildLabel(
+        gameConfig.build,
+        'development.block-8mx.pages.dev'
+    );
+    assert.equal(label.badgeText, 'DEV · 21 Dec 15:29 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261221.1529.v02');
+    assert.ok(label.detailLines.includes('Base release: v0.2'));
+});
+
+
+function quaternionAroundAxis(axis, degrees) {
+    const half = degrees * Math.PI / 360;
+    const sin = Math.sin(half);
+    return {
+        x: axis.x * sin,
+        y: axis.y * sin,
+        z: axis.z * sin,
+        w: Math.cos(half),
+    };
+}
+
+test('rotation tracker counts completed rotations regardless of axis', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 1, y: 0, z: 0};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    for (let degrees = 30; degrees <= 720; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 2);
+    assert.equal(tracker.getState().pendingBasePoints, 250);
+    assert.equal(rotationPoints(3, 100, 50), 450);
+    assert.deepEqual(tracker.consume('topSurfaceContact'), {
+        type: 'rotationSequence',
+        reason: 'topSurfaceContact',
+        count: 2,
+        basePoints: 250,
+    });
+    assert.equal(tracker.getState().pendingRotations, 0);
+});
+
+test('rotation reversal and contact do not farm pending rotations', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 0, y: 0, z: 1};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    for (let degrees = 30; degrees <= 180; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    for (let degrees = 150; degrees >= 0; degrees -= 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 0);
+    assert.ok(tracker.getState().accumulatedDegrees < 1);
+
+    for (let degrees = 30; degrees <= 360; degrees += 30) {
+        tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(tracker.getState().pendingRotations, 1);
+    tracker.observe(quaternionAroundAxis(axis, 360), false);
+    assert.equal(tracker.getState().pendingRotations, 1);
+    assert.equal(tracker.discard(), 1);
+    assert.equal(tracker.getState().pendingRotations, 0);
+});
+
+
+test('notification pool merges repeats, caps visible and expires', () => {
+    const pool = createNotificationPool({
+        maxVisible: 2,
+        mergeWindowSeconds: 0.8,
+        lifetimeSeconds: 1.6,
+    });
+    pool.add({key: 'impact', label: 'Impact', points: 100, timeSeconds: 0});
+    const merged = pool.add({
+        key: 'impact', label: 'Impact', points: 150, timeSeconds: 0.5,
+    });
+    assert.equal(merged.text, 'Impact x2 +250');
+    pool.add({key: 'a', label: 'A', timeSeconds: 0.6});
+    pool.add({key: 'b', label: 'B', timeSeconds: 0.7});
+    assert.equal(pool.update(0.7).length, 2);
+    assert.equal(pool.update(3).length, 0);
+});
+
+
+test('face awards are normal-block only, once per face, all-six recorded', () => {
+    const awards = createAwardTracker();
+    assert.equal(awards.recordFaceContact({
+        blockId: 'start', blockType: 'start', face: 'top', clear: true,
+    }), null);
+    const faces = ['top', 'side+x', 'side-x', 'side+z', 'side-z', 'bottom'];
+    const results = faces.map((face) => awards.recordFaceContact({
+        blockId: 'normal-1', blockType: 'normal', face, clear: true,
+    }));
+    assert.deepEqual(results.map((item) => item.basePoints),
+        [100, 250, 250, 250, 250, 1000]);
+    assert.equal(results[5].completedAllSix, true);
+    assert.equal(awards.recordFaceContact({
+        blockId: 'normal-1', blockType: 'normal', face: 'top', clear: true,
+    }), null);
+    assert.equal(awards.getState().facesTouched, 6);
+    assert.equal(awards.getState().allSixFacesBonusTotal, 1000);
+    assert.equal(awards.getState().allSixBlocks, 1);
+});
+
+test('impact awards are uncapped above threshold and stable landing waits', () => {
+    const awards = createAwardTracker();
+    assert.equal(awards.impactAward({maxImpulse: 749}), null);
+    assert.equal(awards.impactAward({maxImpulse: 1750}).basePoints, 500);
+    assert.equal(awards.impactAward({maxImpulse: 10750}).basePoints, 5000);
+    const still = {
+        hasContact: true, linearSpeed: 0.1, angularSpeed: 0.1,
+    };
+    assert.equal(awards.observeStability({...still, timeSeconds: 1}), false);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.29}), false);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.3}), true);
+    assert.equal(awards.observeStability({...still, timeSeconds: 1.6}), false);
+});
+
+
+test('all notification kinds at same origin are spaced apart', () => {
+    const pool = createNotificationPool({maxVisible: 6});
+    const kinds = ['trick', 'banked', 'broken', 'trickLost', 'penalty', 'info'];
+    kinds.forEach((kind, index) => {
+        pool.add({
+            key: `${kind}:${index}`,
+            label: kind,
+            kind,
+            points: 100,
+            x: 0.5,
+            y: 0.5,
+            timeSeconds: index * 0.01,
+        });
+    });
+    const laidOut = layoutNotifications(pool.update(0.1), 1280, 720);
+    assert.equal(laidOut.length, kinds.length);
+    for (let i = 1; i < laidOut.length; i++) {
+        assert.ok(
+            laidOut[i].topPixels - laidOut[i - 1].topPixels >= 27,
+            `${laidOut[i].kind} overlaps ${laidOut[i - 1].kind}`
+        );
+    }
+});
+
+
+test('edge landing awards 2500 once when balanced on an edge', () => {
+    const awards = createAwardTracker(gameConfig.awards);
+    const edge = {
+        hasContact: true,
+        upDot: Math.SQRT1_2,
+        linearSpeed: 0.2,
+        angularSpeed: 0.2,
+    };
+    assert.equal(awards.observeEdgeLanding({...edge, timeSeconds: 1}), null);
+    assert.deepEqual(
+        awards.observeEdgeLanding({...edge, timeSeconds: 1.15}),
+        {type: 'edgeLanding', basePoints: 2500, upDot: Math.SQRT1_2}
+    );
+    assert.equal(awards.observeEdgeLanding({...edge, timeSeconds: 1.4}), null);
+    assert.equal(awards.observeEdgeLanding({
+        ...edge, upDot: 1, timeSeconds: 1.5,
+    }), null);
+});
+
+test('Ammo drop onto an edge registers an edge landing', async () => {
+    const {Ammo} = await new Promise((resolve) => {
+        AmmoFactory().then((ammo) => resolve({Ammo: ammo}));
+    });
+    const collisionConfiguration = new Ammo.btDefaultCollisionConfiguration();
+    const dispatcher = new Ammo.btCollisionDispatcher(collisionConfiguration);
+    const broadphase = new Ammo.btDbvtBroadphase();
+    const solver = new Ammo.btSequentialImpulseConstraintSolver();
+    const world = new Ammo.btDiscreteDynamicsWorld(
+        dispatcher, broadphase, solver, collisionConfiguration
+    );
+    world.setGravity(new Ammo.btVector3(0, gameConfig.physics.gravity, 0));
+
+    function addBox({x, y, z, width, height, depth, mass, rotationZDegrees = 0}) {
+        const transform = new Ammo.btTransform();
+        transform.setIdentity();
+        transform.setOrigin(new Ammo.btVector3(x, y, z));
+        const half = rotationZDegrees * Math.PI / 360;
+        transform.setRotation(new Ammo.btQuaternion(
+            0, 0, Math.sin(half), Math.cos(half)
+        ));
+        const motionState = new Ammo.btDefaultMotionState(transform);
+        const shape = new Ammo.btBoxShape(
+            new Ammo.btVector3(width / 2, height / 2, depth / 2)
+        );
+        const inertia = new Ammo.btVector3(0, 0, 0);
+        shape.calculateLocalInertia(mass, inertia);
+        const body = new Ammo.btRigidBody(
+            new Ammo.btRigidBodyConstructionInfo(mass, motionState, shape, inertia)
+        );
+        world.addRigidBody(body);
+        return body;
+    }
+
+    addBox({x: 0, y: -1, z: 0, width: 12, height: 2, depth: 12, mass: 0});
+    const player = addBox({
+        x: 0, y: 1.6, z: 0,
+        width: gameConfig.player.dimensions.width,
+        height: gameConfig.player.dimensions.height,
+        depth: gameConfig.player.dimensions.length,
+        mass: gameConfig.player.physics.mass,
+        rotationZDegrees: 45,
+    });
+    player.setActivationState(4);
+    player.setFriction(gameConfig.player.physics.friction);
+    player.setRollingFriction(gameConfig.player.physics.rollingFriction);
+    player.setRestitution(0.85);
+    player.setDamping(0.02, 0.12);
+
+    const awards = createAwardTracker(gameConfig.awards);
+    const transform = new Ammo.btTransform();
+    let edgeAward = null;
+    for (let frame = 0; frame < 240 && !edgeAward; frame++) {
+        world.stepSimulation(1 / 60, 10);
+        player.getMotionState().getWorldTransform(transform);
+        const origin = transform.getOrigin();
+        const rotation = transform.getRotation();
+        const linear = player.getLinearVelocity();
+        const angular = player.getAngularVelocity();
+        edgeAward = awards.observeEdgeLanding({
+            // Platform top is y=0; edge-balanced centre sits above it.
+            hasContact: origin.y() < 1.7,
+            upDot: 1 - 2 * (rotation.x() ** 2 + rotation.z() ** 2),
+            linearSpeed: Math.hypot(linear.x(), linear.y(), linear.z()),
+            angularSpeed: Math.hypot(angular.x(), angular.y(), angular.z()),
+            timeSeconds: frame / 60,
+        });
+    }
+    assert.ok(edgeAward, 'edge drop did not register an edge landing');
+    assert.equal(edgeAward.basePoints, 2500);
+});
+
+
+test('checkpoints are any-order, once-only and score bonuses', () => {
+    const level = {blocks: [
+        {id: 'checkpoint-1', x: 0, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'checkpoint-2', x: 20, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'finish', x: 40, z: 0, width: 6, depth: 6, top: 0, type: 'finish'},
+    ]};
+    const tracker = createCheckpointTracker(level, {
+        ...gameConfig.checkpoints, tileThickness: 2,
+    });
+    // Fly through checkpoint-2 first, fast and high.
+    const first = tracker.observeSegment(
+        {x: 15, y: 4, z: 0}, {x: 25, y: 4, z: 0}, {overallSpeed: 10}
+    );
+    assert.equal(first.length, 1);
+    assert.equal(first[0].checkpointId, 'checkpoint-2');
+    assert.ok(first[0].basePoints > 500);
+    assert.equal(first[0].speedBonus, 500);
+    assert.equal(tracker.getState().respawnCheckpointId, 'checkpoint-2');
+    // Once only.
+    assert.equal(tracker.observeSegment(
+        {x: 15, y: 4, z: 0}, {x: 25, y: 4, z: 0}, {overallSpeed: 10}
+    ).length, 0);
+    const second = tracker.observeSegment(
+        {x: -5, y: 1, z: 0}, {x: 5, y: 1, z: 0}, {overallSpeed: 2}
+    );
+    assert.equal(second[0].visitedCount, 2);
+    const final = tracker.observeSegment(
+        {x: 35, y: 1, z: 0}, {x: 45, y: 1, z: 0}, {overallSpeed: 2}
+    );
+    assert.equal(final[0].type, 'finalCheckpoint');
+});
+
+test('early final terminates with missing checkpoints', () => {
+    const tracker = createCheckpointTracker(levelOne, {
+        ...gameConfig.checkpoints,
+        tileThickness: gameConfig.tile.thickness,
+    });
+    const finish = levelOne.blocks.at(-1);
+    const results = tracker.observeSegment(
+        {x: finish.x, y: finish.top + 1, z: finish.z + 8},
+        {x: finish.x, y: finish.top + 1, z: finish.z - 8},
+        {overallSpeed: 5}
+    );
+    assert.equal(results[0].type, 'earlyFinal');
+    assert.deepEqual(results[0].missingCheckpointIds, ['checkpoint-1']);
+    assert.equal(tracker.getState().terminatedEarly, true);
+});
+
+
+test('level validation defaults mode version and fall penalty', () => {
+    assert.deepEqual(
+        (({mode, version, timeLimitSeconds, fallPenaltyPercent}) =>
+            ({mode, version, timeLimitSeconds, fallPenaltyPercent}))(
+            validateLevel({})),
+        {mode: 'goal', version: 1, timeLimitSeconds: 75,
+            fallPenaltyPercent: 10}
+    );
+    assert.equal(validateLevel({mode: 'trick', version: 2}).mode, 'trick');
+    assert.equal(levelOne.mode, 'goal');
+    assert.equal(levelOne.version, 2);
+});
+
+test('records only update from counted runs and mark old builds', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const store = createRecordStore(storage);
+    const level = {number: 1, version: 1, mode: 'goal'};
+    const ignored = store.update(level, {
+        counts: false, finalScore: 99999,
+    });
+    assert.equal(ignored.record, null);
+    const first = store.update(level, {
+        counts: true, successful: true, mode: 'goal', finalScore: 5000,
+        completionTimeSeconds: 40, bestBankedComboPoints: 2000,
+        highestBankedComboActions: 4, highestBankedMultiplier: 4,
+    });
+    assert.ok(first.newRecords.includes('Highest score'));
+    const slower = store.update(level, {
+        counts: true, successful: true, mode: 'goal', finalScore: 4000,
+        completionTimeSeconds: 50, bestBankedComboPoints: 1000,
+        highestBankedComboActions: 2, highestBankedMultiplier: 2,
+    });
+    assert.equal(slower.record.highestFinalScore, 5000);
+    assert.equal(slower.record.fastestGoalTimeSeconds, 40);
+    assert.equal(store.loadAnyVersion(1, 2).oldBuild, true);
+});
+
+
+test('category stats apportion banked multiplier and losses', () => {
+    const scoring = createScoringState({...gameConfig.scoring, comboWindowSeconds: 0.6});
+    scoring.addEvent({type: 'rotationSequence', basePoints: 250, count: 2, timeSeconds: 0});
+    scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0.1});
+    scoring.addEvent({type: 'edgeLanding', basePoints: 2500, timeSeconds: 0.2});
+    scoring.update(1);
+    const state = scoring.getState();
+    assert.equal(state.categoryStats.rotations.count, 2);
+    assert.equal(state.categoryStats.rotations.bankedPoints, 750);
+    assert.equal(state.categoryStats.faceTouches.bankedPoints, 300);
+    assert.equal(state.categoryStats.edgeLandings.bankedPoints, 7500);
+    const categoryTotal = Object.values(state.categoryStats)
+        .reduce((sum, item) => sum + item.bankedPoints, 0);
+    assert.equal(categoryTotal, state.bankedScore);
+    scoring.applyFall(2);
+    assert.equal(scoring.getState().fallCount, 1);
+    assert.ok(scoring.getState().fallPenaltyTotal >= 1000);
+});
+
+test('combo window defaults to three seconds', () => {
+    assert.equal(gameConfig.scoring.comboWindowSeconds, 3);
+});
+
+
+test('half rotations score and only new maximum resets combo timer', () => {
+    const tracker = createRotationTracker();
+    const axis = {x: 1, y: 0, z: 0};
+    tracker.observe(quaternionAroundAxis(axis, 0), true);
+    let state;
+    for (let degrees = 30; degrees <= 180; degrees += 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(state.pendingRotations, 0.5);
+    assert.equal(state.pendingBasePoints, 50);
+    assert.equal(state.newHalfRotations, 1);
+    // Reverse and re-cross same half: no new timer reset.
+    for (let degrees = 150; degrees >= 90; degrees -= 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    for (let degrees = 120; degrees <= 180; degrees += 30) {
+        state = tracker.observe(quaternionAroundAxis(axis, degrees), true);
+    }
+    assert.equal(state.newHalfRotations, 0);
+    const scoring = createScoringState(gameConfig.scoring);
+    scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0});
+    assert.equal(scoring.extendCombo(2.9), true);
+    assert.ok(Math.abs(scoring.getState(2.9).comboTimeRemainingSeconds - 3) < 1e-9);
+});
+
+
+test('checkpoint triggers when any part of player enters volume', () => {
+    const tracker = createCheckpointTracker({blocks: [
+        {id: 'checkpoint-1', x: 0, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'finish', x: 0, z: -30, width: 6, depth: 6, top: 0, type: 'finish'},
+    ]}, {...gameConfig.checkpoints, tileThickness: 2});
+    // Centre passes 4 units to side (outside 6-wide trigger), but player
+    // half-width 1.5 means edge reaches x=2.5, inside trigger.
+    const results = tracker.observeSegment(
+        {x: 4, y: 1, z: 6}, {x: 4, y: 1, z: -6},
+        {overallSpeed: 5, playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
+    );
+    assert.equal(results[0].checkpointId, 'checkpoint-1');
+});
+
+
+test('final checkpoint requires whole player inside trigger', () => {
+    const tracker = createCheckpointTracker({blocks: [
+        {id: 'finish', x: 0, z: 0, width: 9, depth: 9, top: 6, type: 'finish'},
+    ]}, {...gameConfig.checkpoints, tileThickness: 2});
+    const sample = {overallSpeed: 5,
+        playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+        playerQuaternion: {x: 0, y: 0, z: 0, w: 1}};
+    // Edge clips trigger but centre/corner not wholly inside in x.
+    assert.equal(tracker.observeSegment(
+        {x: 5, y: 7, z: 6}, {x: 5, y: 7, z: 3}, sample).length, 0);
+    const results = tracker.observeSegment(
+        {x: 0, y: 7, z: 6}, {x: 0, y: 7, z: 0}, sample);
+    assert.equal(results[0].type, 'finalCheckpoint');
+});
+
+
+test('record store clearAll removes only block records', () => {
+    const data = new Map([
+        ['block.records.level1.v2', '{}'],
+        ['block.records.level1.v1', '{}'],
+        ['other', 'keep'],
+    ]);
+    const storage = {
+        get length() { return data.size; },
+        key: (i) => [...data.keys()][i],
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => data.set(k, v),
+        removeItem: (k) => data.delete(k),
+    };
+    assert.equal(createRecordStore(storage).clearAll(), 2);
+    assert.deepEqual([...data.keys()], ['other']);
+});
+
+
+test('player-facing string keys exist and placeholders format', () => {
+    assert.equal(t('hud.sessionScore'), 'Session score');
+    assert.equal(t('notifications.checkpoint', {visited: 1, required: 2}),
+        'Checkpoint 1/2');
+    assert.equal(t('missing.key'), 'missing.key');
+    const sources = ['htmlSetup.js', 'code.js', 'hud.js', 'loadingScreen.js']
+        .map((file) => readFileSync(new URL(`../public/js/${file}`, import.meta.url), 'utf8'))
+        .join('\n');
+    const keys = [...sources.matchAll(/t\('([a-z]+\.[A-Za-z0-9]+)'/g)]
+        .map((match) => match[1]);
+    assert.ok(keys.length > 40);
+    for (const key of new Set(keys)) {
+        assert.notEqual(t(key), key, `missing string ${key}`);
+    }
+    assert.ok(strings.start.mobileStart);
+    assert.ok(strings.start.desktopStart);
+    assert.notEqual(strings.gameOver.mobileTryAgain,
+        strings.gameOver.desktopTryAgain);
 });

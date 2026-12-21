@@ -49,9 +49,49 @@ function surfaceHeightAt(block, position) {
 
 }
 
+function createChequeredFaces(block) {
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 32;
+    const context = canvas.getContext('2d');
+    for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 16; column++) {
+            context.fillStyle = (row + column) % 2 ? '#111111' : '#ffffff';
+            context.fillRect(column * 8, row * 8, 8, 8);
+        }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    const material = new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide,
+    });
+    const group = new THREE.Group();
+    const thickness = gameConfig.tile.thickness;
+    const centreY = block.top - thickness / 2;
+    // Front face (approach side, +z) and both side faces.
+    const front = new THREE.Mesh(
+        new THREE.PlaneGeometry(block.width, thickness), material
+    );
+    front.position.set(block.x, centreY, block.z + block.depth / 2 + 0.01);
+    group.add(front);
+    for (const side of [-1, 1]) {
+        const face = new THREE.Mesh(
+            new THREE.PlaneGeometry(block.depth, thickness), material
+        );
+        face.position.set(
+            block.x + side * (block.width / 2 + 0.01), centreY, block.z
+        );
+        face.rotation.y = side * Math.PI / 2;
+        group.add(face);
+    }
+    return group;
+
+}
+
 function createBeacon(block, color, opacity) {
 
-    const geometry = new THREE.CylinderGeometry(0.75, 0.75, 12, 24, 1, true);
+    const geometry = new THREE.BoxGeometry(block.width, 12, block.depth);
     const material = new THREE.MeshBasicMaterial({
         color: color,
         transparent: true,
@@ -73,7 +113,7 @@ var newGround = {
         const thickness = gameConfig.tile.thickness;
 
         levelGroup = new THREE.Group();
-        levelBlocks = level.blocks.map(function(block) {
+        levelBlocks = level.blocks.map(function(block, index) {
 
             const style = styleFor(block);
             const geometry = new THREE.BoxGeometry(block.width, thickness, block.depth);
@@ -98,6 +138,8 @@ var newGround = {
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.userData.block = block;
+            mesh.userData.blockId = block.id || `block-${index + 1}`;
+            mesh.userData.userIndex = index + 1;
 
             const edges = new THREE.LineSegments(
                 new THREE.EdgesGeometry(geometry),
@@ -106,14 +148,28 @@ var newGround = {
             mesh.add(edges);
             levelGroup.add(mesh);
 
+            let beacon = null;
             if (block.type === 'finish') {
-                levelGroup.add(createBeacon(block, 0xffd23f, 0.24));
+                beacon = createBeacon(block, 0xffd23f, 0.24);
+                levelGroup.add(beacon);
+                levelGroup.add(createChequeredFaces(block));
+            } else if (block.type === 'checkpoint') {
+                beacon = createBeacon(block, 0x1fa8c9, 0.2);
+                levelGroup.add(beacon);
             }
 
             return {
+                id: mesh.userData.blockId,
+                userIndex: mesh.userData.userIndex,
                 definition: block,
                 mesh: mesh,
+                beacon: beacon,
                 physicsBody: null,
+                centre: {
+                    x: block.x,
+                    y: block.top - (thickness / 2),
+                    z: block.z,
+                },
             };
 
         });
@@ -163,6 +219,7 @@ var newGround = {
             body.setFriction(style.friction);
             body.setRollingFriction(0.4);
             body.setRestitution(style.restitution);
+            body.setUserIndex(levelBlock.userIndex);
 
             levelBlock.physicsBody = body;
             levelBlock.mesh.userData.physicsBody = body;
@@ -198,11 +255,75 @@ var newGround = {
 
     },
 
+    setCheckpointVisited: function(blockId) {
+
+        const match = levelBlocks.find(function(levelBlock) {
+            return levelBlock.id === blockId;
+        });
+        if (match) {
+            match.mesh.material.color.setHex(0x2eaf4f);
+            match.mesh.material.emissive.setHex(0x2eaf4f);
+            if (match.beacon) {
+                match.beacon.material.color.setHex(0x2eaf4f);
+                match.beacon.material.opacity = 0.1;
+            }
+        }
+
+    },
+
+    resetCheckpointVisuals: function() {
+
+        levelBlocks.forEach(function(levelBlock) {
+            if (levelBlock.definition.type === 'checkpoint') {
+                levelBlock.mesh.material.color.setHex(0x1fa8c9);
+                levelBlock.mesh.material.emissive.setHex(0x1fa8c9);
+                if (levelBlock.beacon) {
+                    levelBlock.beacon.material.color.setHex(0x1fa8c9);
+                    levelBlock.beacon.material.opacity = 0.2;
+                }
+            }
+        });
+
+    },
+
     getBlocks: function() {
 
         return levelBlocks.map(function(levelBlock) {
             return levelBlock.definition;
         });
+
+    },
+
+    getRuntimeBlocks: function() {
+
+        return levelBlocks.map(function(levelBlock) {
+            return {
+                id: levelBlock.id,
+                userIndex: levelBlock.userIndex,
+                type: levelBlock.definition.type,
+                definition: levelBlock.definition,
+                mesh: levelBlock.mesh,
+                physicsBody: levelBlock.physicsBody,
+                centre: {...levelBlock.centre},
+            };
+        });
+
+    },
+
+    getRuntimeBlockByUserIndex: function(userIndex) {
+
+        const match = levelBlocks.find(function(levelBlock) {
+            return levelBlock.userIndex === userIndex;
+        });
+        return match ? {
+            id: match.id,
+            userIndex: match.userIndex,
+            type: match.definition.type,
+            definition: match.definition,
+            mesh: match.mesh,
+            physicsBody: match.physicsBody,
+            centre: {...match.centre},
+        } : null;
 
     },
 

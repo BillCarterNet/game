@@ -1,3 +1,5 @@
+import { t } from './strings.js';
+
 const FALLBACK_MINIMUM_DISPLAY_MS = 4000;
 const FADE_MS = 200;
 
@@ -66,10 +68,7 @@ export function showLoadingError(error) {
     }
 
     if (typeof state.showError === 'function') {
-        state.showError(
-            'Something went wrong while starting the game. ' +
-            'Please reload the page and try again.'
-        );
+state.showError(t('loading.startFailed'));
         return;
     }
 

@@ -1,0 +1,117 @@
+# Block Gameplay Outstanding Questions
+
+**Status:** Living list of unresolved design and tuning decisions  
+**Last updated:** 21 December 2026
+**Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
+**Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
+
+None of these blocked Steps 2–4. Most are tuning values or implementation
+safeguards to settle during the relevant step or through playtesting. When a
+question is answered, record the decision in the design document and remove
+or mark it resolved here.
+
+## Scoring and combo state
+
+1. Step 3 implements “current score” in `max(1000, 10% of current score)`
+   as banked score only, because unbanked combo points are already lost
+   when falling breaks the combo. Revisit only if playtesting suggests
+   otherwise.
+2. Step 3 allows later event producers to mark passive/repeated events
+   `countsForMultiplier: false` and/or `extendsCombo: false`. Which events
+   should use those flags still needs deciding when awards are implemented.
+3. Resolved 20 Dec 2026: half-rotations reset the 3-second combo timer.
+4. Resolved: combo/rotations displays sit beside the player.
+5. With a 3-second combo window and uncapped multiplier, how are very
+   rapid repeated impact/contact events prevented from creating absurd
+   multipliers without removing the intended chaos?
+
+## Falling and respawn
+
+6. Respawn lockout duration: Step 4 uses central `Respawn` text and a
+   0.8-second lockout (`gameConfig.respawn.lockoutSeconds`) as a playtest
+   default.
+7. Should thrust restoration after falling become a debug option, a level
+   option, or remain a fixed rule after playtesting?
+
+## Rotations and stable landings
+
+8. Does a 180-degree flip that lands upside down count as a rotation trick,
+   a landing, or both? It is not a completed 360-degree rotation under the
+   current decision.
+9. If the player completes rotations, hits a block, bounces and rotates
+   again before top-surface contact or a checkpoint, is that one pending
+   sequence or several?
+10. Does the player need to remain stable until input is released?
+11. Can a side landing score if the slab then tips onto its top or bottom?
+12. Does sliding while stable count as a stable landing?
+13. Are landings on slippery or bouncy blocks worth more?
+14. Is the stable-landing award separate from face-contact points, or does
+    landing on a new face produce both?
+
+## Faces and final breakdown
+
+15. Are face values defined globally, per block type, or per level?
+16. What is the all-six-faces completion value?
+17. Do live face-contact values use the same 100/250/1000 defaults as the
+    final breakdown?
+18. Which future block types, indicated by colour, should participate in
+    six-face scoring beyond normal blocks? To be decided when those types
+    are introduced.
+
+## Checkpoints and level modes
+
+19. What point coefficients convert checkpoint centre-separation magnitude
+    and overall-speed magnitude into bonuses?
+20. Are checkpoints gates with a defined plane/direction, volumes that can
+    be entered from any direction, or beacons above blocks?
+21. Does a visited checkpoint disappear completely or remain as a faint
+    marker for navigation/respawn?
+22. How clearly should the final checkpoint warn that entering it early ends
+    the attempt?
+23. Does an ordinary checkpoint update respawn even if crossed backwards or
+    from an unusual direction? Current decision is every checkpoint updates
+    respawn, but trigger-volume direction rules still need defining.
+24. In trick levels, are checkpoints present as scoring gates or respawn
+    points even though there is no finish?
+25. In trick levels, does reaching an optional target add time or points?
+26. Is there a target score or medal thresholds, in addition to per-level
+    records?
+
+## Impacts
+
+27. Is impact severity based mainly on normal closing speed, applied
+    impulse, overall speed change, or a combination?
+28. Does a glancing impact score differently from a head-on impact?
+29. Exact impact measure, threshold series and unbounded formula. These are
+    debug tuning values and implementation choices for now, ensuring normal
+    landings do not trigger impact scoring.
+30. How is repeated short-drop impact farming limited if awards are
+    uncapped? Minimum thresholds, normal-landing exclusion and event
+    aggregation are the first protections.
+
+## Records
+
+31. Are records synchronised later, or remain local only? Local storage is
+    the initial decision; no backend is assumed.
+32. Old-version records may be hidden or marked `(OLD BUILD)`; exact
+    presentation is undecided.
+33. Negative-score records or a worst-score achievement are deferred to
+    later.
+
+## Debug tools
+
+34. Exact replacement debug telemetry, to be decided per implementation
+    step.
+35. Exact debug layout if controls and telemetry are split into separate
+    areas.
+36. Whether to remove minimum FPS from the performance section.
+37. Whether to restore, fix or permanently remove the hidden Historic FPS
+    graph after re-examining its usefulness.
+
+## Already settled, for reference
+
+- Pending rotations count as one combo action for the sequence in records,
+  even though each spin adds increasing score.
+- Trick-level timer expiry loses active unbanked combo points.
+- Best combo points means the multiplied amount actually banked; highest
+  multiplier means the highest banked multiplier.

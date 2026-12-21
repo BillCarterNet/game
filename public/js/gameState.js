@@ -11,7 +11,6 @@ let gameState = {
 
     level: 1,
     score: 0,
-    falls: 0,
     frame: 0,
 
     gameTime: 0,
@@ -21,6 +20,7 @@ let gameState = {
     completionTimeSeconds: 0,
     checkpointReached: false,
     resetGraceSeconds: 0,
+    respawnLockoutSeconds: 0,
 
     collisionImpulse: 0,
     collisionImpulseMax: 0,

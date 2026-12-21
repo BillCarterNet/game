@@ -29,6 +29,16 @@ let keyPresses = {
                 }
             }
 
+            if (event.code === 'KeyG') {
+                gameState.paused = !gameState.paused;
+                gameState.stepFrames = 0;
+            }
+            if (gameState.paused && event.code === 'KeyH') {
+                gameState.stepFrames = (gameState.stepFrames || 0) + 1;
+            }
+            if (gameState.paused && event.code === 'KeyJ') {
+                gameState.stepFrames = (gameState.stepFrames || 0) + 10;
+            }
             if (event.code === 'KeyT') {
                 gameState.objectFocus = !gameState.objectFocus;
             }

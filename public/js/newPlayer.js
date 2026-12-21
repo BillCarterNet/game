@@ -19,6 +19,8 @@ let quat = {x: 0, y: 0, z: 0, w: 1};
 let mass = gameConfig.player.physics.mass;
 
 let moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+const PLAYER_ID = 'player';
+const PLAYER_USER_INDEX = 0;
 let groundedTimer = 0;
 
 const STATE = {
@@ -80,7 +82,8 @@ let newPlayer = {
         reflectionMaterial = getPlayerMaterial();
 
         playerGraphics = new THREE.Mesh(geometry, reflectionMaterial);
-        playerGraphics.health = gameConfig.player.health.initial;
+        playerGraphics.userData.id = PLAYER_ID;
+        playerGraphics.userData.userIndex = PLAYER_USER_INDEX;
         playerGraphics.thrust = gameConfig.player.thrust.initial;
         playerGraphics.position.set(pos.x, pos.y, pos.z);
 
@@ -167,6 +170,7 @@ let newPlayer = {
         playerPhysics.setRestitution(0.85);
         playerPhysics.setDamping(0.02, 0.12);
         playerPhysics.setActivationState(STATE.DISABLE_DEACTIVATION);
+        playerPhysics.setUserIndex(PLAYER_USER_INDEX);
 
         // Allow the slab to tip and roll. In particular, moving its centre
         // of gravity beyond a platform edge should let gravity take over.
@@ -266,7 +270,7 @@ let newPlayer = {
 
     },
 
-    reset: function(position, resetMeters) {
+    reset: function(position, resetThrust) {
 
         const pos = position || spawnPosition();
         const transform = new Ammo.btTransform();
@@ -293,9 +297,8 @@ let newPlayer = {
         groundedTimer = 0;
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 
-        if (resetMeters) {
-            playerGraphics.health = gameConfig.player.health.initial;
-            playerGraphics.thrust = gameConfig.player.thrust.initial;
+        if (resetThrust) {
+                playerGraphics.thrust = gameConfig.player.thrust.initial;
         }
 
     },
@@ -308,40 +311,9 @@ let newPlayer = {
 
     },
 
-    getHealth: function () {
-
-        return playerGraphics.health;
-
-    },
-
-    setHealth: function (health) {
-
-        playerGraphics.health = health;
-
-    },
-
-    decreaseHealth: function (decrement) {
-
-        playerGraphics.health -= decrement;
-
-    },
-
-    regenHealth: function (deltaTime) {
-
-        playerGraphics.health += gameConfig.player.health.regenRate * deltaTime;
-        if (playerGraphics.health >= gameConfig.player.health.max) {playerGraphics.health = gameConfig.player.health.max;}
-
-    },
-
     getThrust: function () {
 
         return playerGraphics.thrust;
-
-    },
-
-    decreaseThrust: function (decrement) {
-
-        playerGraphics.thrust -= decrement;
 
     },
 
@@ -367,6 +339,39 @@ let newPlayer = {
             up: moveDirection.up,
 
         }
+
+    },
+
+    getId: function() {
+
+        return PLAYER_ID;
+
+    },
+
+    getUserIndex: function() {
+
+        return PLAYER_USER_INDEX;
+
+    },
+
+    getLinearVelocity: function() {
+
+        const velocity = playerPhysics.getLinearVelocity();
+        return {x: velocity.x(), y: velocity.y(), z: velocity.z()};
+
+    },
+
+    getAngularVelocity: function() {
+
+        const velocity = playerPhysics.getAngularVelocity();
+        return {x: velocity.x(), y: velocity.y(), z: velocity.z()};
+
+    },
+
+    getSpeed: function() {
+
+        const velocity = this.getLinearVelocity();
+        return Math.hypot(velocity.x, velocity.y, velocity.z);
 
     },
 

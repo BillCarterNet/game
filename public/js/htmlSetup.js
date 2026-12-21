@@ -1,5 +1,17 @@
 import { gameState } from './gameState.js';
 import { gameConfig } from './gameConfig.js';
+import { buildLabel } from './buildInfo.js';
+import { createRecordStore } from './records.js';
+import { t } from './strings.js';
+
+const tuningDefaults = JSON.parse(JSON.stringify({
+    thrust: gameConfig.player.thrust,
+    scoring: gameConfig.scoring,
+    awards: gameConfig.awards,
+    notifications: gameConfig.notifications,
+    respawn: gameConfig.respawn,
+    checkpoints: gameConfig.checkpoints,
+}));
 
 function addDivToBody(divId, divClass) {
 
@@ -24,23 +36,9 @@ function populatePlayerHud() {
 
     const playerHud = document.getElementById('playerHud');
 
-    let healthLabel = document.createElement('p');
-    healthLabel.className = 'hudLabel hudHealthLabel';
-    healthLabel.innerText = 'Health';
-    playerHud.appendChild(healthLabel);
-
-    let healthBarContainer = document.createElement('div');
-    healthBarContainer.setAttribute('id', 'healthBarContainer');
-    healthBarContainer.className = 'hudMeter hudHealthMeter';
-    playerHud.appendChild(healthBarContainer);
-
-    let healthBar = document.createElement('div');
-    healthBar.setAttribute('id', 'healthBar');
-    healthBarContainer.appendChild(healthBar);
-
     let thrustLabel = document.createElement('p');
     thrustLabel.className = 'hudLabel hudThrustLabel';
-    thrustLabel.innerText = 'Thrust';
+    thrustLabel.innerText = t('hud.thrust');
     playerHud.appendChild(thrustLabel);
 
     let thrustBarContainer = document.createElement('div');
@@ -54,7 +52,8 @@ function populatePlayerHud() {
 
     let scoreLabel = document.createElement('p');
     scoreLabel.className = 'hudLabel hudStatLabel';
-    scoreLabel.innerText = 'Score';
+    scoreLabel.setAttribute('id', 'playerScoreLabel');
+    scoreLabel.innerText = t('hud.sessionScore');
     playerHud.appendChild(scoreLabel);
 
     let score = document.createElement('p');
@@ -65,7 +64,7 @@ function populatePlayerHud() {
 
     let levelLabel = document.createElement('p');
     levelLabel.className = 'hudLabel hudStatLabel';
-    levelLabel.innerText = 'Level';
+    levelLabel.innerText = t('hud.level');
     playerHud.appendChild(levelLabel);
 
     let level = document.createElement('p');
@@ -76,7 +75,7 @@ function populatePlayerHud() {
 
     let timeLabel = document.createElement('p');
     timeLabel.className = 'hudLabel hudStatLabel';
-    timeLabel.innerText = 'Time left';
+    timeLabel.innerText = t('hud.timeLeft');
     playerHud.appendChild(timeLabel);
 
     let time = document.createElement('p');
@@ -85,16 +84,6 @@ function populatePlayerHud() {
     time.innerText = '75.0';
     playerHud.appendChild(time);
 
-    let fallsLabel = document.createElement('p');
-    fallsLabel.className = 'hudLabel hudStatLabel';
-    fallsLabel.innerText = 'Falls';
-    playerHud.appendChild(fallsLabel);
-
-    let falls = document.createElement('p');
-    falls.className = 'hudValue hudStatValue';
-    falls.setAttribute('id', 'playerFalls');
-    falls.innerText = '0';
-    playerHud.appendChild(falls);
 
 }
 
@@ -106,7 +95,7 @@ function populateTouchControls() {
     joystick.id = 'touchJoystick';
     joystick.className = 'touchJoystick';
     joystick.setAttribute('role', 'application');
-    joystick.setAttribute('aria-label', 'Movement joystick');
+    joystick.setAttribute('aria-label', t('controls.movementJoystick'));
 
     const joystickKnob = document.createElement('div');
     joystickKnob.id = 'touchJoystickKnob';
@@ -118,8 +107,8 @@ function populateTouchControls() {
     thrustButton.type = 'button';
     thrustButton.id = 'touchThrustButton';
     thrustButton.className = 'touchThrustButton';
-    thrustButton.setAttribute('aria-label', 'Hold to thrust');
-    thrustButton.innerText = 'THRUST';
+    thrustButton.setAttribute('aria-label', t('controls.holdToThrust'));
+    thrustButton.innerText = t('controls.thrustButton');
     touchControls.appendChild(thrustButton);
 
 }
@@ -137,6 +126,24 @@ function populateMessageArea() {
   let p = document.createElement('p');
   p.setAttribute('id', 'messageAreaP');
   messageArea.appendChild(p);
+
+  const gameArea = document.getElementById('gameArea');
+  for (const [id, label, nav] of [
+      ['completionBackButton', t('controls.back'), 'back'],
+      ['completionNextButton', t('controls.next'), 'next'],
+  ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = id;
+      button.className = 'completionNavButton';
+      button.innerText = label;
+      button.hidden = true;
+      button.addEventListener('click', function(event) {
+          event.stopPropagation();
+          gameState.completionNav = nav;
+      });
+      gameArea.appendChild(button);
+  }
 
 }
 
@@ -219,6 +226,105 @@ function populateThrustControls(debugArea) {
 
 }
 
+function populateTuningControls(container) {
+    const controls = [
+        ['Combo window (s)', () => gameConfig.scoring.comboWindowSeconds, v => gameConfig.scoring.comboWindowSeconds = v, 0.1, 10, 0.1],
+        ['Combo finished display (s)', () => gameConfig.notifications.comboFinishedSeconds, v => gameConfig.notifications.comboFinishedSeconds = v, 0, 5, 0.1],
+        ['Stable landing (s)', () => gameConfig.awards.stableLandingSeconds, v => { gameConfig.awards.stableLandingSeconds = v; gameConfig.scoring.stableLandingSeconds = v; }, 0, 2, 0.05],
+        ['Stable max linear speed', () => gameConfig.awards.stableMaxLinearSpeed, v => gameConfig.awards.stableMaxLinearSpeed = v, 0, 3, 0.1],
+        ['Stable max angular speed', () => gameConfig.awards.stableMaxAngularSpeed, v => gameConfig.awards.stableMaxAngularSpeed = v, 0, 3, 0.1],
+        ['Fall penalty %', () => gameConfig.scoring.fallPenaltyPercent, v => gameConfig.scoring.fallPenaltyPercent = v, 0, 50, 1],
+        ['Fall penalty minimum', () => gameConfig.scoring.fallPenaltyMinimum, v => gameConfig.scoring.fallPenaltyMinimum = v, 0, 5000, 100],
+        ['Respawn lockout (s)', () => gameConfig.respawn.lockoutSeconds, v => gameConfig.respawn.lockoutSeconds = v, 0, 3, 0.1],
+        ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
+        ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
+        ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
+        ['Checkpoint base (next reset)', () => gameConfig.checkpoints.basePoints, v => gameConfig.checkpoints.basePoints = v, 0, 5000, 100],
+        ['Checkpoint height/unit (next reset)', () => gameConfig.checkpoints.heightPointsPerUnit, v => gameConfig.checkpoints.heightPointsPerUnit = v, 0, 200, 5],
+        ['Checkpoint speed/unit (next reset)', () => gameConfig.checkpoints.speedPointsPerUnit, v => gameConfig.checkpoints.speedPointsPerUnit = v, 0, 500, 10],
+        ['Time bonus/sec', () => gameConfig.checkpoints.timeBonusPointsPerSecond, v => gameConfig.checkpoints.timeBonusPointsPerSecond = v, 0, 2000, 50],
+    ];
+    const section = document.createElement('div');
+    section.className = 'thrustControls';
+    const heading = document.createElement('h2');
+    heading.innerText = 'TUNING';
+    section.appendChild(heading);
+    const note = document.createElement('p');
+    note.innerText = 'G pause/resume · H step 1 frame · J step 10 frames (paused only)';
+    section.appendChild(note);
+    controls.forEach(([label, get, set, min, max, step], index) => {
+        const row = document.createElement('label');
+        row.className = 'thrustControl';
+        const text = document.createElement('span');
+        text.innerText = label;
+        row.appendChild(text);
+        const input = document.createElement('input');
+        input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = get();
+        input.setAttribute('data-tuning-index', index);
+        row.appendChild(input);
+        const value = document.createElement('output');
+        value.innerText = get();
+        row.appendChild(value);
+        input.addEventListener('input', function() {
+            const newValue = Number(input.value);
+            set(newValue);
+            value.innerText = newValue;
+        });
+        section.appendChild(row);
+    });
+    const resetTuning = document.createElement('button');
+    resetTuning.type = 'button';
+    resetTuning.innerText = 'Reset tuning to defaults';
+    resetTuning.addEventListener('click', function() {
+        Object.assign(gameConfig.player.thrust, tuningDefaults.thrust);
+        Object.assign(gameConfig.scoring, tuningDefaults.scoring);
+        Object.assign(gameConfig.awards, tuningDefaults.awards);
+        Object.assign(gameConfig.notifications, tuningDefaults.notifications);
+        Object.assign(gameConfig.respawn, tuningDefaults.respawn);
+        Object.assign(gameConfig.checkpoints, tuningDefaults.checkpoints);
+        document.querySelectorAll('[data-thrust-key]').forEach((input) => {
+            const key = input.getAttribute('data-thrust-key');
+            input.value = gameConfig.player.thrust[key];
+            const output = document.getElementById(`thrust-${key}-value`);
+            if (output) output.innerText = gameConfig.player.thrust[key];
+        });
+        document.querySelectorAll('[data-tuning-index]').forEach((input) => {
+            const control = controls[Number(input.getAttribute('data-tuning-index'))];
+            if (!control) return;
+            input.value = control[1]();
+            const output = input.parentElement.querySelector('output');
+            if (output) output.innerText = control[1]();
+        });
+        resetTuning.innerText = 'Tuning reset to defaults';
+    });
+    section.appendChild(resetTuning);
+    const resetRecords = document.createElement('button');
+    resetRecords.type = 'button';
+    resetRecords.innerText = 'Reset high scores';
+    let armed = false;
+    resetRecords.addEventListener('click', function() {
+        if (!armed) {
+            armed = true;
+            resetRecords.innerText = 'Click again to reset high scores';
+            setTimeout(() => {
+                armed = false;
+                resetRecords.innerText = 'Reset high scores';
+            }, 3000);
+            return;
+        }
+        const removed = createRecordStore(window.localStorage).clearAll();
+        gameState.record = null;
+        gameState.newRecords = [];
+        gameState.newRecordFields = [];
+        armed = false;
+        resetRecords.innerText = removed ?
+            `High scores reset (${removed})` : 'No high scores found here';
+        gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
+    });
+    section.appendChild(resetRecords);
+    container.appendChild(section);
+}
+
 function populateDebugArea() {
 
     const debugArea = document.getElementById('debugHud');
@@ -228,34 +334,82 @@ function populateDebugArea() {
     title.innerText = '-[DEBUG]-';
     debugArea.appendChild(title);
 
-    populateThrustControls(debugArea);
+    const buildInfo = buildLabel(
+        gameConfig.build,
+        window.location.hostname
+    );
+    const buildDetail = document.createElement('p');
+    buildDetail.id = 'debugBuildInfo';
+    buildDetail.className = 'debugBuildInfo';
+    buildDetail.innerText = buildInfo.detailLines.join('\n');
+    debugArea.appendChild(buildDetail);
 
-    const headingsPlayer = ['VECTOR', 'X', 'Y', 'Z', 'W', ];
-    let table = createTable('PLAYER', 'player', 4, 5, headingsPlayer);
-    debugArea.appendChild(table);
-
-    const headingsPlayerMovement = ['LEFT', 'RIGHT', 'FORWARD', 'BACK', 'UP', ];
-    table = createTable('PLAYER MOVEMENT', 'playerMovement', 1, 5, headingsPlayerMovement);
-    debugArea.appendChild(table);
-
-    const headingsCamera = ['VECTOR', 'X', 'Y', 'Z', ];
-    table = createTable('CAMERA', 'camera', 2, 4, headingsCamera);
-    debugArea.appendChild(table);
+    const tabs = document.createElement('div');
+    tabs.className = 'debugTabs';
+    const telemetryTab = document.createElement('button');
+    telemetryTab.type = 'button';
+    telemetryTab.innerText = 'Telemetry';
+    const tuningTab = document.createElement('button');
+    tuningTab.type = 'button';
+    tuningTab.innerText = 'Tuning';
+    tabs.appendChild(telemetryTab);
+    tabs.appendChild(tuningTab);
+    debugArea.appendChild(tabs);
+    const telemetry = document.createElement('div');
+    telemetry.id = 'debugTelemetry';
+    const tuning = document.createElement('div');
+    tuning.id = 'debugTuning';
+    tuning.hidden = true;
+    debugArea.appendChild(telemetry);
+    debugArea.appendChild(tuning);
+    function showDebugTab(which) {
+        telemetry.hidden = which !== 'telemetry';
+        tuning.hidden = which !== 'tuning';
+        telemetryTab.classList.toggle('active', which === 'telemetry');
+        tuningTab.classList.toggle('active', which === 'tuning');
+    }
+    telemetryTab.addEventListener('click', () => showDebugTab('telemetry'));
+    tuningTab.addEventListener('click', () => showDebugTab('tuning'));
+    showDebugTab('telemetry');
+    populateThrustControls(tuning);
+    populateTuningControls(tuning);
 
     const headingCollision = ['COLLISION', 'VALUE', ];
-    table = createTable('COLLISION', 'collision', 2, 2, headingCollision);
-    debugArea.appendChild(table);
+    let table = createTable('COLLISION', 'collision', 4, 2, headingCollision);
+    telemetry.appendChild(table);
+
+    const eventsTitle = document.createElement('h2');
+    eventsTitle.innerText = 'GAMEPLAY EVENTS';
+    telemetry.appendChild(eventsTitle);
+
+    const events = document.createElement('pre');
+    events.id = 'gameplayEvents';
+    events.className = 'gameplayEvents';
+    events.innerText = 'No gameplay events yet.';
+    telemetry.appendChild(events);
+
+    const headingScoring = ['SCORING', 'VALUE', ];
+    table = createTable('SCORING', 'scoring', 5, 2, headingScoring);
+    telemetry.appendChild(table);
+
+    const headingRotation = ['ROTATION', 'VALUE', ];
+    table = createTable('ROTATION', 'rotation', 4, 2, headingRotation);
+    telemetry.appendChild(table);
+
+    const headingAwards = ['AWARDS', 'VALUE', ];
+    table = createTable('AWARDS', 'awards', 3, 2, headingAwards);
+    telemetry.appendChild(table);
 
     const headingGameState = ['GAME STATE', 'VALUE', ];
     table = createTable('GAME STATE', 'gameState', 2, 2, headingGameState);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     const headingPerformance = ['FRAME', 'TIME (s)', 'DELTA (s)', '',];
     table = createTable('PERFORMANCE', 'performance', 3, 4, headingPerformance);
-    debugArea.appendChild(table);
+    telemetry.appendChild(table);
 
     let fpsGraph = createFpsGraph();
-    debugArea.appendChild(fpsGraph);
+    telemetry.appendChild(fpsGraph);
 
 }
 
@@ -298,35 +452,135 @@ function writePlayerArea(state) {
     let h1 = document.getElementById('messageAreaH1');
     let p = document.getElementById('messageAreaP');
     let text = '';
+    if (state !== 'levelComplete') {
+        for (const id of ['completionBackButton', 'completionNextButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
     
     switch (state) {
         case 'preGame':
-            h1.innerText = 'Level 1: First Steps';
-            text = 'Reach the gold finish block before the timer runs out.<br><br>';
+            h1.innerText = t('start.levelTitle', {level: gameState.level, name: t('start.level1Name')});
+            text = t('start.goal') + '<br><br>';
             if (window.matchMedia('(pointer: coarse)').matches) {
-                text += '<strong>Joystick</strong> — move<br>';
-                text += '<strong>Hold THRUST</strong> — thrust<br><br>';
+                text += t('start.mobileMove') + '<br>';
+                text += t('start.mobileThrust') + '<br><br>';
             } else {
-                text += '<strong>WASD / arrow keys</strong> — move<br>';
-                text += '<strong>Space</strong> — thrust<br>';
-                text += '<strong>F</strong> — debug and thrust settings<br>';
-                text += '<strong>R</strong> — restart<br><br>';
+                text += t('start.desktopMove') + '<br>';
+                text += t('start.desktopThrust') + '<br>';
+                text += t('start.desktopRestart') + '<br><br>';
             }
-            text += 'Green is the start, blue is a checkpoint, pale blue is slippery ';
-            text += 'and purple is bouncy. Falling costs five seconds.<br><br>';
-            text += '<strong>Press Enter or tap here to start</strong>';
+            text += t('start.blockGuide') + '<br><br>';
+            text += window.matchMedia('(pointer: coarse)').matches ?
+                t('start.mobileStart') :
+                t('start.desktopStart');
             break;
-        case 'levelComplete':
-            h1.innerText = 'Level complete!';
-            text = `Time: ${gameState.completionTimeSeconds.toFixed(1)} seconds<br>`;
-            text += `Falls: ${gameState.falls}<br>`;
-            text += `Score: ${gameState.score}<br><br>`;
-            text += '<strong>Press Enter or tap here to play again</strong>';
+        case 'levelComplete': {
+            const breakdown = gameState.finalBreakdown || {};
+            const stats = breakdown.categoryStats || {};
+            const bonus = breakdown.bonus || {};
+            const screen = gameState.completionScreen || 1;
+            const line = (label, count, score) =>
+                '<div class="breakdownRow">' +
+                `<span class="breakdownLabel">${label}</span>` +
+                `<span class="breakdownCount">${count}</span>` +
+                `<span class="breakdownScore">${Math.round(score || 0).toLocaleString('en-GB')}</span>` +
+                '</div>';
+            const totalLine = (label, score) =>
+                '<div class="breakdownRow breakdownTotal">' +
+                `<span class="breakdownLabel">${label}</span>` +
+                '<span class="breakdownCount"></span>' +
+                `<span class="breakdownScore">${Math.round(score || 0).toLocaleString('en-GB')}</span>` +
+                '</div>';
+            const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
+            if (screen === 1) {
+                h1.innerText = t('completion.scoreBreakdown');
+                text = line(t('completion.rotations'), cat('rotations').count, cat('rotations').bankedPoints);
+                text += line(t('completion.faceTouches'), cat('faceTouches').count, cat('faceTouches').bankedPoints);
+                text += line(t('completion.edgeLandings'), cat('edgeLandings').count, cat('edgeLandings').bankedPoints);
+                text += line(t('completion.impacts'), cat('impacts').count, cat('impacts').bankedPoints);
+                if (gameState.levelMode !== 'trick') {
+                    text += line(t('completion.checkpoints'), cat('checkpoints').count, cat('checkpoints').bankedPoints);
+                }
+                text += line(t('completion.fallPenalties'), breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
+                text += line(t('completion.comboLost'), '', breakdown.lostComboPotentialTotal || 0);
+                text += totalLine(t('hud.sessionScore'), breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
+            } else if (screen === 2) {
+                h1.innerText = t('completion.bonus');
+                if (gameState.levelMode !== 'trick') {
+                    text = line(t('completion.timeRemaining'), t('completion.seconds', {value: (bonus.timeRemainingSeconds || 0).toFixed(1)}), bonus.timeBonus);
+                } else {
+                    text = '';
+                }
+                text += line(t('completion.sixFaceTouches'), bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
+                if (gameState.levelMode !== 'trick') {
+                    text += line(t('completion.goalHeight'), (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
+                    text += line(t('completion.goalSpeed'), (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
+                }
+                text += totalLine(t('completion.totalBonus'), bonus.totalBonus || 0);
+                text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);
+            } else {
+                h1.innerText = t('completion.totalScore');
+                text = line(t('hud.sessionScore'), '', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
+                text += line(t('completion.totalBonus'), '', breakdown.totalBonus || 0);
+                text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);
+                if (gameState.record) {
+                    const record = gameState.record;
+                    const beaten = new Set(gameState.newRecordFields || []);
+                    const mark = (field) => beaten.has(field) ?
+                        ' <span class="newRecord">' + t('records.new') + '</span>' : '';
+                    const fmt = (value, suffix = '') => value === undefined || value === null ?
+                        t('records.missing') : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
+                    const recordRow = (label, run, best, field) =>
+                        '<div class="recordRow">' +
+                        `<span>${label}</span><span>${run}</span>` +
+                        `<span>${mark(field)}${best}</span></div>`;
+                    text += '<br><div class="recordRow recordHeader">' +
+                        '<span>' + t('records.record') + '</span><span>' + t('records.thisRun') + '</span><span>' +
+                        (record.oldBuild ? '<span class="oldVersion">' + t('records.old') + '</span>' : '') +
+                        t('records.best') + '</span></div>';
+                    text += recordRow(t('records.totalScore'), fmt(breakdown.totalScore),
+                        fmt(record.highestFinalScore), 'highestFinalScore');
+                    if (gameState.levelMode !== 'trick') {
+                        text += recordRow(t('records.fastestTime'),
+                            t('completion.seconds', {value: (breakdown.completionTimeSeconds || 0).toFixed(1)}),
+                            record.fastestGoalTimeSeconds === undefined ? t('records.missing') :
+                                `${record.fastestGoalTimeSeconds.toFixed(1)}s`,
+                            'fastestGoalTimeSeconds');
+                    }
+                    text += recordRow(t('records.bestCombo'), fmt(breakdown.bestBankedComboPoints),
+                        fmt(record.bestBankedComboPoints), 'bestBankedComboPoints');
+                    text += recordRow(t('records.mostComboActions'), fmt(breakdown.highestBankedComboActions),
+                        fmt(record.highestBankedComboActions), 'highestBankedComboActions');
+                    text += recordRow(t('records.highestMultiplier'),
+                        t('completion.multiplier', {value: breakdown.highestBankedMultiplier || 0}),
+                        t('completion.multiplier', {value: record.highestBankedMultiplier ?? 0}),
+                        'highestBankedMultiplier');
+                }
+            }
+            const back = document.getElementById('completionBackButton');
+            const next = document.getElementById('completionNextButton');
+            if (back) back.hidden = screen === 1;
+            if (next) {
+                next.hidden = false;
+                next.innerText = screen === 3 ? t('controls.end') : t('controls.next');
+            }
             break;
+        }
         case 'gameOver':
-            h1.innerText = 'Out of time';
-            text = `Falls: ${gameState.falls}<br><br>`;
-            text += '<strong>Press Enter or tap here to try again</strong>';
+            if (gameState.earlyFinal) {
+                h1.innerText = t('gameOver.checkpointsMissing');
+                text = t('gameOver.reachedFinishEarly') + '<br>';
+                text += t('gameOver.scoreNotCounted') + '<br><br>';
+                text += window.matchMedia('(pointer: coarse)').matches ?
+                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
+                break;
+            }
+            h1.innerText = t('gameOver.outOfTime');
+            text = t('gameOver.sessionScore', {score: gameState.score}) + '<br><br>';
+            text += window.matchMedia('(pointer: coarse)').matches ?
+                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
             break;
     }
 
@@ -338,6 +592,9 @@ function createFpsGraph() {
 
     let fpsGraphContainer = document.createElement('div');
     fpsGraphContainer.setAttribute('id','fpsGraphContainer');
+    // Hidden for now: the bars do not sit correctly inside their box.
+    // Keep the graph code and FPS history so it can be re-examined later.
+    fpsGraphContainer.hidden = true;
 
     let bars = document.createElement('ul');
     bars.setAttribute('id','bars');
@@ -376,6 +633,26 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
+        addDivToDiv('gameArea', 'comboSide', 'comboSide');
+        document.getElementById('comboSide').innerHTML =
+            '<div>' + t('hud.combo') + '</div><div class="comboSideTimer"><div id="comboSideTimerBar"></div></div>' +
+            '<div id="comboSideScore">0</div>' +
+            '<div id="comboSideMultiplier">x1</div>';
+        document.getElementById('comboSide').hidden = true;
+        addDivToDiv('gameArea', 'rotationSide', 'rotationSide');
+        document.getElementById('rotationSide').innerHTML =
+            '<div>' + t('hud.rotations') + '</div><div id="rotationSideCount">x0</div>' +
+            '<div id="rotationSidePoints">0</div>';
+        document.getElementById('rotationSide').hidden = true;
+        addDivToDiv('gameArea', 'notifications', 'notifications');
+        addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
+        document.getElementById('respawnMessage').innerText = t('hud.respawn');
+        document.getElementById('respawnMessage').hidden = true;
+        addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
+        document.getElementById('buildBadge').innerText = buildLabel(
+            gameConfig.build,
+            window.location.hostname
+        ).badgeText;
         populatePlayerHud();
         populateMessageArea();
         populateDebugArea();

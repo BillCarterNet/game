@@ -1,5 +1,7 @@
 # Dependency Update – Local Server
 
+
+> **Archive note:** Historical record of the 15 Dec 2026 dependency update. `npm audit` still needs rerunning locally or in CI; do not treat this as a clean-audit claim.
 **Date:** 15 December 2026  
 **Branch:** `development`  
 **Scope:** Express and the npm lockfile only. No browser game code, Three.js,

@@ -1,0 +1,118 @@
+// Player-facing text (en-GB). Debug text intentionally stays in code.
+// Keys are stable identifiers for future localisation; use {name}
+// placeholders rather than concatenating translated sentence fragments.
+
+export const strings = {
+    hud: {
+        thrust: 'Thrust',
+        sessionScore: 'Session score',
+        totalScore: 'Total score',
+        level: 'Level',
+        timeLeft: 'Time left',
+        combo: 'combo',
+        rotations: 'rotations',
+        respawn: 'Respawn',
+    },
+    controls: {
+        movementJoystick: 'Movement joystick',
+        holdToThrust: 'Hold to thrust',
+        thrustButton: 'THRUST',
+        back: 'Back',
+        next: 'Next',
+        end: 'End',
+    },
+    start: {
+        levelTitle: 'Level {level}: {name}',
+        level1Name: 'First Steps',
+        goal: 'Reach the gold finish block before the timer runs out.',
+        mobileMove: '<strong>Joystick</strong> — move',
+        mobileThrust: '<strong>Hold THRUST</strong> — thrust',
+        desktopMove: '<strong>WASD / arrow keys</strong> — move',
+        desktopThrust: '<strong>Space</strong> — thrust',
+        desktopRestart: '<strong>R</strong> — restart',
+        blockGuide: 'Falling breaks your combo and costs points.',
+        mobileStart: '<strong>Tap here to start</strong>',
+        desktopStart: '<strong>Press Enter to start</strong>',
+    },
+    completion: {
+        scoreBreakdown: 'Score breakdown',
+        rotations: 'Rotations',
+        faceTouches: 'Face touches',
+        edgeLandings: 'Edge landings',
+        impacts: 'Impacts',
+        checkpoints: 'Checkpoints',
+        fallPenalties: 'Fall penalties',
+        comboLost: 'Combo lost (unbanked, not deducted)',
+        sessionScore: 'Session score',
+        bonus: 'Bonus',
+        timeRemaining: 'Time remaining',
+        sixFaceTouches: '6 face touches',
+        goalHeight: 'Goal height',
+        goalSpeed: 'Goal speed',
+        totalBonus: 'Total bonus',
+        totalScore: 'Total score',
+        seconds: '{value}s',
+        multiplier: 'x{value}',
+    },
+    records: {
+        record: 'Record',
+        thisRun: 'This run',
+        best: 'Best',
+        totalScore: 'Total score',
+        fastestTime: 'Fastest time',
+        bestCombo: 'Best combo',
+        mostComboActions: 'Most combo actions',
+        highestMultiplier: 'Highest multiplier',
+        new: '(new) ',
+        old: '(old) ',
+        missing: '—',
+    },
+    gameOver: {
+        checkpointsMissing: 'Checkpoints missing!',
+        reachedFinishEarly: 'You reached the finish before all checkpoints.',
+        scoreNotCounted: 'Score not counted.',
+        outOfTime: 'Out of time',
+        sessionScore: 'Session score: {score}',
+        mobileTryAgain: '<strong>Tap here to try again</strong>',
+        desktopTryAgain: '<strong>Press Enter to try again</strong>',
+    },
+    notifications: {
+        faceTouch: '{category} face {count}/6',
+        faceTop: 'top',
+        faceSide: 'side',
+        faceBottom: 'bottom',
+        allSixFaces: 'All six faces!',
+        impact: 'Impact',
+        rotations: 'Rotations x{count}',
+        fallPenalty: 'Fall penalty',
+        checkpoint: 'Checkpoint {visited}/{required}',
+        checkpointsMissing: 'Checkpoints missing!',
+        edgeLanding: 'Edge landing',
+        points: '{points} pts',
+        signedPoints: '{sign}{points}',
+    },
+    loading: {
+        title: 'A Game by Bill Carter',
+        loading: 'LOADING',
+        couldNotStart: 'The game could not start',
+        loadingFailed: 'Something went wrong while loading. ' +
+            'Please reload the page and try again.',
+        fileFailed: 'A required game file could not be loaded. ' +
+            'Please check your connection, then reload the page.',
+        startFailed: 'Something went wrong while starting the game. ' +
+            'Please reload the page and try again.',
+        reload: 'Reload',
+    },
+};
+
+export function t(key, values = {}) {
+    const text = key.split('.').reduce(
+        (node, part) => node && node[part], strings
+    );
+    if (typeof text !== 'string') {
+        return key;
+    }
+    return text.replace(/\{(\w+)\}/g, (match, name) =>
+        values[name] === undefined ? match : String(values[name])
+    );
+}

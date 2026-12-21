@@ -1,49 +1,94 @@
 import { htmlSetup } from './htmlSetup.js';
 import { cssSetup } from './cssSetup.js';
-import { gameCamera } from './gameCamera.js';
 import { gameState } from './gameState.js';
-import { newPlayer } from './newPlayer.js';
 
 let debug = {
     
-    write: function() {
-
-        htmlSetup.writeDebugValue('player_row_0_col_0', 'Position');
-        htmlSetup.writeDebugValue('player_row_0_col_1', newPlayer.getPosVector().x.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_0_col_2', newPlayer.getPosVector().y.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_0_col_3', newPlayer.getPosVector().z.toFixed(2).toString());
-
-        htmlSetup.writeDebugValue('player_row_1_col_0', 'Rotation (Quaternion)');
-        htmlSetup.writeDebugValue('player_row_1_col_1', newPlayer.getRotQuaternion().x.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_1_col_2', newPlayer.getRotQuaternion().y.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_1_col_3', newPlayer.getRotQuaternion().z.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_1_col_4', newPlayer.getRotQuaternion().w.toFixed(2).toString());
-
-        htmlSetup.writeDebugValue('player_row_2_col_0', 'Rotation (Euler degr)');
-        htmlSetup.writeDebugValue('player_row_2_col_1', newPlayer.getEulerAngles().x.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_2_col_2', newPlayer.getEulerAngles().y.toFixed(2).toString());
-        htmlSetup.writeDebugValue('player_row_2_col_3', newPlayer.getEulerAngles().z.toFixed(2).toString());
-
-        htmlSetup.writeDebugValue('playerMovement_row_0_col_0', newPlayer.getMoveDirection().left);
-        htmlSetup.writeDebugValue('playerMovement_row_0_col_1', newPlayer.getMoveDirection().right);
-        htmlSetup.writeDebugValue('playerMovement_row_0_col_2', newPlayer.getMoveDirection().forward);
-        htmlSetup.writeDebugValue('playerMovement_row_0_col_3', newPlayer.getMoveDirection().back);
-        htmlSetup.writeDebugValue('playerMovement_row_0_col_4', newPlayer.getMoveDirection().up);
-
-        htmlSetup.writeDebugValue('camera_row_0_col_0', 'Position');
-        htmlSetup.writeDebugValue('camera_row_0_col_1', gameCamera.getPosVector().x.toFixed(2).toString());
-        htmlSetup.writeDebugValue('camera_row_0_col_2', gameCamera.getPosVector().y.toFixed(2).toString());
-        htmlSetup.writeDebugValue('camera_row_0_col_3', gameCamera.getPosVector().z.toFixed(2).toString());
-
-        htmlSetup.writeDebugValue('camera_row_1_col_0', 'Look At');
-        htmlSetup.writeDebugValue('camera_row_1_col_1', gameCamera.getLookAtVector().x.toFixed(2).toString());
-        htmlSetup.writeDebugValue('camera_row_1_col_2', gameCamera.getLookAtVector().y.toFixed(2).toString());
-        htmlSetup.writeDebugValue('camera_row_1_col_3', gameCamera.getLookAtVector().z.toFixed(2).toString());
+    write: function(gameplayEvents, scoring, rotation, awards) {
 
         htmlSetup.writeDebugValue('collision_row_0_col_0', 'Impulse');
         htmlSetup.writeDebugValue('collision_row_0_col_1', gameState.collisionImpulse.toFixed(2).toString());
         htmlSetup.writeDebugValue('collision_row_1_col_0', 'ImpulseMax');
         htmlSetup.writeDebugValue('collision_row_1_col_1', gameState.collisionImpulseMax.toFixed(2).toString());
+        htmlSetup.writeDebugValue('collision_row_2_col_0', 'Contacts');
+        htmlSetup.writeDebugValue(
+            'collision_row_2_col_1',
+            gameplayEvents ? gameplayEvents.getActiveContacts().length : 0
+        );
+        htmlSetup.writeDebugValue('collision_row_3_col_0', 'Airborne');
+        htmlSetup.writeDebugValue(
+            'collision_row_3_col_1',
+            gameplayEvents ? gameplayEvents.isAirborne() : ''
+        );
+
+        const eventsElement = document.getElementById('gameplayEvents');
+        if (eventsElement && gameplayEvents && gameState.debug) {
+            const active = gameplayEvents.getActiveContacts()
+                .map((contact) =>
+                    `contact ${contact.blockId} ${contact.face} ` +
+                    `${Math.round(contact.confidence * 100)}%`)
+                .join('\n');
+            const recent = gameplayEvents.getRecentEvents().slice(-8)
+                .map((event) => {
+                    const target = event.blockId ? ` ${event.blockId}` : '';
+                    const face = event.face ? ` ${event.face}` : '';
+                    return `#${event.sequence} ${event.type}${target}${face}`;
+                })
+                .join('\n');
+            eventsElement.innerText =
+                [active, recent].filter(Boolean).join('\n') ||
+                'No gameplay events yet.';
+        }
+
+        const scoringState = scoring ? scoring.getState() : null;
+        const scoringRows = [
+            ['Banked', scoringState ? scoringState.bankedScore : 0],
+            ['Unbanked base', scoringState ?
+                scoringState.unbankedBasePoints : 0],
+            ['Multiplier', scoringState ?
+                `x${scoringState.multiplier}` : 'x1'],
+            ['Combo actions', scoringState ?
+                scoringState.comboActionCount : 0],
+            ['Best banked combo', scoringState ?
+                scoringState.bestBankedComboPoints : 0],
+        ];
+        scoringRows.forEach(([label, value], index) => {
+            htmlSetup.writeDebugValue(
+                `scoring_row_${index}_col_0`,
+                label
+            );
+            htmlSetup.writeDebugValue(
+                `scoring_row_${index}_col_1`,
+                value
+            );
+        });
+
+        const rotationState = rotation ? rotation.getState() : null;
+        const rotationRows = [
+            ['Airborne', rotationState ? rotationState.airborne : ''],
+            ['Pending rotations', rotationState ?
+                rotationState.pendingRotations : 0],
+            ['Accumulated deg', rotationState ?
+                rotationState.accumulatedDegrees.toFixed(0) : 0],
+            ['Pending points', rotationState ?
+                rotationState.pendingBasePoints : 0],
+        ];
+        rotationRows.forEach(([label, value], index) => {
+            htmlSetup.writeDebugValue(`rotation_row_${index}_col_0`, label);
+            htmlSetup.writeDebugValue(`rotation_row_${index}_col_1`, value);
+        });
+
+        const awardsState = awards ? awards.getState() : null;
+        const awardsRows = [
+            ['Faces touched', awardsState ? awardsState.facesTouched : 0],
+            ['All-six blocks', awardsState ?
+                awardsState.completedBlocks.length : 0],
+            ['Stable landing', awardsState ? awardsState.stableReported : ''],
+        ];
+        awardsRows.forEach(([label, value], index) => {
+            htmlSetup.writeDebugValue(`awards_row_${index}_col_0`, label);
+            htmlSetup.writeDebugValue(`awards_row_${index}_col_1`, value);
+        });
 
         htmlSetup.writeDebugValue('gameState_row_0_col_0', 'gameOver');
         htmlSetup.writeDebugValue('gameState_row_0_col_1', gameState.gameOver);
@@ -57,12 +102,12 @@ let debug = {
         htmlSetup.writeDebugValue('performance_row_1_col_0', 'FPS (last frame)');
         htmlSetup.writeDebugValue('performance_row_1_col_1', 'FPS (all time)');
         htmlSetup.writeDebugValue('performance_row_1_col_2', 'FPS (max)');
-        htmlSetup.writeDebugValue('performance_row_1_col_3', 'FPS (min)');
+        htmlSetup.writeDebugValue('performance_row_1_col_3', '');
 
         htmlSetup.writeDebugValue('performance_row_2_col_0', gameState.fps.toFixed(0).toString());
         htmlSetup.writeDebugValue('performance_row_2_col_1', (gameState.frame / gameState.gameTime).toFixed(0).toString());
         htmlSetup.writeDebugValue('performance_row_2_col_2', gameState.fpsMax.toFixed(0).toString());
-        htmlSetup.writeDebugValue('performance_row_2_col_3', gameState.fpsMin.toFixed(0).toString());
+        htmlSetup.writeDebugValue('performance_row_2_col_3', '');
 
         for (let i = 0 ; i < 50 ; i++) {
 
