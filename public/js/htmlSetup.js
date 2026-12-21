@@ -280,7 +280,9 @@ function populateTuningControls(container) {
         gameState.newRecords = [];
         gameState.newRecordFields = [];
         armed = false;
-        resetRecords.innerText = `High scores reset (${removed})`;
+        resetRecords.innerText = removed ?
+            `High scores reset (${removed})` : 'No high scores found here';
+        gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
     });
     section.appendChild(resetRecords);
     container.appendChild(section);
@@ -498,9 +500,11 @@ function writePlayerArea(state) {
                     const recordRow = (label, run, best, field) =>
                         '<div class="recordRow">' +
                         `<span>${label}</span><span>${run}</span>` +
-                        `<span>${best}${mark(field)}</span></div>`;
+                        `<span>${mark(field)}${best}</span></div>`;
                     text += '<br><div class="recordRow recordHeader">' +
-                        '<span>Record</span><span>This run</span><span>Best</span></div>';
+                        "<span>Record</span><span>This run</span><span>" +
+                        (record.oldBuild ? '<span class="oldVersion">(old) </span>' : '') +
+                        'Best</span></div>';
                     text += recordRow('Total score', fmt(breakdown.totalScore),
                         fmt(record.highestFinalScore), 'highestFinalScore');
                     if (gameState.levelMode !== 'trick') {
@@ -518,9 +522,6 @@ function writePlayerArea(state) {
                         `x${breakdown.highestBankedMultiplier || 0}`,
                         `x${record.highestBankedMultiplier ?? 0}`,
                         'highestBankedMultiplier');
-                    if (record.oldBuild) {
-                        text += '<div class="oldVersion">(old)</div>';
-                    }
                 }
             }
             const back = document.getElementById('completionBackButton');

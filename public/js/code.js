@@ -579,7 +579,7 @@ function updateMessageArea() {
     if (gameState.preGame) {
         messageState = 'preGame';
     } else if (gameState.levelComplete) {
-        messageState = `levelComplete:${gameState.completionScreen || 1}`;
+        messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
     }
