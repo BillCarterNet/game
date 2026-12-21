@@ -378,6 +378,7 @@ function resetLevel(startImmediately) {
     gameState.earlyFinal = false;
     gameState.phase = startImmediately ? 'playing' : 'preGame';
     gameState.paused = false;
+    gameState.pausePhysics = false;
     gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
@@ -472,6 +473,11 @@ function buildFinalBreakdown(result, awardState, mode) {
     return {
         mode,
         bankedScore: result.bankedScore,
+        sessionScore: result.bankedScore,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+        bestBankedComboPoints: result.bestBankedComboPoints || 0,
+        highestBankedComboActions: result.highestBankedComboActions || 0,
+        highestBankedMultiplier: result.highestBankedMultiplier || 0,
         categoryStats: result.categoryStats || {},
         fallPenaltyTotal: result.fallPenaltyTotal || 0,
         fallCount: result.fallCount || 0,
@@ -479,6 +485,7 @@ function buildFinalBreakdown(result, awardState, mode) {
         facesTouched: awardState.facesTouched,
         bonus,
         totalBonus: bonus.totalBonus,
+        totalScore: result.bankedScore + bonus.totalBonus,
         finalScore: result.bankedScore + bonus.totalBonus,
     };
 }
@@ -498,17 +505,18 @@ function finishLevel() {
         finalBreakdownPoints: provisional.totalBonus,
     });
     gameState.finalBreakdown = buildFinalBreakdown(result, awardState, 'goal');
-    gameState.score = gameState.finalBreakdown.finalScore;
+    gameState.score = gameState.finalBreakdown.sessionScore;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = performance.now() + 700;
     const stored = recordStore.update(currentLevel(), {
         ...result,
-        finalScore: gameState.score,
+        finalScore: gameState.finalBreakdown.totalScore,
         completionTimeSeconds: gameState.completionTimeSeconds,
     });
     gameState.record = stored.record;
     gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
+    gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
@@ -533,18 +541,19 @@ function timeOut() {
         });
         gameState.finalBreakdown =
             buildFinalBreakdown(result, awardState, 'trick');
-        gameState.score = gameState.finalBreakdown.finalScore;
+        gameState.score = gameState.finalBreakdown.sessionScore;
         gameState.completionScreen = 1;
         gameState.completionNavReadyAt = performance.now() + 700;
         const stored = recordStore.update(level, {
             ...result,
-            finalScore: gameState.score,
+            finalScore: gameState.finalBreakdown.totalScore,
             completionTimeSeconds: gameState.completionTimeSeconds,
         });
         gameState.record = stored.record;
         gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
         gameState.levelComplete = true;
+        gameState.pausePhysics = true;
         gameState.phase = 'levelComplete';
     } else {
         scoring.finalise({
@@ -555,6 +564,7 @@ function timeOut() {
         });
         gameState.score = scoring.getState().bankedScore;
         gameState.gameOver = true;
+        gameState.pausePhysics = true;
         gameState.phase = 'gameOver';
     }
     gameState.gameRunning = false;
@@ -732,6 +742,12 @@ let renderFrame = function () {
         }
     }
 
+    if (gameState.levelComplete && gameState.finalBreakdown) {
+        gameState.score = (gameState.completionScreen || 1) === 1 ?
+            gameState.finalBreakdown.sessionScore :
+            gameState.finalBreakdown.totalScore;
+    }
+
     if (gameState.startRequested) {
         gameState.startRequested = false;
         resetLevel(true);
@@ -792,7 +808,15 @@ let renderFrame = function () {
         const checkpointResults = checkpoints.observeSegment(
             fromPosition,
             playerPosition,
-            {overallSpeed: newPlayer.getSpeed()}
+            {
+                overallSpeed: newPlayer.getSpeed(),
+                playerHalfExtents: {
+                    x: gameConfig.player.dimensions.width / 2,
+                    y: gameConfig.player.dimensions.height / 2,
+                    z: gameConfig.player.dimensions.length / 2,
+                },
+                playerQuaternion: newPlayer.getRotQuaternion(),
+            }
         );
         let finished = false;
         for (const result of checkpointResults) {
@@ -829,6 +853,7 @@ let renderFrame = function () {
                 gameState.earlyFinal = true;
                 gameState.score = 0;
                 gameState.gameOver = true;
+                gameState.pausePhysics = true;
                 gameState.phase = 'gameOver';
                 gameState.gameRunning = false;
                 rotation.discard();

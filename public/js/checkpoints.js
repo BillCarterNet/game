@@ -51,6 +51,47 @@ function triggerBox(block, options) {
     };
 }
 
+function rotateVector(vector, q) {
+    if (!q) return vector;
+    const uv = {
+        x: q.y * vector.z - q.z * vector.y,
+        y: q.z * vector.x - q.x * vector.z,
+        z: q.x * vector.y - q.y * vector.x,
+    };
+    const uuv = {
+        x: q.y * uv.z - q.z * uv.y,
+        y: q.z * uv.x - q.x * uv.z,
+        z: q.x * uv.y - q.y * uv.x,
+    };
+    return {
+        x: vector.x + 2 * (q.w * uv.x + uuv.x),
+        y: vector.y + 2 * (q.w * uv.y + uuv.y),
+        z: vector.z + 2 * (q.w * uv.z + uuv.z),
+    };
+}
+
+function playerSegmentHit(from, to, box, sample) {
+    const half = sample.playerHalfExtents;
+    if (!half) return segmentIntersectsBox(from, to, box);
+    let best = null;
+    for (const sx of [-1, 0, 1]) for (const sy of [-1, 0, 1]) for (const sz of [-1, 0, 1]) {
+        if (!sx && !sy && !sz) continue;
+        const offset = rotateVector(
+            {x: sx * half.x, y: sy * half.y, z: sz * half.z},
+            sample.playerQuaternion
+        );
+        const hit = segmentIntersectsBox(
+            {x: from.x + offset.x, y: from.y + offset.y, z: from.z + offset.z},
+            {x: to.x + offset.x, y: to.y + offset.y, z: to.z + offset.z},
+            box
+        );
+        if (hit && (!best || hit.t < best.t)) best = hit;
+    }
+    const centreHit = segmentIntersectsBox(from, to, box);
+    if (centreHit && (!best || centreHit.t < best.t)) best = centreHit;
+    return best;
+}
+
 function createCheckpointTracker(level, options = {}) {
     const basePoints = options.basePoints ?? 500;
     const heightPointsPerUnit = options.heightPointsPerUnit ?? 20;
@@ -103,7 +144,7 @@ function createCheckpointTracker(level, options = {}) {
             if (checkpoint.visited) {
                 continue;
             }
-            const hit = segmentIntersectsBox(from, to, checkpoint.box);
+            const hit = playerSegmentHit(from, to, checkpoint.box, sample);
             if (!hit) {
                 continue;
             }
@@ -142,7 +183,7 @@ function createCheckpointTracker(level, options = {}) {
             });
         }
         if (final && !final.visited && !terminatedEarly) {
-            const hit = segmentIntersectsBox(from, to, final.box);
+            const hit = playerSegmentHit(from, to, final.box, sample);
             if (hit) {
                 const missingCheckpoints = missing();
                 if (missingCheckpoints.length > 0) {

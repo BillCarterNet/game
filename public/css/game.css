@@ -615,3 +615,13 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .comboSide.finishedBanked { color: #fff; }
 .comboSide.finishedLost { color: #ff5252; }
 .comboSide.finished .comboSideTimer { visibility: hidden; }
+
+.recordRow {
+    display: grid;
+    grid-template-columns: 1fr 6em 8em;
+    column-gap: 1em;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+.recordRow span:nth-child(2), .recordRow span:nth-child(3) { text-align: right; }
+.recordHeader { font-weight: bold; border-bottom: 1px solid currentColor; }

@@ -41,7 +41,8 @@ function populatePlayerHud() {
 
     let scoreLabel = document.createElement('p');
     scoreLabel.className = 'hudLabel hudStatLabel';
-    scoreLabel.innerText = 'Score';
+    scoreLabel.setAttribute('id', 'playerScoreLabel');
+    scoreLabel.innerText = 'Session score';
     playerHud.appendChild(scoreLabel);
 
     let score = document.createElement('p');
@@ -444,7 +445,7 @@ function writePlayerArea(state) {
                 }
                 text += line('Fall penalties', breakdown.fallCount || 0, -(breakdown.fallPenaltyTotal || 0));
                 text += line('Combo lost (unbanked, not deducted)', '', breakdown.lostComboPotentialTotal || 0);
-                text += totalLine('Total score', breakdown.bankedScore ?? 0);
+                text += totalLine('Session score', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
             } else if (screen === 2) {
                 h1.innerText = 'Bonus';
                 if (gameState.levelMode !== 'trick') {
@@ -458,26 +459,44 @@ function writePlayerArea(state) {
                     text += line('Goal speed', (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
                 }
                 text += totalLine('Total bonus', bonus.totalBonus || 0);
+                text += totalLine('Total score', breakdown.totalScore ?? 0);
             } else {
-                h1.innerText = 'Final score';
-                text = line('Total score', '', breakdown.bankedScore ?? 0);
+                h1.innerText = 'Total score';
+                text = line('Session score', '', breakdown.sessionScore ?? breakdown.bankedScore ?? 0);
                 text += line('Total bonus', '', breakdown.totalBonus || 0);
-                text += totalLine('Final score', gameState.score);
-                text += '<br>';
+                text += totalLine('Total score', breakdown.totalScore ?? 0);
                 if (gameState.record) {
                     const record = gameState.record;
                     const beaten = new Set(gameState.newRecordFields || []);
                     const mark = (field) => beaten.has(field) ?
                         ' <span class="newRecord">(new record)</span>' : '';
-                    text += `High score: ${record.highestFinalScore ?? '—'}${mark('highestFinalScore')}<br>`;
-                    if (record.fastestGoalTimeSeconds !== undefined) {
-                        text += `Fastest time: ${record.fastestGoalTimeSeconds.toFixed(1)}s${mark('fastestGoalTimeSeconds')}<br>`;
+                    const fmt = (value, suffix = '') => value === undefined || value === null ?
+                        '—' : `${Math.round(value).toLocaleString('en-GB')}${suffix}`;
+                    const recordRow = (label, run, best, field) =>
+                        '<div class="recordRow">' +
+                        `<span>${label}</span><span>${run}</span>` +
+                        `<span>${best}${mark(field)}</span></div>`;
+                    text += '<br><div class="recordRow recordHeader">' +
+                        '<span>Record</span><span>This run</span><span>Best</span></div>';
+                    text += recordRow('Total score', fmt(breakdown.totalScore),
+                        fmt(record.highestFinalScore), 'highestFinalScore');
+                    if (gameState.levelMode !== 'trick') {
+                        text += recordRow('Fastest time',
+                            `${(breakdown.completionTimeSeconds || 0).toFixed(1)}s`,
+                            record.fastestGoalTimeSeconds === undefined ? '—' :
+                                `${record.fastestGoalTimeSeconds.toFixed(1)}s`,
+                            'fastestGoalTimeSeconds');
                     }
-                    text += `Best combo: ${record.bestBankedComboPoints ?? 0}${mark('bestBankedComboPoints')}<br>`;
-                    text += `Most combo actions: ${record.highestBankedComboActions ?? 0}${mark('highestBankedComboActions')}<br>`;
-                    text += `Highest multiplier: x${record.highestBankedMultiplier ?? 0}${mark('highestBankedMultiplier')}`;
+                    text += recordRow('Best combo', fmt(breakdown.bestBankedComboPoints),
+                        fmt(record.bestBankedComboPoints), 'bestBankedComboPoints');
+                    text += recordRow('Most combo actions', fmt(breakdown.highestBankedComboActions),
+                        fmt(record.highestBankedComboActions), 'highestBankedComboActions');
+                    text += recordRow('Highest multiplier',
+                        `x${breakdown.highestBankedMultiplier || 0}`,
+                        `x${record.highestBankedMultiplier ?? 0}`,
+                        'highestBankedMultiplier');
                     if (record.oldBuild) {
-                        text += ' <span class="oldVersion">(old version)</span>';
+                        text += '<div class="oldVersion">(old version)</div>';
                     }
                 }
             }
@@ -499,7 +518,7 @@ function writePlayerArea(state) {
                 break;
             }
             h1.innerText = 'Out of time';
-            text = `Score: ${gameState.score}<br><br>`;
+            text = `Session score: ${gameState.score}<br><br>`;
             text += '<strong>Press Enter or tap here to try again</strong>';
             break;
     }

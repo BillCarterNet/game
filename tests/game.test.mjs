@@ -442,8 +442,8 @@ test('build label identifies environment without implying a release', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 20 Dec 19:04 · Step 10');
-    assert.equal(label.buildId, '0.1.0+dev.20261220.1904.step10');
+    assert.equal(label.badgeText, 'DEV · 21 Dec 10:35 · Step 10');
+    assert.equal(label.buildId, '0.1.0+dev.20261221.1035.step10');
     assert.ok(label.detailLines.includes('Base release: v0.1-pre-ai'));
 });
 
@@ -810,4 +810,20 @@ test('half rotations score and only new maximum resets combo timer', () => {
     scoring.addEvent({type: 'faceContact', basePoints: 100, timeSeconds: 0});
     assert.equal(scoring.extendCombo(2.9), true);
     assert.ok(Math.abs(scoring.getState(2.9).comboTimeRemainingSeconds - 3) < 1e-9);
+});
+
+
+test('checkpoint triggers when any part of player enters volume', () => {
+    const tracker = createCheckpointTracker({blocks: [
+        {id: 'checkpoint-1', x: 0, z: 0, width: 6, depth: 6, top: 0, type: 'checkpoint'},
+        {id: 'finish', x: 0, z: -30, width: 6, depth: 6, top: 0, type: 'finish'},
+    ]}, {...gameConfig.checkpoints, tileThickness: 2});
+    // Centre passes 4 units to side (outside 6-wide trigger), but player
+    // half-width 1.5 means edge reaches x=2.5, inside trigger.
+    const results = tracker.observeSegment(
+        {x: 4, y: 1, z: 6}, {x: 4, y: 1, z: -6},
+        {overallSpeed: 5, playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
+    );
+    assert.equal(results[0].checkpointId, 'checkpoint-1');
 });

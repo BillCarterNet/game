@@ -9,10 +9,10 @@ let gameConfig = {
         // makes another GitHub release.
         baseVersion: '0.1.0',
         baseRelease: 'v0.1-pre-ai',
-        dateLabel: '20 Dec',
-        timeLabel: '19:04',
-        dateCompact: '20261220',
-        timeCompact: '1904',
+        dateLabel: '21 Dec',
+        timeLabel: '10:35',
+        dateCompact: '20261221',
+        timeCompact: '1035',
         stepLabel: 'Step 10',
         stepCompact: 'step10',
 
