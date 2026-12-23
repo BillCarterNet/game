@@ -1,0 +1,743 @@
+# Block Front End Implementation Plan
+
+**Status:** Planning only — no front-end implementation beyond the current
+title screen has been done.  
+**Date:** 23 December 2026  
+**Branch workflow:** Work on `development`; promote to protected `master`
+only by pull request when Bill asks. Cloudflare Pages deployment is unchanged.
+
+## 1. Intended player flow
+
+```text
+Loading splash
+  -> Title screen (arcade splash, waits for Enter/tap)
+  -> Main menu
+       PLAY <selected level id>   e.g. PLAY E1
+       LEVEL SELECT
+       ACHIEVEMENTS
+       OPTIONS
+  -> Game
+  -> Completion / game over
+  -> Main menu (with selected level, unlocks, records and achievements updated)
+```
+
+Future attract mode, not in this work:
+
+```text
+Title or main menu idle for N seconds
+  -> Attract mode (demo gameplay / recorded input / scripted camera)
+  -> Any deliberate input returns to title or main menu
+```
+
+The front end should be DOM/CSS over the existing canvas, in the current
+visual identity: black/white arcade title, bold uppercase menu items,
+high-contrast panels, build badge retained. No framework, router, backend or
+new dependency is needed.
+
+## 2. What exists now (inspected, not assumed)
+
+### Loading and startup
+
+- `public/index.html` contains the Carter Computing Company loading splash
+  before Three.js, Ammo.js and the game module. An inline script starts the
+  four-second minimum-display timer and catches early script failures.
+- `public/js/loadingScreen.js` exports `hideLoadingScreenWhenReady()` and
+  `showLoadingError()`. The splash hides only after initialisation resolves
+  and the minimum timer elapses.
+- `public/js/code.js` is the composition root and main loop:
+  - imports and constructs most singletons at module load;
+  - `htmlSetup.addHtml()` and `cssSetup.addCss()` run immediately;
+  - `initialiseGame()` wraps Ammo in a native Promise (important: do not
+    simplify to `await Ammo()`; Ammo's module is thenable);
+  - `start()` creates the physics world, skybox, level graphics/physics,
+    player graphics/physics, calls `resetLevel(false)`, renders one frame;
+  - only after the splash is revealed does it call `startRenderLoop()`,
+    `keyPresses.process()` and `eventHandlers.setup()`, so input during the
+    splash cannot start the game unseen;
+  - `renderFrame()` owns completion navigation, `startRequested`, timer,
+    physics stepping, scoring outcomes, notifications/combo displays,
+    camera, `updateMessageArea()` and rendering.
+
+Implication: the front end can appear after the existing splash with no
+change to loading. Do not move input registration earlier.
+
+### Current title / pre-game state
+
+- There is no separate title-screen module. The title screen is the
+  `preGame` case of `writePlayerArea(state)` in `public/js/htmlSetup.js`,
+  rendered into `#messageArea` with the `titleScreen` CSS class in
+  `public/css/game.css`.
+- `updateMessageArea()` in `public/js/code.js` chooses exactly one of
+  `preGame`, `levelComplete` or `gameOver`, hides touch controls on title
+  and completion screens, and caches the displayed state in
+  `displayedMessageState` so DOM is only rewritten on change. Completion
+  state includes screen number and `recordsVersion` to force refresh.
+- `resetLevel(startImmediately)` in `code.js` sets `gameState.preGame`,
+  `gameRunning`, `phase` (`preGame`/`playing`), score, timer, scoring,
+  checkpoints, records for the level, player spawn, awards, rotations,
+  notifications and camera.
+- Starting is via the `gameState.startRequested` flag consumed in
+  `renderFrame()`, which calls `resetLevel(true)`.
+- Input in `public/js/eventHandlers.js`:
+  - Enter when not running requests start;
+  - clicking/tapping `#messageArea` when not running and not level-complete
+    requests start;
+  - Space when not running is deliberately ignored (Space is thrust);
+  - joystick and THRUST no longer request start;
+  - R restarts only while running;
+  - completion screens use Enter/Space = next/end, Escape/Backspace = back,
+    plus Back/Next/End buttons from `populateMessageArea()`.
+- `public/js/keyPresses.js` is a second keydown listener for F debug,
+  G/H/J pause-step and T camera-follow toggle. It ignores form controls and
+  repeats, but it does not know about front-end screens. Menu keyboard
+  handling must be coordinated with it (e.g. T/F/G should not act behind
+  menus, or should be explicitly allowed).
+
+Implication: keep `startRequested` as the final "launch selected level"
+signal, but add explicit front-end phases before it. The title screen
+becomes one front-end screen rather than a synonym for `preGame`.
+
+### Game state
+
+- `public/js/gameState.js` is a mutable singleton with booleans
+  (`preGame`, `gameRunning`, `levelComplete`, `gameOver`, `debug`,
+  `pausePhysics`, `startRequested`), numeric `level: 1`, score/timer fields
+  and FPS history. Several fields used elsewhere (`phase`, `paused`,
+  `completionScreen`, `finalBreakdown`, `record`, `recordsVersion`, etc.)
+  are added dynamically in `code.js`/`htmlSetup.js` and are not declared in
+  `gameState.js`.
+- There is no front-end state, selected-level id, menu focus, progression,
+  achievements or settings state.
+
+Implication: add declared front-end fields to `gameState.js` (or a small
+`frontendState` object imported by `code.js`, `htmlSetup.js` and
+`eventHandlers.js`). Avoid scattering more undeclared fields.
+
+### Levels
+
+- `public/js/levels.js` contains exactly one level object, `levelOne`:
+  `number: 1`, `name: 'First Steps'`, `mode: 'goal'`, `version: 2`,
+  `timeLimitSeconds: 75`, `fallPenaltyPercent: 10`, `spawn`, and 12 blocks
+  with stable block ids, position, size, `top`, type and optional rotation.
+- `levels.getLevel(level)` switches on numeric level and silently returns
+  `levelOne` for every unknown value. `eMapNameForLevel()` /
+  `eMapFormatForLevel()` map numeric levels 1/2/3 to arid/wood/space
+  environment textures; levels 2 and 3 do not exist as playable levels.
+- `validateLevel()` in `public/js/records.js` normalises only `mode`
+  (`goal`/`trick`), `version`, `timeLimitSeconds` and
+  `fallPenaltyPercent`. Unknown modes become `goal`. There is no validation
+  of id, difficulty, type, description, objective, spawn, blocks, unlocks or
+  environment.
+- Level geometry/physics are built once in `start()`:
+  `newGround.createLevelGraphics()`, `addToScene()`,
+  `createLevelPhysics()`, `addToPhysics()` in `public/js/newGround.js`.
+  `newGround` is a singleton holding one `levelGroup` and one
+  `levelBlocks` array. It has checkpoint visual reset and runtime block
+  lookup, but **no unload/dispose/rebuild function**: Three.js geometries,
+  materials, textures, Ammo bodies, shapes, motion states and construction
+  info are not removed or destroyed.
+- `newGround.createLevelGraphics()` reads `levels.getLevel(gameState.level)`
+  directly and `getEnvironmentMap(gameState.level)` from
+  `public/js/environmentMap.js`, which caches one cubemap by numeric level.
+- `public/js/skybox.js` builds its mesh/materials at module load for
+  `gameState.level`; `setTexturesForLevel()` creates a new mesh but does not
+  add it to the scene, dispose the old one, or get called anywhere.
+- Player graphics/physics are also created once in `start()`;
+  `resetLevel()` only resets the player to `level.spawn`.
+- Checkpoints are rebuilt per reset: `createCheckpointTracker(level, ...)`
+  in `public/js/checkpoints.js`, called from `resetLevel()`. Checkpoint
+  trigger volumes derive from blocks of type `checkpoint`/`finish`.
+- HUD level display in `populatePlayerHud()` (`htmlSetup.js`) shows
+  `gameState.level` once at setup; `hud.js` updates score/time/thrust, not
+  level identity.
+
+**This is the main architectural constraint.** A menu can select a level id
+immediately, but actually playing a different level requires a repeatable
+level load/unload path. That work must be explicit and tested; it is also
+the known future engine work already noted in the gameplay implementation
+plan, and it overlaps the suspected memory-leak known issue. Do not build a
+parallel level system beside `levels.js`; extend it.
+
+### Scoring, completion and records
+
+- `public/js/scoring.js` is independent of DOM/Ammo. `createScoringState()`
+  handles banked session score, unbanked combo, multiplier, fall penalty and
+  `finalise({mode, successful, ...})`. Finalisation currently understands
+  only `goal` and `trick`; anything else becomes `goal`.
+- `finishLevel()` and `timeOut()` in `code.js` build the final breakdown,
+  update records immediately, pause physics, set `phase`/`levelComplete` or
+  `gameOver`, and stop the player.
+- Completion UI is the `levelComplete` case of `writePlayerArea()`:
+  three screens (session-score breakdown, bonus, total score + records
+  table), Back bottom-left, Next/End bottom-right, input guards against
+  click-through. End currently calls `resetLevel(false)`, i.e. back to the
+  title/pre-game state.
+- `public/js/records.js` `createRecordStore(storage)` stores per-level,
+  per-version records in localStorage under
+  `block.records.level<number>.v<version>`: highest final/total score,
+  fastest goal time, best banked combo points/actions/multiplier.
+  `loadAnyVersion()` falls back to older versions and marks `oldBuild`.
+  `update()` only records counted results. `clearAll()` removes only
+  `block.records.*` keys and is used by the debug Reset high scores button.
+- Records have no completion flag as such. A counted goal record implies
+  completion; a counted trick record implies the trick timer finalised.
+  There is no unlock/progression store, achievement store or settings store.
+- Player-facing text is in `public/js/strings.js` via `t(key, values)`;
+  debug text stays hard-coded en-GB. Front-end text should follow the same
+  rule, with separate desktop/mobile strings where they differ.
+
+Implication: reuse `recordStore` for high score / best time in level
+select. Add separate small stores for progression, achievements and
+settings rather than overloading records. Preserve existing
+`block.records.level1.v2` data when First Steps gains a front-end id.
+
+### Settings and debug controls
+
+- There are **no persisted player settings** today.
+- `public/js/gameConfig.js` holds build identity, window/camera/physics,
+  scoring/rotation/awards/checkpoints/notifications/respawn tuning, tile and
+  player thrust/movement/dimensions.
+- Debug Tuning in `populateThrustControls()` / `populateTuningControls()`
+  (`htmlSetup.js`) mutates `gameConfig` live: thrust values, combo window,
+  combo-finished display, stable-landing thresholds, fall penalty, respawn
+  lockout, impact/edge values, checkpoint coefficients (next reset) and
+  time bonus. Reset tuning restores a snapshot taken at module load.
+  Reset high scores clears records with two-click confirm.
+- Debug is desktop-only: CSS hides `#debugHud` on coarse pointers even if F
+  toggles it. Telemetry/Tuning tabs, G/H/J pause-step and T camera follow
+  are developer controls, not player options.
+- Audio does not exist yet. Bill's later direction is an acid track plus
+  808/909-hit SFX; options should reserve music/SFX volume and mute without
+  pretending audio exists.
+
+Implication: OPTIONS should not expose debug tuning. Start with genuinely
+player-facing settings only (see §7), persisted separately, and keep debug
+exactly as it is.
+
+### Presentation and responsive layout
+
+- Layout is split between `public/css/game.css` and rules injected at
+  runtime by `public/js/cssSetup.js` (`addRule()` appends to the game.css
+  stylesheet, so injected rules come later in cascade order). This already
+  caused title-screen sizing surprises; front-end CSS should live in
+  `game.css` with specific selectors, and `cssSetup.js` should not gain new
+  front-end rules.
+- `div.gameArea` is `min(1280px, 100vw)` × `min(720px, 100vh)`, centred,
+  `overflow: hidden`. The title screen escapes it with `position: fixed;
+  inset: 0`.
+- Existing breakpoints are essentially: default/desktop, `pointer: coarse`
+  (phone/tablet touch layout: HUD strip, joystick, THRUST, debug hidden),
+  and `pointer: coarse and orientation: landscape`. There is no distinct
+  tablet layout, no width-based breakpoint except loading-screen
+  `max-width: 600px`, and safe-area insets are used for touch controls/HUD.
+- Touch targets: joystick ~104–144px, THRUST ~88–120px, completion buttons
+  min-width 96px with 12px/20px padding. Menu items should be at least
+  48px tall on touch, preferably 56px+.
+- Build badge (`buildLabel()` in `public/js/buildInfo.js`, rendered in
+  `htmlSetup.addHtml()`) must stay visible and clear of menu controls.
+
+## 3. Proposed architecture (incremental, no rewrite)
+
+### 3.1 Front-end state machine
+
+Add explicit phases, keeping existing gameplay phases intact:
+
+```text
+title -> mainMenu -> levelSelect -> mainMenu
+                  -> achievements -> mainMenu
+                  -> options -> mainMenu
+                  -> playing -> levelComplete -> mainMenu
+                             -> gameOver -> mainMenu / retry
+future: title/mainMenu -> attract -> title/mainMenu
+```
+
+Implementation shape:
+
+- Declare in `gameState.js`: `phase`, `frontendScreen`
+  (`title`/`mainMenu`/`levelSelect`/`achievements`/`options`/null),
+  `selectedLevelId`, `menuFocusIndex` (keyboard/gamepad-style focus),
+  `frontendIdleSeconds` (for future attract mode), and completion/game-over
+  return target. Keep `preGame` temporarily as a derived/compatibility flag
+  until all callers use `phase`, then remove it in a later tidy step.
+- `code.js` remains the coordinator: it owns transitions that affect the
+  game (`launchSelectedLevel()`, `returnToMainMenu()`, completion/game-over
+  finalisation). `htmlSetup.js` renders screens from state; it should not
+  decide progression or unlocks.
+- Extend `updateMessageArea()` into `updateFrontend()` (name can stay
+  `updateMessageArea` initially to minimise diff): choose screen from
+  `phase`/`frontendScreen`, include selected level id, progression version,
+  records version, achievements version and settings version in the cached
+  display-state key so screens refresh when underlying data changes (the
+  existing `recordsVersion` trick, generalised).
+- Menu actions should be data-driven buttons with `data-action` /
+  `data-level-id`, handled by one delegated click handler plus keyboard
+  navigation in `eventHandlers.js`. Avoid inline `onclick` and avoid
+  rebuilding the whole DOM every frame; render on state change only, as
+  `writePlayerArea()` does now.
+- Input guards: reuse the completion-screen lesson. After any screen
+  transition, ignore activation input briefly (e.g. 250–350ms) so a tap or
+  held THRUST/Enter cannot click through into the next screen or into
+  gameplay. Title activation must not leak into menu PLAY; menu PLAY must
+  not leak thrust/movement into the level.
+- Keyboard: Up/Down (and W/S) move focus, Enter/Space activate in menus
+  (Space is safe here because gameplay has not started, but the transition
+  guard must swallow the same press), Escape/Backspace goes back. Mouse
+  hover sets focus; touch tap activates directly. Focus must be visible.
+- Attract-mode readiness: centralise "deliberate input" detection and idle
+  timing in the front-end state, keep gameplay input sources abstract
+  enough that a demo driver can later feed the same movement/thrust
+  directions, and ensure attract runs can be marked non-recording
+  (no records, unlocks or achievements). No attract implementation now.
+
+### 3.2 Level catalogue and metadata
+
+Extend `public/js/levels.js`; do not create a parallel catalogue.
+
+Each level definition gains front-end metadata alongside existing gameplay
+fields:
+
+```js
+{
+  id: 'E1',                    // stable front-end id, never reused
+  number: 1,                   // legacy numeric id for existing records
+  name: 'First Steps',
+  category: 'easy',            // tutorial | easy | medium | hard
+  difficulty: 'easy',          // separate from type; may equal category
+  type: 'goal',                // goal | timeTrial | scoreChallenge |
+                               // trickChallenge | tutorial
+  mode: 'goal',                // existing scoring/finalisation mode
+  version: 2,                  // existing record/version semantics
+  description: '...',          // level-select text (via strings.js keys)
+  objective: '...',
+  environment: 'arid',         // replaces numeric eMap lookup
+  environmentFormat: 'png',
+  timeLimitSeconds: 75,
+  fallPenaltyPercent: 10,
+  spawn: {...},
+  blocks: [...],
+}
+```
+
+Notes:
+
+- `category` drives grouping (Tutorials/Easy/Medium/Hard) and the id
+  prefix (T/E/M/H + sequence). `difficulty` and `type` stay separate
+  properties as requested, even if initially difficulty mirrors category.
+- `type` is the player-facing objective kind; `mode` remains the existing
+  scoring finalisation switch (`goal`/`trick`) until scoring genuinely
+  needs more modes. Map type -> mode in one place:
+  goal/timeTrial/scoreChallenge/tutorial-with-finish -> `goal`;
+  trickChallenge -> `trick`. Do not silently coerce unknown types in
+  `validateLevel()`; validation should fail loudly in tests and fall back
+  safely in production.
+- Replace `levels.getLevel(number)` switch with a catalogue array plus
+  `getLevelById(id)`, `getLevelByNumber(number)` (legacy/records),
+  `listLevels()` and `levelsByCategory()`. Keep `getLevel` as a temporary
+  compatibility wrapper during migration, then remove callers.
+  Unknown ids must not silently return First Steps in the front end;
+  locked/unknown selection should be impossible by construction and
+  defended in `launchSelectedLevel()`.
+- Environment/skybox lookup should take the level definition
+  (`level.environment`) instead of numeric level. Update
+  `environmentMap.js` cache key and `skybox.js` accordingly when level
+  loading is made repeatable.
+- Description/objective text goes in `strings.js` (e.g.
+  `levels.E1.description`) or as keys on the definition, so localisation
+  remains possible. Level names may stay in definitions initially.
+- Initially selected level is the existing playable level. Recommended id:
+  **E1** (see decisions, §10). Until more levels exist, level select shows
+  Tutorials/Easy/Medium/Hard groups with E1 available and other groups
+  empty or showing locked placeholders only if Bill wants visible future
+  slots. Do not invent playable levels in the front-end work.
+
+### 3.3 Progression / unlocks
+
+New small pure module, e.g. `public/js/progression.js`, with storage
+injected like `createRecordStore(storage)` so it is unit-testable in Node:
+
+- Storage key: `block.progression.v1`, value e.g.
+  `{completedLevelIds: ['E1'], selectedLevelId: 'E1'}`.
+- Pure functions: `isUnlocked(level, catalogue, progression)`,
+  `completeLevel(levelId)`, `nextLevelId(...)`, `selectedLevel(...)`.
+- Rules as specified:
+  - tutorial levels always unlocked, any order, skippable;
+  - main levels unlock sequentially within their difficulty progression;
+  - completed levels remain replayable;
+  - achievements never gate levels.
+- Cross-difficulty rule needs Bill's decision (§10). Recommended default:
+  E1 unlocked initially; M1 unlocks when all Easy levels are complete;
+  H1 unlocks when all Medium levels are complete. Alternative: first level
+  of each difficulty unlocked from the start, sequence only within each.
+- Completion is recorded only from counted finalisation
+  (`result.counts === true` from `scoring.finalise()` via
+  `finishLevel()`/`timeOut()`), never from attract/demo runs, debug resets
+  or game-over. What "complete" means per type needs defining (§10):
+  goal/time-trial = finish; trick/score challenge = finalise (possibly
+  with a target score); tutorial = reach its finish/objective.
+- On completion, update progression and achievements at the same point
+  records are updated in `finishLevel()`/`timeOut()`, before completion
+  screens render, so unlocks/achievements can be shown there later if
+  wanted. Keep the three completion screens unchanged initially.
+- Migration: existing players with a counted `block.records.level1.v2`
+  record have completed First Steps. On first progression load, seed
+  completion from existing records (level number -> id mapping) so nobody
+  loses unlocks. Never delete or rewrite old record keys in migration.
+
+### 3.4 Records integration
+
+- Level select detail reads `recordStore.loadAnyVersion(level.number,
+  level.version)` for high score (`highestFinalScore`) and best time
+  (`fastestGoalTimeSeconds`, goal-type levels only), plus progression for
+  completion status. Show `(old)` marker semantics consistently if an
+  older-version record is shown.
+- If level ids later replace numeric identity entirely, keep `number` as
+  the legacy record key or migrate keys explicitly with tests. Do not
+  change `recordKey()` casually: it would orphan existing high scores.
+- Future online leaderboards: keep a single result envelope at finalisation
+  (level id, level version, type, total score, completion time, combo
+  stats, timestamp, game build) produced in `code.js` and passed to
+  records/progression/achievements. That is the seam a leaderboard client
+  would later consume. No network code now.
+
+### 3.5 Achievements
+
+New pure module, e.g. `public/js/achievements.js`:
+
+- Definitions as data: `{id, nameKey, descriptionKey, evaluate(context)}`
+  or declarative criteria (`{kind: 'completeAllTutorials'}`) interpreted by
+  one evaluator. Declarative criteria are easier to test and extend.
+- Storage key: `block.achievements.v1`, value e.g.
+  `{unlocked: {allTutorials: '2026-12-23T...'}, progress: {...}}`.
+- First achievement: complete all tutorial levels. With zero tutorials in
+  the catalogue it must not auto-unlock; require at least one tutorial and
+  all of them complete.
+- Evaluate after counted finalisation and after progression migration.
+  Evaluation context: catalogue, progression, records summary, finalisation
+  result. Achievements screen lists locked/unlocked with description and
+  progress where meaningful (e.g. tutorials 2/3).
+- Achievements never unlock levels and are not required for progression.
+- Resetting achievements is separate from resetting records/progression;
+  any reset UI needs explicit confirmation (see Options).
+
+### 3.6 Options / settings
+
+New pure module, e.g. `public/js/settings.js`, storage key
+`block.settings.v1`, injected storage, defaults in one place.
+
+Basic first version, player-facing only:
+
+- Music volume + mute (stored now, applied when audio lands; label clearly
+  or hide until audio exists — decision in §10).
+- SFX volume + mute (same).
+- Camera follow on/off (existing `gameState.objectFocus`, T key). Persist
+  it and keep T working in game.
+- Show build badge on/off? Optional; badge is useful for playtest reports,
+  so default on and consider keeping it out of options until release
+  polish. Decision in §10.
+- Controls summary (desktop/mobile text from `strings.js`), read-only.
+- Danger zone, clearly separated: reset high scores, reset progression,
+  reset achievements — each two-click confirm like debug reset, each
+  scoped to its own keys. Whether these belong in player Options at all is
+  a decision (§10); debug reset high scores already exists.
+
+Explicitly not in Options: thrust/scoring/awards/checkpoint tuning, pause
+step, debug telemetry. Those stay in desktop debug (F).
+
+Settings application points must be explicit: camera follow read at level
+launch and on toggle; audio gains read by the future audio module; badge
+visibility in `htmlSetup`/`updateFrontend`. Changing a setting must not
+require reload unless stated.
+
+### 3.7 Level loading / unloading (the hard part)
+
+Required before PLAY can launch anything other than the level built at
+startup. Scope it as its own step with its own tests:
+
+- `newGround.loadLevel(level, scene, physicsWorld)` /
+  `newGround.unloadLevel(scene, physicsWorld)`:
+  - remove level group from scene; dispose geometries, materials,
+    edge geometries/materials, beacon materials, chequered canvas texture;
+  - remove Ammo rigid bodies from physics world; destroy bodies, shapes,
+    motion states, construction info and temporary transforms/vectors
+    (audit existing leaks in `createLevelPhysics()` while there);
+  - clear `levelBlocks`, checkpoint visuals and runtime lookups.
+- Player: keep one player body/mesh across levels; `resetLevel()` already
+  repositions it. Verify no per-level player state leaks (velocity, thrust,
+  move directions, debug axes).
+- Skybox/environment: rebuild or retexture per level environment, dispose
+  old materials/textures, fix `skybox.setTexturesForLevel()` or replace it
+  with `skybox.loadForLevel(level, scene)` / `unload(scene)`.
+  `environmentMap.js` cache key becomes environment name; decide cache
+  size/disposal so switching levels does not grow memory unboundedly.
+- `code.js`: split `start()` into one-time engine setup (renderer, scene,
+  lights, physics world, player) and per-level load. `resetLevel()` should
+  assume the selected level is already loaded, or call load when
+  `loadedLevelId !== selectedLevelId`. Keep `resetLevel(true)` semantics
+  for launch/retry/restart.
+- HUD: update level label to selected id/name on launch
+  (`populatePlayerHud()` currently writes it once).
+- Camera: `gameCamera.follow(..., snap)` already snaps on reset; verify
+  framing for levels with different spawn/course direction. Camera
+  currently assumes the existing course direction; new levels should keep
+  that convention until camera work is commissioned.
+- Memory-leak tie-in: repeated load/unload is exactly where leaks would
+  compound. Add a repeat-load test (load E1 -> unload -> load E1 many
+  times in headless Ammo/Three where feasible) and a manual long-run
+  check. This step is the right place to investigate the known
+  stutter/frame-dip issue, but do not silently expand scope into a full
+  performance rewrite.
+
+Until this step lands, the front end can still ship with the single
+existing level selected; level select must not offer a PLAY-able level that
+cannot actually load.
+
+### 3.8 Screens and presentation
+
+All screens are DOM in `#gameArea`, rendered by `htmlSetup.js` (or a new
+`public/js/frontend.js` if `htmlSetup.js` growth becomes unwieldy — it is
+already ~680 lines; a separate front-end renderer imported by `code.js` is
+cleaner and keeps debug/HUD code untouched).
+
+- **Title:** keep current black BLOCK splash. Text changes to
+  "Press Enter" / "Tap" to continue to main menu (not directly into game).
+  Keep controls line small or move it to main menu/options. Idle timer
+  starts here for future attract mode.
+- **Main menu:** BLOCK logo smaller at top, four large menu buttons:
+  `PLAY E1`, `LEVEL SELECT`, `ACHIEVEMENTS`, `OPTIONS`. Selected level
+  name shown under PLAY. Keyboard focus highlight, hover highlight, touch
+  targets >=56px. Build badge clear of buttons.
+- **Level select:** groups Tutorials / Easy / Medium / Hard. Each level is
+  a button showing id, name, completion tick, lock state. Selecting an
+  unlocked level updates selection and returns to main menu (per spec).
+  Detail panel for the focused/selected level: name + id, description,
+  objective, completion status, personal high score, best time where
+  applicable. On desktop/tablet, list + detail side by side; on phone,
+  detail below the list or as a compact header, with the list scrollable.
+  Locked levels visible, clearly locked, not selectable; show unlock
+  requirement text. Back button + Escape.
+  - Interaction detail to decide (§10): does tapping a level select-and-
+    return immediately (spec), with detail shown for the currently
+    selected/focused level before tapping, or tap once to preview and
+    again / PLAY to confirm? Spec says selecting returns to main menu, so
+    detail must update on focus/hover/first tap without trapping the
+    player. Recommended: focus/hover/tap-and-hold or arrow keys preview;
+    click/tap on an already-focused level, or a SELECT button in the
+    detail panel, confirms and returns. Needs Bill's call for touch.
+- **Achievements:** list with locked/unlocked state, name, description,
+  progress. Back to main menu. Scrollable if it grows.
+- **Options:** settings rows with large touch targets, values persisted
+  immediately, Back to main menu. No debug tuning.
+- **Completion/game over:** keep existing screens. End returns to main
+  menu instead of title. Game over offers retry (Enter/tap as now) and a
+  way back to main menu (button + Escape) — exact wording/flow in §10.
+  Optionally show "unlocked E2" / achievement toast later; not first pass.
+- Strings: all new player-facing text in `strings.js` under `menu`,
+  `levelSelect`, `achievements`, `options`, `levels.<id>` groups.
+  Separate desktop/mobile instruction strings; never combine them.
+
+### 3.9 Responsive / tablet layout
+
+Define layout targets explicitly in `game.css`:
+
+- **Phone portrait:** single column, logo top, menu buttons full-width,
+  level select list scrolls, detail compact below/above.
+- **Phone landscape:** two-column where height is scarce: logo/menu left,
+  detail/options right; buttons still >=48px.
+- **Tablet portrait/landscape (distinct target):** wider menu column,
+  level select list + detail side by side, larger type, generous spacing;
+  do not just scale phone layout. Use width + pointer media queries, e.g.
+  `(pointer: coarse) and (min-width: 700px)` for tablet touch, while
+  keeping desktop mouse layout for fine pointers at similar widths.
+- **Desktop:** centred column, max-width, keyboard focus visible, hover
+  states, no touch controls.
+- Use `100dvh`, safe-area insets, `clamp()` type, and test orientations.
+  Front-end screens are `position: fixed; inset: 0` like the title so they
+  are not constrained by the 1280x720 `gameArea`, but content max-widths
+  keep them arcade-like rather than stretched website pages.
+- Accessibility basics: real `<button>` elements, visible focus, aria
+  labels where icon/lock only, sufficient contrast, reduced-motion respect
+  for any menu animation.
+
+## 4. What can be reused
+
+- Loading splash and startup gating (`index.html`, `loadingScreen.js`).
+- Title screen DOM/CSS and Enter/tap-only activation.
+- `startRequested` launch flag and `resetLevel(true)` launch/retry path.
+- Completion screens, Back/Next/End buttons and input guards.
+- Scoring (`scoring.js`), checkpoints (`checkpoints.js`), awards,
+  rotations, notifications — untouched by front-end work.
+- Records store (`records.js`) for high score/best time, including
+  old-version handling and scoped `clearAll()`.
+- `strings.js` for all front-end text.
+- Build badge (`buildInfo.js`).
+- Touch controls, HUD and debug, hidden appropriately per screen.
+- Existing tests as regression protection (37 tests at time of writing),
+  especially scoring finalisation, records, checkpoints and title input.
+
+## 5. What needs changing
+
+1. `gameState.js`: declare front-end phase/screen/selection/focus/idle
+   fields; stop adding undeclared fields.
+2. `code.js`: front-end transitions, launch selected level, return to menu,
+   completion/game-over integration with progression/achievements,
+   generalised display-state caching, split one-time engine setup from
+   per-level load.
+3. `htmlSetup.js` (or new `frontend.js`): render title/main menu/level
+   select/achievements/options; update HUD level label per launch.
+4. `eventHandlers.js`: menu keyboard navigation, delegated menu clicks,
+   transition input guards, Escape/back handling; keep gameplay input
+   unchanged while playing.
+5. `keyPresses.js`: do not let F/G/H/J/T act inappropriately behind menus.
+6. `levels.js`: catalogue with ids/categories/difficulty/type/metadata;
+   lookup by id; environment per level; no silent fallback in front end.
+7. `records.js`: `validateLevel()` extended or moved; result envelope;
+   keep record keys stable.
+8. `newGround.js`, `skybox.js`, `environmentMap.js`: repeatable level
+   load/unload with disposal.
+9. `game.css`: front-end screens, menu buttons, level select grid/detail,
+   achievements/options lists, phone/tablet/desktop breakpoints.
+10. `strings.js`: menu/level/achievement/options text.
+11. New pure modules: `progression.js`, `achievements.js`, `settings.js`
+    (storage-injected, unit-tested).
+12. `tests/game.test.mjs`: catalogue validation, progression unlock rules,
+    achievement evaluation, settings defaults/persistence, records
+    migration seeding, front-end input rules, level load/unload repeat test
+    where feasible.
+
+## 6. Architectural issues and dependencies
+
+- **One-shot level construction** is the blocker for multi-level play
+  (§3.7). Front-end screens can precede it, but level select must not
+  promise levels that cannot load.
+- **Mutable singleton state** (`gameState`, `newGround`, `skybox`,
+  module-level scoring/checkpoints in `code.js`) makes transitions easy to
+  get subtly wrong. Mitigate with explicit phase transitions in `code.js`
+  only, render-on-change, and transition tests.
+- **Two keyboard listeners** (`eventHandlers.js`, `keyPresses.js`) plus
+  button clicks: define who owns keys per phase. Gameplay keys only while
+  playing; menu keys only in front end; debug keys desktop-only and never
+  behind a menu action.
+- **CSS split** between `game.css` and runtime-injected `cssSetup.js`
+  rules: front-end CSS in `game.css` only, specific selectors, verify
+  coverage/focus at phone/tablet/desktop sizes in the preview.
+- **Storage versioning:** progression/achievements/settings each get
+  versioned keys and tolerant parsing (corrupt/missing data falls back to
+  defaults, never blocks startup). Records keys unchanged.
+- **Completion semantics per level type** must be defined before unlocks
+  mean anything for trick/score/tutorial levels.
+- **Attract mode** needs idle detection, a demo input source and
+  non-recording runs. Keep those seams; do not implement demo play now.
+- **Online leaderboards** need identity/anti-cheat/backend decisions later.
+  Only preserve the result envelope seam now.
+- **Memory leak known issue:** level load/unload and long menu/game loops
+  must not add per-frame DOM rebuilds or undisposed Three/Ammo objects.
+  Front-end rendering is on state change only.
+
+## 7. Options screen — proposed contents
+
+First version:
+
+- Music volume / mute (persisted; audible once audio lands).
+- SFX volume / mute (persisted; audible once audio lands).
+- Camera follow: On/Off (existing T toggle, persisted).
+- Controls summary (read-only, platform-appropriate).
+- Back.
+
+Decide before implementing (§10): show audio controls before audio exists,
+build-badge toggle, reset records/progression/achievements in player
+options vs debug-only, fullscreen button, quality/performance toggle.
+Recommendation: keep first options screen minimal and honest; add resets
+only with strong confirmation, or leave resets in debug for now.
+
+## 8. Implementation sequence (small steps)
+
+Each step: work on `development`, tests pass, preview verified with new
+badge loading/starting, report commit. Do not proceed to the next step
+unasked.
+
+1. **Catalogue + pure stores (no UI change).**
+   Extend `levels.js` metadata (First Steps gets its id), catalogue
+   lookups, validation; add `progression.js`, `achievements.js`,
+   `settings.js` with unit tests and records-based migration seeding.
+   Game still boots to title and plays exactly as now.
+2. **Front-end state machine + main menu.**
+   Title -> main menu with PLAY <id> launching the existing level;
+   LEVEL SELECT / ACHIEVEMENTS / OPTIONS screens present but minimal
+   (level select shows the one level + groups; achievements shows the
+   tutorial achievement locked; options shows persisted settings).
+   End/game-over return to main menu. Input guards + keyboard navigation.
+3. **Level select detail + selection persistence.**
+   Groups, locked presentation, detail panel with records/completion,
+   selection persisted and reflected in PLAY label. Still one playable
+   level; locked/future slots only as agreed.
+4. **Achievements + options completion.**
+   Achievement evaluation on finalisation/migration, progress display;
+   options applied live (camera follow, badge if agreed, audio settings
+   stored). Reset flows if agreed.
+5. **Repeatable level load/unload.**
+   `newGround`/`skybox`/`environmentMap` load/unload with disposal,
+   `code.js` engine/level split, HUD level label per launch, repeat-load
+   and long-run checks. Prove E1 -> menu -> E1 repeatedly, then a second
+   test level definition can load (even if not shipped in the catalogue).
+6. **Progression in anger.**
+   Unlock flow end-to-end with at least two real levels in a difficulty,
+   completion semantics per type, unlock messaging on completion screen
+   if wanted.
+7. **Responsive polish pass.**
+   Phone portrait/landscape, tablet portrait/landscape, desktop;
+   touch-target and focus audit; screenshot checks.
+8. **Later, separately commissioned:** attract mode, audio (acid track +
+   808/909 SFX), online leaderboards, advert on title screen.
+
+Steps 1–4 are front-end only and protect gameplay by construction.
+Step 5 is the risky engine step and should not be bundled with UI work.
+
+## 9. Protecting existing gameplay and records
+
+- No changes to scoring, checkpoints, awards, rotations, physics values or
+  level geometry in front-end steps.
+- Existing record keys (`block.records.level1.v2` etc.) are read, never
+  rewritten or deleted by migration; progression seeding is additive.
+- Completion still updates records immediately at finalisation, before
+  completion screens, exactly as now.
+- Title still waits for Enter/tap only; Space/joystick/THRUST still cannot
+  start gameplay; transition guards prevent click-through.
+- Debug (F, Telemetry/Tuning, resets, G/H/J) remains desktop-only and
+  functional; tuning values are not moved into Options.
+- Every step keeps the full test suite green and adds tests for new pure
+  logic; preview verification confirms badge, title waiting, menu
+  navigation, launch, timer/HUD running and no errors.
+- `master` untouched until Bill asks for promotion by pull request;
+  Cloudflare Pages config unchanged; no new dependencies.
+
+## 10. Decisions needed from Bill before implementation
+
+1. **Existing level id:** Is First Steps **E1** (recommended), T1, or
+   something else? This affects initial unlocks and records mapping.
+2. **Cross-difficulty unlocks:** E1 open, M1 after all Easy, H1 after all
+   Medium (recommended)? Or first level of each difficulty open?
+3. **Future slots in level select:** Show only existing levels, or visible
+   locked placeholders (T1…, E2…, M1…, H1…)? How many?
+4. **Level-select touch flow:** Tap selects and returns immediately, with
+   detail preview on focus; or tap previews and SELECT/PLAY confirms?
+5. **Completion definition per type:** Especially trick/score challenge
+   (finalise at timer? target score?) and tutorial (finish block?).
+6. **Game-over flow:** Retry + Main Menu buttons? Enter/tap retries as now,
+   Escape to menu?
+7. **Options contents:** Audio controls before audio exists? Build-badge
+   toggle? Reset records/progression/achievements in Options or debug-only?
+8. **Menu keyboard:** Arrows/WASD + Enter/Space + Escape as proposed?
+   Any gamepad requirement?
+9. **Attract mode idle time** (for later): e.g. 20–30 seconds on title
+   only, or title + main menu?
+10. **Advert:** Still only a future possibility on title, with no space
+    reserved now (recommended)?
+
+## 11. Out of scope for this plan's implementation
+
+- Attract mode implementation.
+- Music/SFX implementation (settings storage only).
+- Online leaderboards, accounts, backend.
+- Level editor, new playable levels, new block types.
+- Advert integration.
+- Rewriting rendering/physics or replacing Three.js/Ammo.js.

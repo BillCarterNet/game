@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 23 Dec 13:43 · v0.2` /
-`0.2.0+dev.20261223.1343.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
+date, time (Europe/London) and step, e.g. `DEV · 23 Dec 13:57 · v0.2` /
+`0.2.0+dev.20261223.1357.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
 
 ## Tracker
