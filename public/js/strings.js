@@ -21,6 +21,13 @@ export const strings = {
         next: 'Next',
         end: 'End',
     },
+    title: {
+        logo: 'BLOCK',
+        mobileStart: 'Tap to start',
+        desktopStart: 'Press Enter to start',
+        mobileControls: 'Joystick to move · hold THRUST to thrust',
+        desktopControls: 'WASD / arrow keys to move · Space to thrust · R to restart',
+    },
     start: {
         levelTitle: 'Level {level}: {name}',
         level1Name: 'First Steps',

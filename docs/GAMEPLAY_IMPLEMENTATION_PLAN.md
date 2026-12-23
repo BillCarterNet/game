@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 23 Dec 13:35 · v0.2` /
-`0.2.0+dev.20261223.1335.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
+date, time (Europe/London) and step, e.g. `DEV · 23 Dec 13:41 · v0.2` /
+`0.2.0+dev.20261223.1341.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
 
 ## Tracker
@@ -106,11 +106,12 @@ meaningful push so what is on screen can be tracked against GitHub.
   title screen / core flow. The 22 Dec combo-SFX audition reel (coin
   arpeggio / wooden knocks / synth zap) is superseded by this direction.
 
-## Next stage proposal: title screen
+## Title screen
 
-- Bill is thinking the next stage is probably a title / press-start screen
-  (23 Dec 2026): fairly minimal, black background with white BLOCK logo to
-  contrast the white Carter Computing Company loading screen.
+- Implemented 23 Dec 2026: minimal black title screen with white BLOCK logo
+  contrasting the white Carter Computing Company loading screen. It waits
+  for Enter (desktop) or tap (mobile) only; Space, joystick and THRUST do
+  not start the game. End/game-over return to title/pre-game state.
 - An advert could eventually go on the title screen; no advert, layout
   reservation or monetisation decision yet.
 - Open questions before implementing: does title replace the current

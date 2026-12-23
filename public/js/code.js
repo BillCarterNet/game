@@ -598,7 +598,7 @@ function updateMessageArea() {
     }
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
-        touchControls.style.visibility = showCompletionButtons ?
+        touchControls.style.visibility = (showCompletionButtons || gameState.preGame) ?
             'hidden' : '';
     }
 

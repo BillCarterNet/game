@@ -625,3 +625,36 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 }
 .recordRow span:nth-child(2), .recordRow span:nth-child(3) { text-align: right; }
 .recordHeader { font-weight: bold; border-bottom: 1px solid currentColor; }
+
+
+/* Title screen: black with white BLOCK logo, contrasting loading splash. */
+div#messageArea.titleScreen {
+    inset: 0;
+    top: 0;
+    right: auto;
+    left: 0;
+    width: auto;
+    max-height: none;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #000;
+    color: #fff;
+    text-align: center;
+    z-index: 7;
+    cursor: pointer;
+}
+div#messageArea.titleScreen[hidden] { display: none !important; }
+div#messageArea.titleScreen h1 {
+    margin: 0;
+    font-size: clamp(64px, 18vw, 160px);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    font-weight: 800;
+}
+.titleStart { margin-top: 36px; font-size: clamp(20px, 4vw, 30px); font-weight: 700; }
+.titleControls { margin-top: 16px; font-size: clamp(13px, 2.5vw, 17px); opacity: 0.75; }
+.buildBadge { z-index: 8; }

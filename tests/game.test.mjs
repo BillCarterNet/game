@@ -444,8 +444,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 23 Dec 13:35 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261223.1335.v02');
+    assert.equal(label.badgeText, 'DEV · 23 Dec 13:41 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261223.1341.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -883,4 +883,18 @@ test('player-facing string keys exist and placeholders format', () => {
     assert.ok(strings.start.desktopStart);
     assert.notEqual(strings.gameOver.mobileTryAgain,
         strings.gameOver.desktopTryAgain);
+});
+
+
+test('title screen waits for Enter or tap only', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const handlers = await readFile(
+        new URL('../public/js/eventHandlers.js', import.meta.url), 'utf8');
+    // Only Enter key and message-area click may request start.
+    assert.equal((handlers.match(/startRequested = true/g) || []).length, 3);
+    assert.ok(handlers.includes("event.code === 'Enter'"));
+    assert.ok(handlers.includes('messageArea.addEventListener'));
+    const css = await readFile(
+        new URL('../public/css/game.css', import.meta.url), 'utf8');
+    assert.ok(css.includes('messageArea.titleScreen'));
 });

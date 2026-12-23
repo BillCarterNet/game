@@ -67,15 +67,20 @@ function handleKeyDown(event) {
     }
 
     if (event.code === 'Space' && !gameState.gameRunning) {
+        // Title/game-over screens wait for Enter or tap only; Space is thrust.
         event.preventDefault();
-        if (!event.repeat) {
+        return;
+    }
+
+    if (event.code === 'Enter') {
+        if (!event.repeat && !gameState.gameRunning) {
             gameState.startRequested = true;
         }
         return;
     }
 
-    if (event.code === 'Enter' || event.code === 'KeyR') {
-        if (!event.repeat && (!gameState.gameRunning || event.code === 'KeyR')) {
+    if (event.code === 'KeyR') {
+        if (!event.repeat && gameState.gameRunning) {
             gameState.startRequested = true;
         }
         return;
@@ -181,10 +186,6 @@ function setupJoystick() {
         capturePointer(joystick, event);
         joystick.classList.add('is-active');
 
-        if (!gameState.gameRunning) {
-            gameState.startRequested = true;
-        }
-
         updateJoystick(event);
     });
 
@@ -238,10 +239,6 @@ function setupThrustButton() {
         activePointerId = event.pointerId;
         capturePointer(button, event);
         button.classList.add('is-active');
-
-        if (!gameState.gameRunning) {
-            gameState.startRequested = true;
-        }
 
         setDirection('up', 1);
     });

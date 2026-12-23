@@ -452,6 +452,7 @@ function writePlayerArea(state) {
     let h1 = document.getElementById('messageAreaH1');
     let p = document.getElementById('messageAreaP');
     let text = '';
+    document.getElementById('messageArea').classList.toggle('titleScreen', state === 'preGame');
     if (state !== 'levelComplete') {
         for (const id of ['completionBackButton', 'completionNextButton']) {
             const button = document.getElementById(id);
@@ -460,22 +461,16 @@ function writePlayerArea(state) {
     }
     
     switch (state) {
-        case 'preGame':
-            h1.innerText = t('start.levelTitle', {level: gameState.level, name: t('start.level1Name')});
-            text = t('start.goal') + '<br><br>';
-            if (window.matchMedia('(pointer: coarse)').matches) {
-                text += t('start.mobileMove') + '<br>';
-                text += t('start.mobileThrust') + '<br><br>';
-            } else {
-                text += t('start.desktopMove') + '<br>';
-                text += t('start.desktopThrust') + '<br>';
-                text += t('start.desktopRestart') + '<br><br>';
-            }
-            text += t('start.blockGuide') + '<br><br>';
-            text += window.matchMedia('(pointer: coarse)').matches ?
-                t('start.mobileStart') :
-                t('start.desktopStart');
+        case 'preGame': {
+            const coarse = window.matchMedia('(pointer: coarse)').matches;
+            h1.innerText = t('title.logo');
+            text = '<div class="titleStart">' +
+                (coarse ? t('title.mobileStart') : t('title.desktopStart')) +
+                '</div><div class="titleControls">' +
+                (coarse ? t('title.mobileControls') : t('title.desktopControls')) +
+                '</div>';
             break;
+        }
         case 'levelComplete': {
             const breakdown = gameState.finalBreakdown || {};
             const stats = breakdown.categoryStats || {};
