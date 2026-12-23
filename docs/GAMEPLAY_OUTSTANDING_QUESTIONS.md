@@ -127,3 +127,14 @@ or mark it resolved here.
 40. Performance: investigate possible memory leak / frame-rate dips after
     leaving the game running; measure heap, Ammo allocations and DOM growth
     over a long run before fixing.
+
+41. Front end: see docs/FRONTEND_IMPLEMENTATION_PLAN.md, including §10
+    decisions (First Steps id E1 vs T1, cross-difficulty unlocks,
+    level-select touch flow, completion per type) and §12 (level intro
+    screens, live achievements, skyboxes per category/level, back
+    buttons, live attract mode and replays). Revised recommendation:
+    catalogue/metadata, then repeatable level load/unload, then menus.
+42. Tuning: combo can run the whole of First Steps (feels good, especially
+    edge landing at the end of a big combo), but thrusting through the
+    whole level seems possibly wrong. Needs more level variation and
+    feature-by-feature tutorials before retuning thrust/combo values.

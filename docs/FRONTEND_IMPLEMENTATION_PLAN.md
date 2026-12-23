@@ -16,6 +16,7 @@ Loading splash
        LEVEL SELECT
        ACHIEVEMENTS
        OPTIONS
+  -> Level intro screen (handwritten per level; tutorial objective)
   -> Game
   -> Completion / game over
   -> Main menu (with selected level, unlocks, records and achievements updated)
@@ -692,6 +693,17 @@ unasked.
 Steps 1–4 are front-end only and protect gameplay by construction.
 Step 5 is the risky engine step and should not be bundled with UI work.
 
+**Revised recommendation (23 Dec 2026, evening):** do the catalogue/
+metadata part of Step 1, then Step 5 (repeatable level load/unload)
+**before** building menu screens. Loading another level is the
+architectural foundation PLAY, level select, intro screens, skyboxes,
+attract mode and replays all depend on; building UI around the current
+one-shot level construction risks rework and false promises in level
+select. Level load/unload can be proved with the existing level alone
+(load -> unload -> load repeatedly, no visible change) before any menu
+exists. Pure progression/achievements/settings stores can follow with
+the front-end state machine.
+
 ## 9. Protecting existing gameplay and records
 
 - No changes to scoring, checkpoints, awards, rotations, physics values or
@@ -741,3 +753,117 @@ Step 5 is the risky engine step and should not be bundled with UI work.
 - Level editor, new playable levels, new block types.
 - Advert integration.
 - Rewriting rendering/physics or replacing Three.js/Ammo.js.
+
+
+## 12. Further thoughts recorded 23 Dec 2026 (evening)
+
+These are Bill's directions for the plan, not new implementation.
+
+### Level intro screens
+
+- Every level gets an intro screen before play: definitely tutorials
+  (describe the tutorial objective), and levels proper too, handwritten
+  per level.
+- Flow becomes Main menu -> PLAY -> level intro -> Game. Intro shows
+  level id/name, objective/description, controls reminder where relevant,
+  high score/best time, and a clear start action plus Back to main menu.
+- Intro text is per-level metadata (`intro` text/strings key on the level
+  definition, §3.2), not generated from block data. Tutorial intros may
+  need staged instructions later; keep the first version one screen.
+- The intro is also the natural place to finish loading the selected
+  level (geometry/physics/skybox) before the timer starts, and to show a
+  brief loading state if a level/skybox is not ready. Timer and physics
+  must not run behind the intro.
+
+### Achievements during active gameplay
+
+- At least some achievements unlock during play, not only at finalisation
+  (e.g. land/bank a x5 combo). The achievement evaluator therefore needs
+  a live event feed, not just the finalisation context in §3.5.
+- Existing seams: `gameplayEvents.js` contact/landing/impact events,
+  scoring outcomes in `code.js` (`processScoringOutcomes()`), combo
+  banked/lost display, checkpoint/face/edge/rotation awards. Achievements
+  should subscribe to a small normalised event stream
+  (`comboBanked {multiplier, points}`, `checkpoint`, `edgeLanding`,
+  `levelCompleted`, ...) emitted from `code.js`, rather than reaching
+  into scoring internals.
+- Unlock presentation during play must not obscure the block: small toast
+  away from combo/rotation displays, queued, respecting the existing
+  notification spacing rules; full detail on the achievements screen and
+  optionally the completion screens.
+- Tutorial completion detection is the same mechanism: a tutorial defines
+  its completion condition (finish block, objective event, combo target),
+  progression records it, and achievements such as "complete all
+  tutorials" evaluate from progression. Live achievements and tutorial
+  objectives should share the event stream, not duplicate detection.
+- Attract/demo/replay playback must not unlock achievements (§3.1
+  non-recording runs).
+
+### Skyboxes per difficulty, then per level
+
+- Bill will build further skyboxes: initially probably one per category
+  (T/E/M/H), ultimately one per level.
+- Level metadata therefore carries `environment` explicitly (§3.2), with
+  category defaults as fallback: level environment -> category
+  environment -> arid. `environmentMap.js` cache and `skybox.js` must key
+  by environment name and dispose/replace cleanly on level load/unload
+  (§3.7). Environment mapping on blocks and skybox must change together.
+- Asset naming/loading: keep the existing six-face texture convention
+  (`<name>_ft/_bk/_up/_dn/_rt/_lf`) until there is a reason to change;
+  preload the selected level's skybox during the intro screen so gameplay
+  does not hitch.
+
+### Back buttons everywhere
+
+- Every front-end screen has an explicit Back button (bottom-left,
+  matching completion screens) plus Escape/Backspace on desktop:
+  level select -> main menu without changing selection, achievements ->
+  main menu, options -> main menu, level intro -> main menu.
+- Options changes: decide whether Back discards or settings apply
+  immediately (§10). Recommendation: apply immediately and persist, Back
+  simply leaves; no hidden unsaved state. Level select Back must not
+  change the selected level; only an explicit selection does.
+- Back/Next/End buttons must follow the existing completion-button rules:
+  never linger into gameplay, never click through, input guard after
+  transitions.
+
+### Attract mode: live demo, and replays
+
+- Bill had imagined attract mode as video; live-generated demo play via
+  recorded/scripted input is more exciting and avoids large video assets.
+  Both remain possible; the architecture should not foreclose either.
+- Live demo requirements: deterministic-enough simulation, a demo input
+  source feeding the same movement/thrust directions as keyboard/joystick,
+  non-recording run flag (no records/unlocks/achievements), any deliberate
+  input exits to title/menu, and level load/unload so demo levels can
+  rotate.
+- Replays follow naturally: record per-run input (timestamped direction/
+  thrust changes, or fixed-timestep input samples), level id + version,
+  game build, RNG seed if randomness is ever added, and final result.
+  Playback feeds inputs through the same path as attract mode.
+- Architectural implications to preserve now:
+  - gameplay input enters through one abstraction (`eventHandlers.js`
+    directions today; formalise before attract/replays);
+  - fixed-timestep physics option for replay fidelity (current loop uses
+    clamped variable delta; pause-step already uses fixed 1/60 steps);
+  - level definitions versioned (already) so a replay knows what it was
+    recorded on; old-version replays may not reproduce exactly;
+  - result envelope (§3.4) can carry a replay reference alongside high
+    scores/leaderboards later;
+  - storage size: input-event replays are small; localStorage may suffice
+    for a best-run replay per level, backend only for sharing.
+- No attract or replay implementation in the front-end work; keep the
+  seams above.
+
+### Tuning notes from play (23 Dec 2026)
+
+- Only tuning verdict so far: the game is fun. A combo can be kept going
+  for the whole of First Steps, which feels good, especially landing an
+  edge landing at the end of a big combo.
+- Concern: the player can thrust through the whole level, which seems
+  possibly wrong even after thrust is exhausted. Do not retune thrust in
+  isolation; more level variation is needed to tune properly. Tutorial
+  levels breaking down individual features (and a final combined
+  tutorial) will help tuning as well as teaching.
+- Recorded for Step 11 (tune and expand) and level design; no values
+  changed by the front-end plan.
