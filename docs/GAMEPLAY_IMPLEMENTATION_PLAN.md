@@ -1,7 +1,7 @@
 # Block Gameplay Implementation Plan
 
 **Status:** Living implementation plan and tracker
-**Last updated:** 21 December 2026
+**Last updated:** 23 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)
 **Open decisions:** [GAMEPLAY_OUTSTANDING_QUESTIONS.md](GAMEPLAY_OUTSTANDING_QUESTIONS.md)
 
@@ -10,8 +10,8 @@ Do not proceed to the next step unasked. Each step should be commissioned,
 implemented, tested and reported separately.
 
 Build identification: the on-screen badge/debug header shows environment,
-date, time (Europe/London) and step, e.g. `DEV · 21 Dec 15:29 · v0.2` /
-`0.2.0+dev.20261221.1529.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
+date, time (Europe/London) and step, e.g. `DEV · 23 Dec 13:35 · v0.2` /
+`0.2.0+dev.20261223.1335.v02`. This is not a release version. Base release is `v0.2` from 21 Dec 2026. Update `gameConfig.build` date/time/step for each
 meaningful push so what is on screen can be tracked against GitHub.
 
 ## Tracker
@@ -84,7 +84,39 @@ meaningful push so what is on screen can be tracked against GitHub.
   per-level/per-version local-storage records with `(new)`/`(old)` marking,
   and explicit game phase. Repeatable level load/unload with disposal
   remains future engine work.
-- Step 10 is implemented: debug Telemetry/Tuning tabs in same panel, tuning sliders, min FPS removed, G pause with H/J frame stepping. Step 11 is next only when Bill commissions it.
+- Step 10 is implemented: debug Telemetry/Tuning tabs in same panel, tuning sliders, min FPS removed, G pause with H/J frame stepping.
+- v0.2 was merged to `master` on 21 Dec 2026 (PR #10, merge `837710b`);
+  Bill said he would make the GitHub release/tag himself.
+
+## Known issues
+
+- Possible memory leak / performance degradation over time (Bill, 23 Dec
+  2026): leaving the game running for a while produces stutters and frame
+  rate dips. Not investigated yet; jot down only for now. Likely areas to
+  check when commissioned: Ammo temporary objects not destroyed, per-frame
+  allocations/DOM writes, notification/debug history growth, and level
+  load/unload disposal.
+
+## Later: music and SFX
+
+- Bill's loose plan (23 Dec 2026): use one of his acid tracks as music.
+  SFX should be 808/909 drum-machine hits so they blend with the music but
+  remain noticeable; e.g. 909 snare and rimshot triggered from game events
+  such as combo banked/lost. Music and SFX are later in development, after
+  title screen / core flow. The 22 Dec combo-SFX audition reel (coin
+  arpeggio / wooden knocks / synth zap) is superseded by this direction.
+
+## Next stage proposal: title screen
+
+- Bill is thinking the next stage is probably a title / press-start screen
+  (23 Dec 2026): fairly minimal, black background with white BLOCK logo to
+  contrast the white Carter Computing Company loading screen.
+- An advert could eventually go on the title screen; no advert, layout
+  reservation or monetisation decision yet.
+- Open questions before implementing: does title replace the current
+  pre-game instructions screen or sit before it; where do controls/how-to
+  live; does End return to title; any menu items beyond start (level select,
+  records, settings) or press-start only for now.
 
 ---
 

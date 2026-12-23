@@ -1,7 +1,7 @@
 # Block Gameplay Outstanding Questions
 
 **Status:** Living list of unresolved design and tuning decisions  
-**Last updated:** 21 December 2026
+**Last updated:** 23 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
@@ -115,3 +115,15 @@ or mark it resolved here.
 - Trick-level timer expiry loses active unbanked combo points.
 - Best combo points means the multiplied amount actually banked; highest
   multiplier means the highest banked multiplier.
+
+## Title screen, audio and performance
+
+38. Title screen: replace pre-game instructions or sit before them? Where do
+    controls/how-to live? Does End return to title? Press-start only, or menu
+    items (level select, records, settings)? Advert space eventually?
+39. Audio: which acid track, loop/edit points, file size/format, autoplay
+    unlock on first input, volume/mute controls, and which 808/909 hits map
+    to which game events (combo banked/lost, checkpoint, impact, fall)?
+40. Performance: investigate possible memory leak / frame-rate dips after
+    leaving the game running; measure heap, Ammo allocations and DOM growth
+    over a long run before fixing.
