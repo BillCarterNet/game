@@ -444,8 +444,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 23 Dec 13:42 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261223.1342.v02');
+    assert.equal(label.badgeText, 'DEV · 23 Dec 13:43 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261223.1343.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
