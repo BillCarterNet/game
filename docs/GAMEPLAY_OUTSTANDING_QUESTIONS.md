@@ -127,7 +127,9 @@ or mark it resolved here.
     to which game events (combo banked/lost, checkpoint, impact, fall)?
 40. Performance: investigate possible memory leak / frame-rate dips after
     leaving the game running; measure heap, Ammo allocations and DOM growth
-    over a long run before fixing.
+    over a long run before fixing. Level load/unload disposal landed
+    24 Dec 2026, which removes one compounding leak path, but the long-run
+    stutter itself is not yet investigated or claimed fixed.
 
 41. Front end: see docs/FRONTEND_IMPLEMENTATION_PLAN.md. Decisions recorded
     24 Dec 2026 (§10): First Steps is E1 (not a tutorial); E1 open, M1 after
@@ -142,8 +144,8 @@ or mark it resolved here.
     possibility. Still open: number of future placeholder slots, and
     completion-criteria semantics (goal-before-criteria run ordering, trick
     completion timing, score compared, combo-count meaning, required-event
-    sequences after falls). Catalogue/metadata done 24 Dec 2026; next is
-    repeatable level load/unload, then menus.
+    sequences after falls). Catalogue/metadata and repeatable level
+    load/unload done 24 Dec 2026; next is front-end state machine/main menu.
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the
     whole level seems possibly wrong. Needs more level variation and

@@ -70,7 +70,7 @@ function populatePlayerHud() {
     let level = document.createElement('p');
     level.className = 'hudValue hudStatValue';
     level.setAttribute('id', 'playerLevel');
-    level.innerText = gameState.level;
+    level.innerText = gameState.selectedLevelId;
     playerHud.appendChild(level);
 
     let timeLabel = document.createElement('p');
@@ -322,6 +322,14 @@ function populateTuningControls(container) {
         gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
     });
     section.appendChild(resetRecords);
+    const reloadLevel = document.createElement('button');
+    reloadLevel.type = 'button';
+    reloadLevel.id = 'debugReloadLevel';
+    reloadLevel.innerText = 'Unload and reload level';
+    reloadLevel.addEventListener('click', function() {
+        window.dispatchEvent(new CustomEvent('block:reload-level'));
+    });
+    section.appendChild(reloadLevel);
     container.appendChild(section);
 }
 

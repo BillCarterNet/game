@@ -11,6 +11,8 @@ let gameState = {
 
     level: 1,
     selectedLevelId: 'E1',
+    loadedLevelId: null,
+    levelLoadCount: 0,
     score: 0,
     frame: 0,
 

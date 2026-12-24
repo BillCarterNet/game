@@ -118,8 +118,8 @@ meaningful push so what is on screen can be tracked against GitHub.
 - Proper front end is planned in docs/FRONTEND_IMPLEMENTATION_PLAN.md:
   Title -> Main Menu (PLAY E1 / LEVEL SELECT / ACHIEVEMENTS / OPTIONS) ->
   level intro -> game, with decisions recorded 24 Dec 2026 (§10 there).
-  Recommended sequence is level catalogue/metadata, then repeatable level
-  load/unload, then menu screens. Nothing implemented yet.
+  Catalogue/metadata and repeatable level load/unload were implemented
+  24 Dec 2026; menu screens are next.
 
 ---
 

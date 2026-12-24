@@ -1,8 +1,8 @@
 # Block Front End Implementation Plan
 
 **Status:** Planning only — no front-end implementation beyond the current
-title screen and the level catalogue/metadata step (§8 Step 1, catalogue
-part) have been done. Bill's answers to the §10 decisions were recorded on
+title screen, level catalogue/metadata and repeatable level load/unload
+steps have been done. Bill's answers to the §10 decisions were recorded on
 24 December 2026.
 **Date:** 23 December 2026, updated 24 December 2026
 **Branch workflow:** Work on `development`; promote to protected `master`
@@ -487,10 +487,10 @@ launch and on toggle; audio gains read by the future audio module; badge
 visibility in `htmlSetup`/`updateFrontend`. Changing a setting must not
 require reload unless stated.
 
-### 3.7 Level loading / unloading (the hard part)
+### 3.7 Level loading / unloading — DONE 24 Dec 2026
 
-Required before PLAY can launch anything other than the level built at
-startup. Scope it as its own step with its own tests:
+Implemented and proved with E1 alone (see §8 Step 5). The design below is
+retained as the record of what was built:
 
 - `newGround.loadLevel(level, scene, physicsWorld)` /
   `newGround.unloadLevel(scene, physicsWorld)`:
@@ -725,11 +725,20 @@ unasked.
    Achievement evaluation on finalisation/migration, progress display;
    options applied live (camera follow, badge if agreed, audio settings
    stored). Reset flows if agreed.
-5. **Repeatable level load/unload.**
-   `newGround`/`skybox`/`environmentMap` load/unload with disposal,
-   `code.js` engine/level split, HUD level label per launch, repeat-load
-   and long-run checks. Prove E1 -> menu -> E1 repeatedly, then a second
-   test level definition can load (even if not shipped in the catalogue).
+5. **Repeatable level load/unload — DONE 24 Dec 2026.**
+   `newGround.loadLevel/unloadLevel`, `skybox.loadForLevel/unload` and the
+   single-entry `environmentMap` cache dispose geometries, materials,
+   chequered/skybox/environment textures and Ammo bodies/shapes/motion
+   states/construction info/temporaries. `code.js` `loadSelectedLevel()`
+   is the one load path (startup and reset; no-op if already loaded), the
+   player body/mesh persists with its environment map repointed per level,
+   and the HUD shows the selected level id (E1). A desktop-debug Tuning
+   button ("Unload and reload level") forces a full cycle for manual
+   proof. Tests cycle E1 load -> unload 25 times with injected fake
+   THREE/Ammo/document and assert every created resource is disposed
+   exactly once and scene/physics return to empty. A second real level
+   definition has not been loaded yet — that arrives with level select /
+   new levels; the loader itself is level-agnostic.
 6. **Progression in anger.**
    Unlock flow end-to-end (E1 open, sequential within difficulty, M1 after
    all Easy, H1 after all Medium) with at least two real levels in a
@@ -742,7 +751,7 @@ unasked.
    808/909 SFX), online leaderboards, advert on title screen.
 
 Steps 1–4 are front-end only and protect gameplay by construction.
-Step 5 is the risky engine step and should not be bundled with UI work.
+Step 5 was the risky engine step and was not bundled with UI work.
 
 **Revised recommendation (23 Dec 2026, evening):** do the catalogue/
 metadata part of Step 1, then Step 5 (repeatable level load/unload)

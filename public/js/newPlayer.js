@@ -30,9 +30,16 @@ const STATE = {
 };
 
 // Private methods
+function selectedLevel() {
+
+    return levels.getLevelById(gameState.selectedLevelId) ||
+        levels.getLevel(gameState.level);
+
+}
+
 function spawnPosition() {
 
-    return levels.getLevel(gameState.level).spawn;
+    return selectedLevel().spawn;
 
 }
 
@@ -45,7 +52,7 @@ function getPlayerMaterial() {
         emissiveIntensity: 0.35,
         specular: 0xffffff,
         shininess: 90,
-        envMap: getEnvironmentMap(gameState.level),
+        envMap: getEnvironmentMap(selectedLevel()),
         reflectivity: 0.8,
         combine: THREE.MixOperation,
 
@@ -182,6 +189,18 @@ let newPlayer = {
         playerPhysics.setCcdSweptSphereRadius(1.2);
 
         playerGraphics.userData.physicsBody = playerPhysics;
+
+    },
+
+    // Point the persistent player material at a newly loaded level's
+    // environment cubemap. The old cubemap is disposed by
+    // environmentMap.js, so this must run before rendering the new level.
+    setEnvironmentForLevel: function(level) {
+
+        if (reflectionMaterial && reflectionMaterial.envMap !== undefined) {
+            reflectionMaterial.envMap = getEnvironmentMap(level);
+            reflectionMaterial.needsUpdate = true;
+        }
 
     },
 

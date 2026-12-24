@@ -36,6 +36,9 @@ import {
 import {createAwardTracker} from '../public/js/awards.js';
 import {createCheckpointTracker} from '../public/js/checkpoints.js';
 import {createRecordStore, validateLevel} from '../public/js/records.js';
+import {createNewGround} from '../public/js/newGround.js';
+import {createSkybox} from '../public/js/skybox.js';
+import {createEnvironmentMapCache} from '../public/js/environmentMap.js';
 import {strings, t} from '../public/js/strings.js';
 import {readFileSync} from 'node:fs';
 
@@ -456,8 +459,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 15:03 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1503.v02');
+    assert.equal(label.badgeText, 'DEV · 24 Dec 15:17 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261224.1517.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -822,6 +825,154 @@ test('catalogue validation rejects contradictory completion criteria', () => {
 
     assert.ok(validateCatalogue([levelOne, clone()]).some(
         (error) => error.includes('duplicate level id')));
+});
+
+test('level load/unload/load repeatedly disposes graphics and physics', () => {
+    const created = {geometries: [], materials: [], textures: [], ammo: []};
+    class FakeObject {
+        constructor() {
+            this.children = [];
+            this.parent = null;
+            this.userData = {};
+            this.position = {set() {}};
+            this.rotation = {set() {}, y: 0};
+        }
+        add(child) { child.parent = this; this.children.push(child); }
+        remove(child) {
+            this.children = this.children.filter((item) => item !== child);
+            if (child.parent === this) child.parent = null;
+        }
+    }
+    class FakeGeometry {
+        constructor() { this.disposeCount = 0; created.geometries.push(this); }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeTexture {
+        constructor() { this.disposeCount = 0; created.textures.push(this); }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeMaterial {
+        constructor(options = {}) {
+            Object.assign(this, options);
+            for (const field of ['color', 'emissive']) {
+                if (typeof this[field] === 'number') {
+                    this[field] = {value: this[field], setHex(v) { this.value = v; }};
+                }
+            }
+            this.disposeCount = 0;
+            created.materials.push(this);
+        }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeMesh extends FakeObject {
+        constructor(geometry, material) {
+            super(); this.geometry = geometry; this.material = material;
+        }
+    }
+    const fakeThree = {
+        Group: class extends FakeObject {},
+        Mesh: FakeMesh,
+        LineSegments: FakeMesh,
+        BoxGeometry: FakeGeometry,
+        PlaneGeometry: FakeGeometry,
+        CubeGeometry: FakeGeometry,
+        EdgesGeometry: FakeGeometry,
+        MeshPhongMaterial: FakeMaterial,
+        MeshBasicMaterial: FakeMaterial,
+        LineBasicMaterial: FakeMaterial,
+        MeshFaceMaterial: class { constructor(materials) { this.materials = materials; } },
+        CanvasTexture: FakeTexture,
+        TextureLoader: class { load() { return new FakeTexture(); } },
+        ImageUtils: {loadTextureCube() { return new FakeTexture(); }},
+        DoubleSide: 2,
+        MixOperation: 1,
+        RGBFormat: 3,
+    };
+    class FakeAmmoObject {
+        constructor() { this.destroyCount = 0; created.ammo.push(this); }
+        setIdentity() {}
+        setOrigin() {}
+        setRotation() {}
+        setEulerZYX() {}
+        setMargin() {}
+        setFriction() {}
+        setRollingFriction() {}
+        setRestitution() {}
+        setUserIndex(index) { this.userIndex = index; }
+    }
+    const fakeAmmo = {
+        btVector3: FakeAmmoObject,
+        btTransform: FakeAmmoObject,
+        btQuaternion: FakeAmmoObject,
+        btDefaultMotionState: FakeAmmoObject,
+        btBoxShape: FakeAmmoObject,
+        btRigidBodyConstructionInfo: FakeAmmoObject,
+        btRigidBody: FakeAmmoObject,
+        destroy(object) { object.destroyCount++; },
+    };
+    const fakeDocument = {
+        createElement() {
+            return {
+                width: 0, height: 0,
+                getContext() { return {fillStyle: '', fillRect() {}}; },
+            };
+        },
+    };
+    const envCache = createEnvironmentMapCache({THREE: fakeThree});
+    const ground = createNewGround({
+        THREE: fakeThree,
+        Ammo: fakeAmmo,
+        document: fakeDocument,
+        getEnvironmentMap: (level) => envCache.get(level),
+    });
+    const skybox = createSkybox({THREE: fakeThree});
+    const scene = new FakeObject();
+    const bodies = new Set();
+    const physicsWorld = {
+        addRigidBody(body) { bodies.add(body); },
+        removeRigidBody(body) { bodies.delete(body); },
+    };
+
+    for (let cycle = 0; cycle < 25; cycle++) {
+        skybox.loadForLevel(levelOne, scene);
+        ground.loadLevel(levelOne, scene, physicsWorld);
+        assert.equal(ground.getLoadedLevelId(), 'E1');
+        assert.equal(skybox.getLoadedLevelId(), 'E1');
+        assert.equal(ground.getRuntimeBlocks().length, 12);
+        assert.equal(bodies.size, 12);
+        assert.equal(scene.children.length, 2);
+        ground.setCheckpointVisited('checkpoint-1');
+        ground.resetCheckpointVisuals();
+        assert.equal(ground.unloadLevel(scene, physicsWorld), true);
+        assert.equal(skybox.unload(scene), true);
+        envCache.dispose();
+        assert.equal(ground.isLoaded(), false);
+        assert.equal(ground.getRuntimeBlocks().length, 0);
+        assert.equal(bodies.size, 0);
+        assert.equal(scene.children.length, 0);
+        assert.equal(ground.unloadLevel(scene, physicsWorld), false);
+    }
+
+    // Every created GPU/Ammo resource was disposed exactly once, including
+    // chequered canvas textures, skybox textures and environment cubemaps.
+    for (const resource of [...created.geometries, ...created.materials,
+        ...created.textures]) {
+        assert.equal(resource.disposeCount, 1);
+    }
+    for (const object of created.ammo) {
+        assert.equal(object.destroyCount, 1);
+    }
+
+    // Environment cache: same level reuses, switching disposes the old map.
+    const first = envCache.get(levelOne);
+    assert.equal(envCache.get(levelOne), first);
+    const other = {...levelOne, id: 'E2', environment: 'wood',
+        environmentFormat: 'jpg'};
+    const second = envCache.get(other);
+    assert.notEqual(second, first);
+    assert.equal(first.disposeCount, 1);
+    envCache.dispose();
+    assert.equal(second.disposeCount, 1);
 });
 
 test('records only update from counted runs and mark old builds', () => {

@@ -1,82 +1,121 @@
+// Repeatable skybox load/unload. Nothing is built at import time: the
+// selected level's skybox is created by loadForLevel() and fully disposed
+// by unload(), so switching levels (or reloading the same level) does not
+// leak geometries, materials or textures.
+
 import { levels } from './levels.js';
-import { gameState } from './gameState.js';
 
-let sbGeometry = new THREE.CubeGeometry( 10000, 10000, 10000);
+const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
 
-function getSbMaterialsForLevel(level) { return [
+function disposeResources(object) {
+    const seenGeometries = new Set();
+    const seenMaterials = new Set();
+    const seenTextures = new Set();
+    const visit = (node) => {
+        if (!node) return;
+        if (node.geometry && !seenGeometries.has(node.geometry)) {
+            seenGeometries.add(node.geometry);
+            if (typeof node.geometry.dispose === 'function') {
+                node.geometry.dispose();
+            }
+        }
+        const materials = Array.isArray(node.material) ? node.material :
+            (node.material && Array.isArray(node.material.materials) ?
+                node.material.materials : [node.material]);
+        for (const material of materials) {
+            if (!material || seenMaterials.has(material)) continue;
+            seenMaterials.add(material);
+            if (material.map && !seenTextures.has(material.map)) {
+                seenTextures.add(material.map);
+                if (typeof material.map.dispose === 'function') {
+                    material.map.dispose();
+                }
+            }
+            if (typeof material.dispose === 'function') {
+                material.dispose();
+            }
+        }
+        for (const child of node.children || []) {
+            visit(child);
+        }
+    };
+    visit(object);
+}
 
-  new THREE.MeshBasicMaterial({
+function createSkybox(dependencies = {}) {
+    const three = () => dependencies.THREE || globalThis.THREE;
+    let mesh = null;
+    let loadedLevelId = null;
+    let loadedEnvironment = null;
 
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_ft.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-
-  }),
-
-  new THREE.MeshBasicMaterial({
-
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_bk.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-
-  }),
-
-  new THREE.MeshBasicMaterial({
-
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_up.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-
-  }),
-
-  new THREE.MeshBasicMaterial({
-
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_dn.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-
-  }),
-
-  new THREE.MeshBasicMaterial({
-
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_rt.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-
-  }),
-
-  new THREE.MeshBasicMaterial({
-
-    map: new THREE.TextureLoader().load(`../images/environment_map/${levels.eMapNameForLevel(level)}_lf.${levels.eMapFormatForLevel(level)}`),
-    side: THREE.DoubleSide
-    
-  }),
-
-]};
-
-let sbMaterials = getSbMaterialsForLevel(gameState.level);
-
-let sbMaterial = new THREE.MeshFaceMaterial(sbMaterials);
-
-let sb = new THREE.Mesh(sbGeometry, sbMaterial);
-
-let skybox = {
-
-    addToScene: function(scene) {
-
-        scene.add(sb);
-      
-    },
-
-    removeFromScene: function(scene) {
-
-        scene.remove(sb);
-
-    },
-
-    setTexturesForLevel: function() {
-
-      sbMaterials = getSbMaterialsForLevel(gameState.level);
-      sbMaterial = new THREE.MeshFaceMaterial(sbMaterials);
-      sb = new THREE.Mesh(sbGeometry, sbMaterial);
-
+    function materialsForLevel(level) {
+        const name = levels.eMapNameForLevel(level);
+        const format = levels.eMapFormatForLevel(level);
+        if (!name || !format) {
+            throw new Error(
+                `No skybox environment for level: ${level && level.id || level}`);
+        }
+        return skyboxFaces.map((face) => new (three().MeshBasicMaterial)({
+            map: new (three().TextureLoader)().load(
+                `../images/environment_map/${name}_${face}.${format}`),
+            side: three().DoubleSide,
+        }));
     }
 
-};
+    function unload(scene) {
+        if (!mesh) {
+            loadedLevelId = null;
+            loadedEnvironment = null;
+            return false;
+        }
+        if (scene && typeof scene.remove === 'function') {
+            scene.remove(mesh);
+        } else if (mesh.parent && typeof mesh.parent.remove === 'function') {
+            mesh.parent.remove(mesh);
+        }
+        disposeResources(mesh);
+        mesh = null;
+        loadedLevelId = null;
+        loadedEnvironment = null;
+        return true;
+    }
 
-export {skybox};
+    function loadForLevel(level, scene) {
+        unload(scene);
+        const THREE = three();
+        const geometry = new THREE.CubeGeometry(10000, 10000, 10000);
+        const materials = materialsForLevel(level);
+        const material = THREE.MeshFaceMaterial ?
+            new THREE.MeshFaceMaterial(materials) : materials;
+        mesh = new THREE.Mesh(geometry, material);
+        loadedLevelId = level && level.id ? level.id : null;
+        loadedEnvironment = levels.eMapNameForLevel(level);
+        if (scene && typeof scene.add === 'function') {
+            scene.add(mesh);
+        }
+        return mesh;
+    }
+
+    return {
+        loadForLevel,
+        unload,
+        // Backwards-compatible names.
+        addToScene: function(scene) {
+            if (mesh && scene) scene.add(mesh);
+        },
+        removeFromScene: function(scene) {
+            unload(scene);
+        },
+        setTexturesForLevel: function(level, scene) {
+            return loadForLevel(level, scene);
+        },
+        getMesh: () => mesh,
+        getLoadedLevelId: () => loadedLevelId,
+        getLoadedEnvironment: () => loadedEnvironment,
+        isLoaded: () => mesh !== null,
+    };
+}
+
+const skybox = createSkybox();
+
+export {createSkybox, disposeResources, skybox};

@@ -26,6 +26,7 @@ import {
 import { createAwardTracker } from './awards.js';
 import { createCheckpointTracker } from './checkpoints.js';
 import { createRecordStore, validateLevel } from './records.js';
+import { disposeEnvironmentMap } from './environmentMap.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -356,14 +357,72 @@ function capturePreStepPlayerState() {
 
 }
 
-function currentLevel() {
+function selectedLevel() {
 
-    return validateLevel(levels.getLevel(gameState.level));
+    const level = levels.getLevelById(gameState.selectedLevelId);
+    if (!level) {
+        throw new Error(`Unknown selected level: ${gameState.selectedLevelId}`);
+    }
+    return level;
 
 }
 
+function currentLevel() {
+
+    return validateLevel(selectedLevel());
+
+}
+
+// Repeatable level loading: unload the previous level's geometry,
+// physics, skybox and environment cubemap, then load the selected level.
+// The player body/mesh persists across levels; only its environment map
+// and spawn/reset state change. No-op when the selected level is already
+// loaded, so reset/retry do not rebuild the level.
+function loadSelectedLevel() {
+
+    const level = selectedLevel();
+    if (gameState.loadedLevelId === level.id &&
+        newGround.getLoadedLevelId() === level.id &&
+        skybox.getLoadedLevelId() === level.id) {
+        return level;
+    }
+
+    newGround.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    disposeEnvironmentMap();
+    gameState.loadedLevelId = null;
+
+    skybox.loadForLevel(level, scene);
+    newPlayer.setEnvironmentForLevel(level);
+    newGround.loadLevel(level, scene, physicsWorld);
+    gameState.level = level.number;
+    gameState.loadedLevelId = level.id;
+    gameState.levelLoadCount++;
+    return level;
+
+}
+
+// Debug-only proof of repeatable loading: force a full unload/dispose and
+// reload of the selected level, then reset it. Wired to the Tuning tab
+// button in htmlSetup.js; not a player-facing control.
+window.addEventListener('block:reload-level', function() {
+    if (!physicsWorld) return;
+    const wasRunning = gameState.gameRunning;
+    newGround.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    disposeEnvironmentMap();
+    gameState.loadedLevelId = null;
+    resetLevel(wasRunning);
+    const button = document.getElementById('debugReloadLevel');
+    if (button) {
+        button.innerText =
+            `Level reloaded (${gameState.loadedLevelId}, load ${gameState.levelLoadCount})`;
+    }
+});
+
 function resetLevel(startImmediately) {
 
+    loadSelectedLevel();
     const level = currentLevel();
     respawnPosition = Object.assign({}, level.spawn);
 
@@ -623,12 +682,9 @@ let start = function () {
 
     setupPhysicsWorld();
 
-    skybox.addToScene(scene);
-
-    newGround.createLevelGraphics();
-    newGround.addToScene(scene);
-    newGround.createLevelPhysics();
-    newGround.addToPhysics(physicsWorld);
+    // One-time engine/player setup is separate from per-level loading:
+    // loadSelectedLevel() can unload and reload levels from here on.
+    loadSelectedLevel();
 
     newPlayer.createPlayerGraphics();
     newPlayer.createDebugAxes();
