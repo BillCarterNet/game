@@ -47,6 +47,7 @@ function createSkybox(dependencies = {}) {
     let mesh = null;
     let loadedLevelId = null;
     let loadedEnvironment = null;
+    let loadPromise = Promise.resolve();
 
     function materialsForLevel(level) {
         const name = levels.eMapNameForLevel(level);
@@ -55,11 +56,26 @@ function createSkybox(dependencies = {}) {
             throw new Error(
                 `No skybox environment for level: ${level && level.id || level}`);
         }
-        return skyboxFaces.map((face) => new (three().MeshBasicMaterial)({
-            map: new (three().TextureLoader)().load(
-                `../images/environment_map/${name}_${face}.${format}`),
-            side: three().DoubleSide,
-        }));
+        const loads = [];
+        const materials = skyboxFaces.map((face) => {
+            let texture = null;
+            loads.push(new Promise((resolve) => {
+                texture = new (three().TextureLoader)().load(
+                    `../images/environment_map/${name}_${face}.${format}`,
+                    () => resolve(true),
+                    undefined,
+                    () => resolve(false)
+                );
+            }));
+            return new (three().MeshBasicMaterial)({
+                map: texture,
+                side: three().DoubleSide,
+            });
+        });
+        // Resolves when every face has loaded (or failed, so a missing
+        // texture cannot hang a level switch forever).
+        loadPromise = Promise.all(loads);
+        return materials;
     }
 
     function unload(scene) {
@@ -112,6 +128,7 @@ function createSkybox(dependencies = {}) {
         getMesh: () => mesh,
         getLoadedLevelId: () => loadedLevelId,
         getLoadedEnvironment: () => loadedEnvironment,
+        whenReady: () => loadPromise,
         isLoaded: () => mesh !== null,
     };
 }

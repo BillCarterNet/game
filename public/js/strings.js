@@ -97,6 +97,11 @@ export const strings = {
             objective: 'Reach the gold finish block before the timer runs out.',
             intro: 'Cross the blocks and reach the gold finish before time runs out. Falling breaks your combo and costs points.',
         },
+        E2: {
+            description: 'A sideways route through the woodland skybox, with two checkpoints.',
+            objective: 'Reach the gold finish block before the timer runs out.',
+            intro: 'The route swings left and right this time. Watch the slippery block after the first checkpoint.',
+        },
     },
     completion: {
         scoreBreakdown: 'Score breakdown',

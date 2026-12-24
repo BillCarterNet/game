@@ -745,8 +745,20 @@ unasked.
    proof. Tests cycle E1 load -> unload 25 times with injected fake
    THREE/Ammo/document and assert every created resource is disposed
    exactly once and scene/physics return to empty. A second real level
-   definition has not been loaded yet — that arrives with level select /
-   new levels; the loader itself is level-agnostic.
+   definition had not been loaded yet at that point; E2 (below) is the
+   first real switch.
+5b. **Second level E2 — DONE 24 Dec 2026.**
+   E2 "Sideways" added to the catalogue (wood skybox/environment, 90s,
+   two checkpoints, lateral route), drawn automatically by level select,
+   locked until E1 is completed, with its own records. Level switching
+   on PLAY is covered by a loading screen reusing the boot loading
+   styles without the logo (spinner + LOADING, 400ms minimum, no
+   four-second boot minimum), shown only when the selected level is not
+   already loaded and held until skybox/environment textures are ready.
+   Selection in level select no longer rebuilds the scene; loading is
+   deferred to PLAY. A level intro screen can replace/augment this
+   cover later.
+
 6. **Progression in anger.**
    Unlock flow end-to-end (E1 open, sequential within difficulty, M1 after
    all Easy, H1 after all Medium) with at least two real levels in a

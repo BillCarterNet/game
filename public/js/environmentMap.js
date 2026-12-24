@@ -16,6 +16,7 @@ function createEnvironmentMapCache(dependencies = {}) {
     const three = () => dependencies.THREE || globalThis.THREE;
     let cachedKey = null;
     let cachedCubemap = null;
+    let loadPromise = Promise.resolve();
 
     function dispose() {
         if (cachedCubemap && typeof cachedCubemap.dispose === 'function') {
@@ -23,6 +24,7 @@ function createEnvironmentMapCache(dependencies = {}) {
         }
         cachedKey = null;
         cachedCubemap = null;
+        loadPromise = Promise.resolve();
     }
 
     function get(level) {
@@ -43,7 +45,19 @@ function createEnvironmentMapCache(dependencies = {}) {
             `../images/environment_map/${name}_rt.${format}`,
             `../images/environment_map/${name}_lf.${format}`,
         ];
-        cachedCubemap = three().ImageUtils.loadTextureCube(urls);
+        if (three().CubeTextureLoader) {
+            loadPromise = new Promise((resolve) => {
+                cachedCubemap = new (three().CubeTextureLoader)().load(
+                    urls,
+                    () => resolve(true),
+                    undefined,
+                    () => resolve(false)
+                );
+            });
+        } else {
+            cachedCubemap = three().ImageUtils.loadTextureCube(urls);
+            loadPromise = Promise.resolve(true);
+        }
         cachedCubemap.format = three().RGBFormat;
         cachedKey = key;
         return cachedCubemap;
@@ -54,6 +68,7 @@ function createEnvironmentMapCache(dependencies = {}) {
         dispose,
         getLoadedKey: () => cachedKey,
         isLoaded: () => cachedCubemap !== null,
+        whenReady: () => loadPromise,
     };
 }
 
@@ -67,9 +82,14 @@ function disposeEnvironmentMap() {
     environmentMapCache.dispose();
 }
 
+function whenEnvironmentReady() {
+    return environmentMapCache.whenReady();
+}
+
 export {
     createEnvironmentMapCache,
     disposeEnvironmentMap,
     environmentMapCache,
     getEnvironmentMap,
+    whenEnvironmentReady,
 };

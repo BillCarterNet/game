@@ -13,6 +13,7 @@ import {
     levelsByCategory,
     listLevels,
     levelOne,
+    levelTwo,
     validateCatalogue,
     validateLevelDefinition,
 } from '../public/js/levels.js';
@@ -88,19 +89,20 @@ test('thrust can cross every consecutive gap and height gain', () => {
 
     assert.ok(duration > 2, `thrust only lasts ${duration} seconds`);
 
-    for (let i = 1; i < levelOne.blocks.length; i++) {
-        const previous = levelOne.blocks[i - 1];
-        const next = levelOne.blocks[i];
+    for (const level of catalogue)
+    for (let i = 1; i < level.blocks.length; i++) {
+        const previous = level.blocks[i - 1];
+        const next = level.blocks[i];
         const heightGain = next.top - previous.top;
 
         assert.ok(
             heightGain < heightGainAvailable,
-            `block ${i + 1} is too high: gain ${heightGain}, ` +
+            `${level.id} block ${i + 1} is too high: gain ${heightGain}, ` +
                 `thrust height ${heightGainAvailable}`
         );
         assert.ok(
             edgeGap(previous, next) < duration * speed,
-            `gap before block ${i + 1} is too wide for the thrust duration`
+            `${level.id} gap before block ${i + 1} is too wide for thrust`
         );
     }
 });
@@ -467,8 +469,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 15:30 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1530.v02');
+    assert.equal(label.badgeText, 'DEV · 24 Dec 19:56 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261224.1956.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -787,19 +789,23 @@ test('level catalogue identifies First Steps as E1 with criteria', () => {
     assert.equal(getLevelById('E1'), levelOne);
     assert.equal(getLevelById('e1'), levelOne);
     assert.equal(getLevelByNumber(1), levelOne);
-    assert.equal(getLevelById('E2'), null);
-    assert.equal(getLevelByNumber(2), null);
+    assert.equal(getLevelById('E2'), levelTwo);
+    assert.equal(getLevelByNumber(2), levelTwo);
+    assert.equal(levelTwo.environment, 'wood');
+    assert.notEqual(levelTwo.environment, levelOne.environment);
+    assert.equal(getLevelById('E3'), null);
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [], easy: [levelOne], medium: [], hard: [],
+        tutorial: [], easy: [levelOne, levelTwo], medium: [], hard: [],
     });
     assert.equal(levels.eMapNameForLevel('E1'), 'arid');
     assert.equal(levels.eMapNameForLevel(1), 'arid');
     assert.equal(levels.eMapFormatForLevel(levelOne), 'png');
     assert.equal(levels.eMapNameForLevel('M1'), null);
-    for (const key of [levelOne.descriptionKey, levelOne.objectiveKey,
-        levelOne.introKey]) {
+    for (const level of catalogue)
+    for (const key of [level.descriptionKey, level.objectiveKey,
+        level.introKey]) {
         assert.notEqual(t(key), key, `missing string for ${key}`);
     }
 });
@@ -890,8 +896,9 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
         LineBasicMaterial: FakeMaterial,
         MeshFaceMaterial: class { constructor(materials) { this.materials = materials; } },
         CanvasTexture: FakeTexture,
-        TextureLoader: class { load() { return new FakeTexture(); } },
+        TextureLoader: class { load(url, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },
         ImageUtils: {loadTextureCube() { return new FakeTexture(); }},
+        CubeTextureLoader: class { load(urls, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },
         DoubleSide: 2,
         MixOperation: 1,
         RGBFormat: 3,
@@ -971,6 +978,19 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
         assert.equal(object.destroyCount, 1);
     }
 
+    // Switching to E2 loads the wood skybox/environment and back.
+    skybox.loadForLevel(levelTwo, scene);
+    ground.loadLevel(levelTwo, scene, physicsWorld);
+    assert.equal(ground.getLoadedLevelId(), 'E2');
+    assert.equal(skybox.getLoadedEnvironment(), 'wood');
+    assert.equal(ground.getRuntimeBlocks().length, levelTwo.blocks.length);
+    assert.equal(bodies.size, levelTwo.blocks.length);
+    ground.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    envCache.dispose();
+    assert.equal(scene.children.length, 0);
+    assert.equal(bodies.size, 0);
+
     // Environment cache: same level reuses, switching disposes the old map.
     const first = envCache.get(levelOne);
     assert.equal(envCache.get(levelOne), first);
@@ -981,6 +1001,13 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
     assert.equal(first.disposeCount, 1);
     envCache.dispose();
     assert.equal(second.disposeCount, 1);
+    for (const resource of [...created.geometries, ...created.materials,
+        ...created.textures]) {
+        assert.equal(resource.disposeCount, 1);
+    }
+    for (const object of created.ammo) {
+        assert.equal(object.destroyCount, 1);
+    }
 });
 
 test('progression unlocks follow E1/M1/H1 and sequential rules', () => {

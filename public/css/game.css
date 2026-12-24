@@ -782,3 +782,7 @@ div#messageArea.titleScreen h1 {
 @media (prefers-reduced-motion: reduce) {
     .frontendButton { transition: none; }
 }
+
+/* Level-switch cover: boot loading styles without the logo. */
+.levelLoadingScreen { z-index: 90; }
+.levelLoadingScreen[hidden] { display: none !important; }

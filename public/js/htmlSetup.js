@@ -656,6 +656,20 @@ let htmlSetup = {
             gameConfig.build,
             window.location.hostname
         ).badgeText;
+        // Level-switch loading cover: reuses the boot loading screen
+        // styles (white, spinner, LOADING) without the logo, and without
+        // the boot screen's four-second minimum.
+        const levelLoading = document.createElement('div');
+        levelLoading.id = 'levelLoadingScreen';
+        levelLoading.className = 'loadingScreen levelLoadingScreen';
+        levelLoading.setAttribute('role', 'status');
+        levelLoading.setAttribute('aria-live', 'polite');
+        levelLoading.hidden = true;
+        levelLoading.innerHTML =
+            '<div class="loadingIndicator">' +
+            '<div class="loadingSpinner" aria-hidden="true"></div>' +
+            '<div class="loadingText">' + t('loading.loading') + '</div></div>';
+        document.body.appendChild(levelLoading);
         populatePlayerHud();
         populateMessageArea();
         populateDebugArea();

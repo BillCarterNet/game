@@ -26,7 +26,7 @@ import {
 import { createAwardTracker } from './awards.js';
 import { createCheckpointTracker } from './checkpoints.js';
 import { createRecordStore, validateLevel } from './records.js';
-import { disposeEnvironmentMap } from './environmentMap.js';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js';
 import { frontend } from './frontend.js';
 import { isFrontendScreen, transition } from './frontendState.js';
 import { createProgressionStore } from './progression.js';
@@ -477,6 +477,45 @@ function showMainMenu() {
 
 }
 
+// Switching levels needs a cover: geometry/physics rebuild is fast, but
+// skybox/environment textures load asynchronously and would otherwise
+// pop in over a blank sky. Reuse the boot loading screen styles without
+// the logo (htmlSetup #levelLoadingScreen), with a short minimum display
+// so it does not flash, and no cover at all when the level is already
+// loaded (retry/restart/replay).
+async function launchSelectedLevel() {
+
+    if (gameState.levelLoading) {
+        return;
+    }
+    const level = selectedLevel();
+    if (gameState.loadedLevelId === level.id) {
+        resetLevel(true);
+        return;
+    }
+    gameState.levelLoading = true;
+    const cover = document.getElementById('levelLoadingScreen');
+    if (cover) cover.hidden = false;
+    const shownAt = performance.now();
+    try {
+        loadSelectedLevel();
+        await Promise.all([
+            skybox.whenReady(),
+            whenEnvironmentReady(),
+        ]);
+        const elapsed = performance.now() - shownAt;
+        if (elapsed < 400) {
+            await new Promise((resolve) =>
+                window.setTimeout(resolve, 400 - elapsed));
+        }
+    } finally {
+        if (cover) cover.hidden = true;
+        gameState.levelLoading = false;
+    }
+    resetLevel(true);
+
+}
+
 function handleFrontendAction(action, dataset = {}) {
 
     if (action === 'toggleCameraFollow') {
@@ -488,13 +527,21 @@ function handleFrontendAction(action, dataset = {}) {
         return;
     }
     if (action === 'selectLevel') {
+        // Selection only: the level itself loads on PLAY, behind the
+        // level loading cover, so Back/select never rebuilds the scene.
         if (progressionStore.selectLevel(dataset.levelId)) {
             gameState.selectedLevelId = dataset.levelId;
-            showMainMenu();
+            gameState.screen = 'mainMenu';
+            gameState.menuFocusIndex = 0;
+            gameState.frontendVersion++;
         }
         return;
     }
-    if (action === 'play' || action === 'retry') {
+    if (action === 'play') {
+        launchSelectedLevel();
+        return;
+    }
+    if (action === 'retry') {
         resetLevel(true);
         return;
     }
