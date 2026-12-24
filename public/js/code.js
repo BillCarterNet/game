@@ -27,6 +27,11 @@ import { createAwardTracker } from './awards.js';
 import { createCheckpointTracker } from './checkpoints.js';
 import { createRecordStore, validateLevel } from './records.js';
 import { disposeEnvironmentMap } from './environmentMap.js';
+import { frontend } from './frontend.js';
+import { isFrontendScreen, transition } from './frontendState.js';
+import { createProgressionStore } from './progression.js';
+import { createAchievementStore } from './achievements.js';
+import { createSettingsStore } from './settings.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -79,6 +84,20 @@ let preStepPlayerState = null;
 
 let scoring = createScoringState(gameConfig.scoring);
 const recordStore = createRecordStore(window.localStorage);
+const progressionStore = createProgressionStore(
+    window.localStorage, levels.listLevels());
+progressionStore.seedFromRecords((level) =>
+    recordStore.loadAnyVersion(level.number, level.version));
+if (levels.getLevelById(progressionStore.getState().selectedLevelId)) {
+    gameState.selectedLevelId = progressionStore.getState().selectedLevelId;
+}
+const achievementStore = createAchievementStore(window.localStorage);
+achievementStore.evaluate({
+    catalogue: levels.listLevels(),
+    completedLevelIds: progressionStore.getState().completedLevelIds,
+});
+const settingsStore = createSettingsStore(window.localStorage);
+gameState.objectFocus = settingsStore.get().cameraFollow;
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
@@ -420,6 +439,97 @@ window.addEventListener('block:reload-level', function() {
     }
 });
 
+function frontendContext() {
+
+    const catalogue = levels.listLevels();
+    const completed = progressionStore.getState().completedLevelIds;
+    return {
+        coarse: window.matchMedia('(pointer: coarse)').matches,
+        focusIndex: gameState.menuFocusIndex,
+        selectedLevel: selectedLevel(),
+        groups: levels.categories.map((category) => ({
+            id: category.id,
+            levels: catalogue
+                .filter((level) => level.category === category.id)
+                .map((level) => ({
+                    level,
+                    completed: completed.includes(level.id),
+                    unlocked: progressionStore.isUnlocked(level),
+                    record: recordStore.loadAnyVersion(
+                        level.number, level.version),
+                })),
+        })),
+        achievements: achievementStore.list({
+            catalogue,
+            completedLevelIds: completed,
+        }),
+        settings: settingsStore.get(),
+    };
+
+}
+
+function showMainMenu() {
+
+    resetLevel(false);
+    gameState.screen = 'mainMenu';
+    gameState.menuFocusIndex = 0;
+    gameState.frontendVersion++;
+
+}
+
+function handleFrontendAction(action, dataset = {}) {
+
+    if (action === 'toggleCameraFollow') {
+        const settings = settingsStore.update({
+            cameraFollow: !settingsStore.get().cameraFollow,
+        });
+        gameState.objectFocus = settings.cameraFollow;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'selectLevel') {
+        if (progressionStore.selectLevel(dataset.levelId)) {
+            gameState.selectedLevelId = dataset.levelId;
+            showMainMenu();
+        }
+        return;
+    }
+    if (action === 'play' || action === 'retry') {
+        resetLevel(true);
+        return;
+    }
+    if (action === 'mainMenu' && gameState.screen === 'gameOver') {
+        showMainMenu();
+        return;
+    }
+    const next = transition(gameState.screen, action);
+    if (next !== gameState.screen) {
+        gameState.screen = next;
+        if (next === 'mainMenu') gameState.menuFocusIndex = 0;
+        if (next === 'title') gameState.titleIdleSeconds = 0;
+        gameState.frontendVersion++;
+    }
+
+}
+
+frontend.setup((action, dataset) => {
+    gameState.frontendAction = {action, dataset};
+});
+
+function recordCountedCompletion(level, result) {
+
+    if (!result || !result.counts) {
+        return;
+    }
+    progressionStore.completeLevel(level.id);
+    achievementStore.evaluate({
+        catalogue: levels.listLevels(),
+        completedLevelIds: progressionStore.getState().completedLevelIds,
+        result,
+    });
+
+}
+
 function resetLevel(startImmediately) {
 
     loadSelectedLevel();
@@ -437,6 +547,8 @@ function resetLevel(startImmediately) {
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
     gameState.phase = startImmediately ? 'playing' : 'preGame';
+    gameState.screen = startImmediately ? 'playing' : 'title';
+    gameState.titleIdleSeconds = 0;
     gameState.paused = false;
     gameState.pausePhysics = false;
     gameState.stepFrames = 0;
@@ -576,8 +688,10 @@ function finishLevel() {
     gameState.record = stored.record;
     gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
+    recordCountedCompletion(currentLevel(), result);
     gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
+    gameState.screen = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -612,9 +726,11 @@ function timeOut() {
         gameState.record = stored.record;
         gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
+        recordCountedCompletion(level, result);
         gameState.levelComplete = true;
         gameState.pausePhysics = true;
         gameState.phase = 'levelComplete';
+        gameState.screen = 'levelComplete';
     } else {
         scoring.finalise({
             mode: 'goal',
@@ -626,19 +742,32 @@ function timeOut() {
         gameState.gameOver = true;
         gameState.pausePhysics = true;
         gameState.phase = 'gameOver';
+        gameState.screen = 'gameOver';
     }
     gameState.gameRunning = false;
     newPlayer.stop();
 
 }
 
+let displayedFrontendState = null;
+
 function updateMessageArea() {
+
+    if (isFrontendScreen(gameState.screen)) {
+        const frontendState =
+            `${gameState.screen}:${gameState.frontendVersion}`;
+        if (frontendState !== displayedFrontendState) {
+            frontend.render(gameState.screen, frontendContext());
+            displayedFrontendState = frontendState;
+        }
+    } else if (displayedFrontendState !== null) {
+        frontend.hide();
+        displayedFrontendState = null;
+    }
 
     let messageState = null;
 
-    if (gameState.preGame) {
-        messageState = 'preGame';
-    } else if (gameState.levelComplete) {
+    if (gameState.levelComplete) {
         messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
@@ -655,9 +784,16 @@ function updateMessageArea() {
             button.hidden = true;
         }
     }
+    if (!gameState.gameOver) {
+        for (const id of ['gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
-        touchControls.style.visibility = (showCompletionButtons || gameState.preGame) ?
+        touchControls.style.visibility = (showCompletionButtons ||
+            gameState.gameOver || isFrontendScreen(gameState.screen)) ?
             'hidden' : '';
     }
 
@@ -807,7 +943,7 @@ let renderFrame = function () {
                 gameState.completionScreen =
                     (gameState.completionScreen || 1) + 1;
             } else {
-                resetLevel(false);
+                showMainMenu();
             }
         }
     }
@@ -816,6 +952,16 @@ let renderFrame = function () {
         gameState.score = (gameState.completionScreen || 1) === 1 ?
             gameState.finalBreakdown.sessionScore :
             gameState.finalBreakdown.totalScore;
+    }
+
+    if (gameState.screen === 'title') {
+        gameState.titleIdleSeconds += deltaTime;
+    }
+    if (gameState.frontendAction) {
+        const {action, dataset} = gameState.frontendAction;
+        gameState.frontendAction = null;
+        handleFrontendAction(action, dataset);
+        deltaTime = 0;
     }
 
     if (gameState.startRequested) {
@@ -925,6 +1071,7 @@ let renderFrame = function () {
                 gameState.gameOver = true;
                 gameState.pausePhysics = true;
                 gameState.phase = 'gameOver';
+                gameState.screen = 'gameOver';
                 gameState.gameRunning = false;
                 rotation.discard();
                 newPlayer.stop();

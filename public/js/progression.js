@@ -1,0 +1,144 @@
+// Progression/unlocks: pure, storage-injected, unit-testable.
+// Rules (Bill, 24 Dec 2026): tutorials always available in any order;
+// E1 open, M1 after all Easy complete, H1 after all Medium complete;
+// within a difficulty levels unlock sequentially and stay replayable.
+// Completion is recorded only for counted runs meeting all criteria —
+// that decision is made by the finalisation caller, never here.
+
+const PROGRESSION_KEY = 'block.progression.v1';
+
+function sequenceOf(level) {
+    const match = level && typeof level.id === 'string' ?
+        level.id.match(/^[TEMH]([1-9]\d*)$/) : null;
+    return match ? Number(match[1]) : null;
+}
+
+function bySequence(levelsInCategory) {
+    return [...levelsInCategory].sort(
+        (a, b) => (sequenceOf(a) || 0) - (sequenceOf(b) || 0));
+}
+
+function isUnlocked(level, catalogue, completedLevelIds) {
+    if (!level) return false;
+    const completed = new Set(completedLevelIds || []);
+    if (completed.has(level.id)) return true;
+    if (level.category === 'tutorial') return true;
+
+    const sameCategory = bySequence(
+        catalogue.filter((item) => item.category === level.category));
+    const index = sameCategory.findIndex((item) => item.id === level.id);
+    if (index < 0) return false;
+    if (index > 0) {
+        return completed.has(sameCategory[index - 1].id);
+    }
+    // First level of a difficulty.
+    if (level.category === 'easy') return true;
+    const prerequisiteCategory = level.category === 'medium' ? 'easy' :
+        level.category === 'hard' ? 'medium' : null;
+    if (!prerequisiteCategory) return false;
+    const prerequisites = catalogue.filter(
+        (item) => item.category === prerequisiteCategory);
+    return prerequisites.length > 0 &&
+        prerequisites.every((item) => completed.has(item.id));
+}
+
+function unlockRequirement(level, catalogue) {
+    if (!level || level.category === 'tutorial') return null;
+    const sameCategory = bySequence(
+        catalogue.filter((item) => item.category === level.category));
+    const index = sameCategory.findIndex((item) => item.id === level.id);
+    if (index > 0) return {kind: 'completeLevel', levelId: sameCategory[index - 1].id};
+    if (level.category === 'medium') return {kind: 'completeAll', category: 'easy'};
+    if (level.category === 'hard') return {kind: 'completeAll', category: 'medium'};
+    return null;
+}
+
+function nextLevelId(level, catalogue) {
+    if (!level) return null;
+    const sameCategory = bySequence(
+        catalogue.filter((item) => item.category === level.category));
+    const index = sameCategory.findIndex((item) => item.id === level.id);
+    return index >= 0 && index + 1 < sameCategory.length ?
+        sameCategory[index + 1].id : null;
+}
+
+function normaliseState(value, catalogue) {
+    const ids = new Set(catalogue.map((level) => level.id));
+    const completedLevelIds = Array.isArray(value && value.completedLevelIds) ?
+        [...new Set(value.completedLevelIds.filter((id) => ids.has(id)))] : [];
+    const selectedLevelId = ids.has(value && value.selectedLevelId) ?
+        value.selectedLevelId : (catalogue[0] ? catalogue[0].id : null);
+    return {completedLevelIds, selectedLevelId};
+}
+
+function createProgressionStore(storage, catalogue) {
+    let state = normaliseState(null, catalogue);
+    try {
+        const raw = storage && storage.getItem(PROGRESSION_KEY);
+        if (raw) state = normaliseState(JSON.parse(raw), catalogue);
+    } catch (error) {
+        state = normaliseState(null, catalogue);
+    }
+
+    function save() {
+        try {
+            if (storage) storage.setItem(PROGRESSION_KEY, JSON.stringify(state));
+        } catch (error) {
+            // Storage may be unavailable/full; progression still works
+            // for this session and must never block startup or play.
+        }
+        return state;
+    }
+
+    return {
+        getState: () => ({
+            completedLevelIds: [...state.completedLevelIds],
+            selectedLevelId: state.selectedLevelId,
+        }),
+        isCompleted: (levelId) => state.completedLevelIds.includes(levelId),
+        isUnlocked: (level) => isUnlocked(level, catalogue, state.completedLevelIds),
+        completeLevel(levelId) {
+            if (!catalogue.some((level) => level.id === levelId)) return false;
+            if (!state.completedLevelIds.includes(levelId)) {
+                state.completedLevelIds.push(levelId);
+                save();
+                return true;
+            }
+            return false;
+        },
+        selectLevel(levelId) {
+            const level = catalogue.find((item) => item.id === levelId);
+            if (!level || !isUnlocked(level, catalogue, state.completedLevelIds)) {
+                return false;
+            }
+            state.selectedLevelId = levelId;
+            save();
+            return true;
+        },
+        // Seed completion from existing per-level records so players who
+        // completed First Steps before progression existed keep their
+        // unlocks. Record keys are read, never rewritten.
+        seedFromRecords(recordForLevel) {
+            let changed = false;
+            for (const level of catalogue) {
+                const record = recordForLevel(level);
+                if (record && Number.isFinite(record.highestFinalScore) &&
+                    !state.completedLevelIds.includes(level.id)) {
+                    state.completedLevelIds.push(level.id);
+                    changed = true;
+                }
+            }
+            if (changed) save();
+            return changed;
+        },
+    };
+}
+
+export {
+    PROGRESSION_KEY,
+    createProgressionStore,
+    isUnlocked,
+    nextLevelId,
+    sequenceOf,
+    unlockRequirement,
+};

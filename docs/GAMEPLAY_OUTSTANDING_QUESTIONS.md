@@ -145,7 +145,8 @@ or mark it resolved here.
     completion-criteria semantics (goal-before-criteria run ordering, trick
     completion timing, score compared, combo-count meaning, required-event
     sequences after falls). Catalogue/metadata and repeatable level
-    load/unload done 24 Dec 2026; next is front-end state machine/main menu.
+    load/unload and front-end state machine/main menu done 24 Dec 2026;
+    next is level-select detail/selection persistence polish.
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the
     whole level seems possibly wrong. Needs more level variation and

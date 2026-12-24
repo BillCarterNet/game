@@ -1,8 +1,8 @@
 # Block Front End Implementation Plan
 
 **Status:** Planning only — no front-end implementation beyond the current
-title screen, level catalogue/metadata and repeatable level load/unload
-steps have been done. Bill's answers to the §10 decisions were recorded on
+level catalogue/metadata, repeatable level load/unload and the front-end
+state machine/main menu steps have been done. Bill's answers to the §10 decisions were recorded on
 24 December 2026.
 **Date:** 23 December 2026, updated 24 December 2026
 **Branch workflow:** Work on `development`; promote to protected `master`
@@ -709,13 +709,21 @@ unasked.
    title and plays exactly as before. Pure progression/achievements/
    settings stores were split out of this step (see revised recommendation
    below) and follow with the front-end state machine.
-2. **Front-end state machine + main menu.**
-   Title -> main menu with PLAY <id> launching the existing level;
+2. **Front-end state machine + main menu — DONE 24 Dec 2026.**
+   Title (Enter/tap only) -> main menu with PLAY E1 launching the level;
    LEVEL SELECT / ACHIEVEMENTS / OPTIONS screens present but minimal
-   (level select shows E1 + groups; achievements shows the tutorial
-   achievement locked; options largely placeholder). End returns to main
-   menu; game over offers Retry/Main Menu. Input guards + keyboard
-   navigation (gamepad later).
+   (level select shows T/E/M/H groups with E1, completion/record and
+   SELECT; achievements lists Tutorial Graduate and Combo x5 with
+   progress; options largely placeholder with persisted camera-follow
+   toggle and controls summary). Back buttons + Escape, keyboard menu
+   navigation (arrows/W/S, Enter/Space), input guards so gameplay/debug
+   keys do not act behind menus. Completion End returns to main menu;
+   game over offers Retry/Main Menu buttons. Pure progression,
+   achievements and settings stores landed with it: unlock rules
+   (E1 open, sequential, M1 after all Easy, H1 after all Medium),
+   records-seeded completion, selection persistence, achievement
+   evaluation on counted completion, settings defaults/clamping — all
+   unit-tested. Gamepad later.
 3. **Level select detail + selection persistence.**
    Groups, locked/future preview with SELECT greyed out when locked,
    detail panel with records/completion/criteria, SELECT returning to main

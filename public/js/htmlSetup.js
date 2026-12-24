@@ -131,6 +131,8 @@ function populateMessageArea() {
   for (const [id, label, nav] of [
       ['completionBackButton', t('controls.back'), 'back'],
       ['completionNextButton', t('controls.next'), 'next'],
+      ['gameOverRetryButton', t('gameOverMenu.retry'), 'retry'],
+      ['gameOverMenuButton', t('gameOverMenu.mainMenu'), 'mainMenu'],
   ]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -140,7 +142,11 @@ function populateMessageArea() {
       button.hidden = true;
       button.addEventListener('click', function(event) {
           event.stopPropagation();
-          gameState.completionNav = nav;
+          if (nav === 'retry' || nav === 'mainMenu') {
+              gameState.frontendAction = {action: nav};
+          } else {
+              gameState.completionNav = nav;
+          }
       });
       gameArea.appendChild(button);
   }
@@ -460,25 +466,16 @@ function writePlayerArea(state) {
     let h1 = document.getElementById('messageAreaH1');
     let p = document.getElementById('messageAreaP');
     let text = '';
-    document.getElementById('messageArea').classList.toggle('titleScreen', state === 'preGame');
+    document.getElementById('messageArea').classList.remove('titleScreen');
     if (state !== 'levelComplete') {
-        for (const id of ['completionBackButton', 'completionNextButton']) {
+        for (const id of ['completionBackButton', 'completionNextButton',
+            'gameOverRetryButton', 'gameOverMenuButton']) {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
         }
     }
     
     switch (state) {
-        case 'preGame': {
-            const coarse = window.matchMedia('(pointer: coarse)').matches;
-            h1.innerText = t('title.logo');
-            text = '<div class="titleStart">' +
-                (coarse ? t('title.mobileStart') : t('title.desktopStart')) +
-                '</div><div class="titleControls">' +
-                (coarse ? t('title.mobileControls') : t('title.desktopControls')) +
-                '</div>';
-            break;
-        }
         case 'levelComplete': {
             const breakdown = gameState.finalBreakdown || {};
             const stats = breakdown.categoryStats || {};
@@ -575,16 +572,19 @@ function writePlayerArea(state) {
             if (gameState.earlyFinal) {
                 h1.innerText = t('gameOver.checkpointsMissing');
                 text = t('gameOver.reachedFinishEarly') + '<br>';
-                text += t('gameOver.scoreNotCounted') + '<br><br>';
-                text += window.matchMedia('(pointer: coarse)').matches ?
-                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
+                text += t('gameOver.scoreNotCounted');
                 break;
             }
             h1.innerText = t('gameOver.outOfTime');
-            text = t('gameOver.sessionScore', {score: gameState.score}) + '<br><br>';
-            text += window.matchMedia('(pointer: coarse)').matches ?
-                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
+            text = t('gameOver.sessionScore', {score: gameState.score});
             break;
+    }
+
+    if (state === 'gameOver') {
+        for (const id of ['gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = false;
+        }
     }
 
     p.innerHTML = text;

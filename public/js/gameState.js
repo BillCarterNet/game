@@ -1,6 +1,10 @@
 let gameState = {
 
     preGame: false,
+    screen: 'title',
+    menuFocusIndex: 0,
+    frontendVersion: 0,
+    titleIdleSeconds: 0,
     gameRunning: false,
     levelComplete: false,
     gameOver: false,
@@ -8,6 +12,8 @@ let gameState = {
     objectFocus: true,
     pausePhysics: false,
     startRequested: false,
+    frontendAction: null,
+    completionNav: null,
 
     level: 1,
     selectedLevelId: 'E1',

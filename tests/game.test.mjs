@@ -39,6 +39,14 @@ import {createRecordStore, validateLevel} from '../public/js/records.js';
 import {createNewGround} from '../public/js/newGround.js';
 import {createSkybox} from '../public/js/skybox.js';
 import {createEnvironmentMapCache} from '../public/js/environmentMap.js';
+import {
+    createProgressionStore,
+    isUnlocked,
+    nextLevelId,
+} from '../public/js/progression.js';
+import {createAchievementStore} from '../public/js/achievements.js';
+import {createSettingsStore} from '../public/js/settings.js';
+import {moveFocus, transition} from '../public/js/frontendState.js';
 import {strings, t} from '../public/js/strings.js';
 import {readFileSync} from 'node:fs';
 
@@ -459,8 +467,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 15:17 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1517.v02');
+    assert.equal(label.badgeText, 'DEV · 24 Dec 15:29 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261224.1529.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -975,6 +983,99 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
     assert.equal(second.disposeCount, 1);
 });
 
+test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
+    const fakeLevel = (id, category) => ({id, category});
+    const fakeCatalogue = [
+        fakeLevel('T1', 'tutorial'), fakeLevel('T2', 'tutorial'),
+        fakeLevel('E1', 'easy'), fakeLevel('E2', 'easy'),
+        fakeLevel('M1', 'medium'), fakeLevel('M2', 'medium'),
+        fakeLevel('H1', 'hard'),
+    ];
+    const unlocked = (id, completed) => isUnlocked(
+        fakeCatalogue.find((level) => level.id === id),
+        fakeCatalogue, completed);
+    assert.equal(unlocked('T2', []), true);
+    assert.equal(unlocked('E1', []), true);
+    assert.equal(unlocked('E2', []), false);
+    assert.equal(unlocked('E2', ['E1']), true);
+    assert.equal(unlocked('M1', ['E1']), false);
+    assert.equal(unlocked('M1', ['E1', 'E2']), true);
+    assert.equal(unlocked('M2', ['E1', 'E2']), false);
+    assert.equal(unlocked('H1', ['E1', 'E2', 'M1']), false);
+    assert.equal(unlocked('H1', ['E1', 'E2', 'M1', 'M2']), true);
+    assert.equal(nextLevelId(fakeCatalogue[2], fakeCatalogue), 'E2');
+
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const store = createProgressionStore(storage, catalogue);
+    assert.equal(store.getState().selectedLevelId, 'E1');
+    assert.equal(store.selectLevel('E1'), true);
+    assert.equal(store.completeLevel('E1'), true);
+    assert.equal(store.completeLevel('E1'), false);
+    const reloaded = createProgressionStore(storage, catalogue);
+    assert.deepEqual(reloaded.getState().completedLevelIds, ['E1']);
+
+    data.clear();
+    const fresh = createProgressionStore(storage, catalogue);
+    assert.equal(fresh.seedFromRecords(
+        () => ({highestFinalScore: 1234})), true);
+    assert.equal(fresh.isCompleted('E1'), true);
+});
+
+test('achievements and settings stores persist tolerantly', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const achievements = createAchievementStore(storage);
+    // Zero tutorials in catalogue: must not auto-unlock.
+    assert.deepEqual(achievements.evaluate({
+        catalogue, completedLevelIds: ['E1'],
+    }), []);
+    const newly = achievements.evaluate({
+        catalogue: [{id: 'T1', category: 'tutorial'}],
+        completedLevelIds: ['T1'],
+        result: {highestBankedMultiplier: 5},
+    });
+    assert.deepEqual(newly.map((item) => item.id).sort(),
+        ['allTutorials', 'comboX5']);
+    assert.equal(createAchievementStore(storage).isUnlocked('comboX5'), true);
+
+    const settings = createSettingsStore(storage);
+    assert.equal(settings.get().cameraFollow, true);
+    settings.update({cameraFollow: false, musicVolume: 2, sfxVolume: -1});
+    assert.deepEqual(
+        (({cameraFollow, musicVolume, sfxVolume}) =>
+            ({cameraFollow, musicVolume, sfxVolume}))(
+            createSettingsStore(storage).get()),
+        {cameraFollow: false, musicVolume: 1, sfxVolume: 0});
+    data.set('block.settings.v1', 'not json');
+    assert.equal(createSettingsStore(storage).get().cameraFollow, true);
+});
+
+test('front-end state machine transitions and focus wrap', () => {
+    assert.equal(transition('title', 'continue'), 'mainMenu');
+    assert.equal(transition('title', 'play'), 'title');
+    assert.equal(transition('mainMenu', 'play'), 'playing');
+    assert.equal(transition('mainMenu', 'levelSelect'), 'levelSelect');
+    assert.equal(transition('levelSelect', 'back'), 'mainMenu');
+    assert.equal(transition('levelSelect', 'selectLevel'), 'mainMenu');
+    assert.equal(transition('achievements', 'back'), 'mainMenu');
+    assert.equal(transition('options', 'back'), 'mainMenu');
+    assert.equal(transition('mainMenu', 'back'), 'title');
+    assert.equal(transition('playing', 'complete'), 'levelComplete');
+    assert.equal(transition('levelComplete', 'end'), 'mainMenu');
+    assert.equal(transition('playing', 'gameOver'), 'gameOver');
+    assert.equal(transition('gameOver', 'retry'), 'playing');
+    assert.equal(transition('gameOver', 'mainMenu'), 'mainMenu');
+    assert.equal(moveFocus(0, -1, 4), 3);
+    assert.equal(moveFocus(3, 1, 4), 0);
+});
+
 test('records only update from counted runs and mark old builds', () => {
     const data = new Map();
     const storage = {
@@ -1125,15 +1226,17 @@ test('player-facing string keys exist and placeholders format', () => {
 });
 
 
-test('title screen waits for Enter or tap only', async () => {
+test('title screen waits for Enter or tap, then main menu', async () => {
     const {readFile} = await import('node:fs/promises');
     const handlers = await readFile(
         new URL('../public/js/eventHandlers.js', import.meta.url), 'utf8');
-    // Only Enter key and message-area click may request start.
-    assert.equal((handlers.match(/startRequested = true/g) || []).length, 3);
-    assert.ok(handlers.includes("event.code === 'Enter'"));
-    assert.ok(handlers.includes('messageArea.addEventListener'));
+    // Title waits for Enter/tap and continues to the main menu; only
+    // R during play requests a restart directly.
+    assert.equal((handlers.match(/startRequested = true/g) || []).length, 1);
+    assert.ok(handlers.includes("gameState.screen === 'title'"));
+    assert.ok(handlers.includes("{action: 'continue'}"));
+    assert.ok(handlers.includes('frontendScreen.addEventListener'));
     const css = await readFile(
         new URL('../public/css/game.css', import.meta.url), 'utf8');
-    assert.ok(css.includes('messageArea.titleScreen'));
+    assert.ok(css.includes('.frontendScreen'));
 });
