@@ -38,7 +38,7 @@ export const strings = {
     },
     levelSelect: {
         title: 'LEVEL SELECT',
-        tutorials: 'Tutorials',
+        tutorial: 'Tutorials',
         easy: 'Easy',
         medium: 'Medium',
         hard: 'Hard',

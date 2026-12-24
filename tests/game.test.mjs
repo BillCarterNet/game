@@ -467,8 +467,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 15:29 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1529.v02');
+    assert.equal(label.badgeText, 'DEV · 24 Dec 15:30 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261224.1530.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -1055,6 +1055,13 @@ test('achievements and settings stores persist tolerantly', () => {
         {cameraFollow: false, musicVolume: 1, sfxVolume: 0});
     data.set('block.settings.v1', 'not json');
     assert.equal(createSettingsStore(storage).get().cameraFollow, true);
+});
+
+test('level select group headings have strings', () => {
+    for (const category of levels.categories) {
+        assert.notEqual(t(`levelSelect.${category.id}`),
+            `levelSelect.${category.id}`);
+    }
 });
 
 test('front-end state machine transitions and focus wrap', () => {
