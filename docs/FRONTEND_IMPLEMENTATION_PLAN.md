@@ -1,8 +1,9 @@
 # Block Front End Implementation Plan
 
 **Status:** Planning only — no front-end implementation beyond the current
-title screen has been done.  
-**Date:** 23 December 2026  
+title screen has been done. Bill's answers to the §10 decisions were recorded
+on 24 December 2026; implementation has not been commissioned.
+**Date:** 23 December 2026, updated 24 December 2026
 **Branch workflow:** Work on `development`; promote to protected `master`
 only by pull request when Bill asks. Cloudflare Pages deployment is unchanged.
 
@@ -25,7 +26,7 @@ Loading splash
 Future attract mode, not in this work:
 
 ```text
-Title or main menu idle for N seconds
+Title screen idle for 30 seconds (title only for now, not main menu)
   -> Attract mode (demo gameplay / recorded input / scripted camera)
   -> Any deliberate input returns to title or main menu
 ```
@@ -280,13 +281,16 @@ Implementation shape:
   held THRUST/Enter cannot click through into the next screen or into
   gameplay. Title activation must not leak into menu PLAY; menu PLAY must
   not leak thrust/movement into the level.
-- Keyboard: Up/Down (and W/S) move focus, Enter/Space activate in menus
-  (Space is safe here because gameplay has not started, but the transition
-  guard must swallow the same press), Escape/Backspace goes back. Mouse
-  hover sets focus; touch tap activates directly. Focus must be visible.
-- Attract-mode readiness: centralise "deliberate input" detection and idle
-  timing in the front-end state, keep gameplay input sources abstract
-  enough that a demo driver can later feed the same movement/thrust
+- Keyboard (agreed 24 Dec): Up/Down (and W/S) move focus, Enter/Space
+  activate in menus (Space is safe here because gameplay has not started,
+  but the transition guard must swallow the same press), Escape/Backspace
+  goes back. Mouse hover sets focus; touch tap activates directly. Focus
+  must be visible. Gamepad support is a later possibility, not a first
+  front-end requirement; keep menu actions abstract enough to add it.
+- Attract-mode readiness: idle time is **30 seconds on the title screen
+  only** for now (Bill, 24 Dec), not on the main menu. Centralise
+  "deliberate input" detection and idle timing in the front-end state, keep
+  gameplay input sources abstract enough that a demo driver can later feed the same movement/thrust
   directions, and ensure attract runs can be marked non-recording
   (no records, unlocks or achievements). No attract implementation now.
 
@@ -303,16 +307,20 @@ fields:
   number: 1,                   // legacy numeric id for existing records
   name: 'First Steps',
   category: 'easy',            // tutorial | easy | medium | hard
-  difficulty: 'easy',          // separate from type; may equal category
-  type: 'goal',                // goal | timeTrial | scoreChallenge |
-                               // trickChallenge | tutorial
-  mode: 'goal',                // existing scoring/finalisation mode
+  difficulty: 'easy',          // separate from completion criteria
   version: 2,                  // existing record/version semantics
   description: '...',          // level-select text (via strings.js keys)
   objective: '...',
+  intro: '...',                // handwritten intro text / strings key
   environment: 'arid',         // replaces numeric eMap lookup
   environmentFormat: 'png',
-  timeLimitSeconds: 75,
+  timeLimitSeconds: 75,        // null where there is no timer
+  completion: {
+    requiresGoal: true,
+    minimumScore: null,
+    minimumCombo: null,        // exact meaning still to define, see §10
+    requiredEvents: [],        // definable event / event sequence
+  },
   fallPenaltyPercent: 10,
   spawn: {...},
   blocks: [...],
@@ -322,15 +330,37 @@ fields:
 Notes:
 
 - `category` drives grouping (Tutorials/Easy/Medium/Hard) and the id
-  prefix (T/E/M/H + sequence). `difficulty` and `type` stay separate
-  properties as requested, even if initially difficulty mirrors category.
-- `type` is the player-facing objective kind; `mode` remains the existing
-  scoring finalisation switch (`goal`/`trick`) until scoring genuinely
-  needs more modes. Map type -> mode in one place:
-  goal/timeTrial/scoreChallenge/tutorial-with-finish -> `goal`;
-  trickChallenge -> `trick`. Do not silently coerce unknown types in
-  `validateLevel()`; validation should fail loudly in tests and fall back
-  safely in production.
+  prefix (T/E/M/H + sequence). Difficulty/category stays separate from how
+  a level is completed.
+- **Completion is compositional, not a level-type enum** (Bill, 24 Dec).
+  A level declares the conditions that apply, and all applicable conditions
+  must be met:
+  - tutorial: goal must be reached and a definable event or sequence of
+    events must have occurred; no timer;
+  - normal goal level: goal must be reached within the time limit, plus
+    any per-level criteria defined for that level (combo count, score,
+    event(s), etc.);
+  - trick level: minimum score, no goal, within the time limit.
+  In other words: if there is a goal, reach it; if there is a timer, beat
+  it; if there are other criteria, meet them. A display label such as
+  "goal", "trick" or "tutorial" may be derived from category/criteria for
+  UI, records and achievements, but it is not the source of truth and a
+  separate `type` field should not duplicate the criteria.
+- Existing scoring still has a `mode` finalisation switch (`goal`/`trick`).
+  Derive it in one place from the criteria during migration (goal required
+  -> `goal`; no goal -> `trick`) and generalise finalisation when criteria
+  are implemented, rather than storing a second, potentially contradictory
+  mode/type. Validation must reject a level with no completion condition,
+  undefined required events, or contradictory criteria; fail loudly in
+  tests and fall back safely in production. Do not silently coerce unknown
+  criteria to goal completion.
+- Ordering/semantics still to settle before criteria are implemented
+  (§10): what happens if the goal is reached before other criteria are met,
+  whether a trick level completes as soon as its minimum score is reached
+  or finalises at timer expiry (existing design says trick levels cannot
+  be ended early), which score a minimum-score criterion compares against,
+  what "combo count" means (multiplier, actions or banked points), and how
+  required-event sequences behave after falls/respawns.
 - Replace `levels.getLevel(number)` switch with a catalogue array plus
   `getLevelById(id)`, `getLevelByNumber(number)` (legacy/records),
   `listLevels()` and `levelsByCategory()`. Keep `getLevel` as a temporary
@@ -345,11 +375,13 @@ Notes:
 - Description/objective text goes in `strings.js` (e.g.
   `levels.E1.description`) or as keys on the definition, so localisation
   remains possible. Level names may stay in definitions initially.
-- Initially selected level is the existing playable level. Recommended id:
-  **E1** (see decisions, §10). Until more levels exist, level select shows
-  Tutorials/Easy/Medium/Hard groups with E1 available and other groups
-  empty or showing locked placeholders only if Bill wants visible future
-  slots. Do not invent playable levels in the front-end work.
+- Initially selected level is First Steps, id **E1** (Bill, 24 Dec). It is
+  not a tutorial, although its exact content may still change; material
+  geometry/criteria changes should bump its level version for records.
+  Until more levels exist, level select shows Tutorials/Easy/Medium/Hard
+  groups with E1 available. Locked/future entries may be previewed (see
+  §3.8), but do not invent playable levels in the front-end work; how many
+  future placeholder slots to show is still open (§10).
 
 ### 3.3 Progression / unlocks
 
@@ -365,16 +397,15 @@ injected like `createRecordStore(storage)` so it is unit-testable in Node:
   - main levels unlock sequentially within their difficulty progression;
   - completed levels remain replayable;
   - achievements never gate levels.
-- Cross-difficulty rule needs Bill's decision (§10). Recommended default:
-  E1 unlocked initially; M1 unlocks when all Easy levels are complete;
-  H1 unlocks when all Medium levels are complete. Alternative: first level
-  of each difficulty unlocked from the start, sequence only within each.
-- Completion is recorded only from counted finalisation
-  (`result.counts === true` from `scoring.finalise()` via
-  `finishLevel()`/`timeOut()`), never from attract/demo runs, debug resets
-  or game-over. What "complete" means per type needs defining (§10):
-  goal/time-trial = finish; trick/score challenge = finalise (possibly
-  with a target score); tutorial = reach its finish/objective.
+- Cross-difficulty rule (Bill, 24 Dec): **E1 is open; M1 unlocks after
+  all Easy levels are complete; H1 unlocks after all Medium levels are
+  complete.** Within Easy/Medium/Hard, levels otherwise unlock
+  sequentially. Tutorials remain always available and do not gate E1.
+- Completion is recorded only when all of the level's declared completion
+  criteria (§3.2) are met in a counted run, never from attract/demo runs,
+  debug resets or game-over. The finalisation result needs to say which
+  criteria were met/missed so completion, records, progression and
+  achievements all use the same outcome.
 - On completion, update progression and achievements at the same point
   records are updated in `finishLevel()`/`timeOut()`, before completion
   screens render, so unlocks/achievements can be shown there later if
@@ -388,15 +419,15 @@ injected like `createRecordStore(storage)` so it is unit-testable in Node:
 
 - Level select detail reads `recordStore.loadAnyVersion(level.number,
   level.version)` for high score (`highestFinalScore`) and best time
-  (`fastestGoalTimeSeconds`, goal-type levels only), plus progression for
-  completion status. Show `(old)` marker semantics consistently if an
+  (`fastestGoalTimeSeconds`, levels with a goal/timer where applicable),
+  plus progression for completion status. Show `(old)` marker semantics consistently if an
   older-version record is shown.
 - If level ids later replace numeric identity entirely, keep `number` as
   the legacy record key or migrate keys explicitly with tests. Do not
   change `recordKey()` casually: it would orphan existing high scores.
 - Future online leaderboards: keep a single result envelope at finalisation
-  (level id, level version, type, total score, completion time, combo
-  stats, timestamp, game build) produced in `code.js` and passed to
+  (level id, level version, completion criteria/outcome, total score,
+  completion time, combo stats, timestamp, game build) produced in `code.js` and passed to
   records/progression/achievements. That is the seam a leaderboard client
   would later consume. No network code now.
 
@@ -425,21 +456,24 @@ New pure module, e.g. `public/js/achievements.js`:
 New pure module, e.g. `public/js/settings.js`, storage key
 `block.settings.v1`, injected storage, defaults in one place.
 
-Basic first version, player-facing only:
+Bill's direction (24 Dec) is that Options is **largely a placeholder for
+now**. Build the screen/settings store so real settings can be added, but
+do not over-invest in contents or expose debug tuning. Possible
+player-facing entries, to confirm when the screen is built:
 
-- Music volume + mute (stored now, applied when audio lands; label clearly
-  or hide until audio exists — decision in §10).
+- Music volume + mute (placeholder/stored now, applied when audio lands).
 - SFX volume + mute (same).
 - Camera follow on/off (existing `gameState.objectFocus`, T key). Persist
   it and keep T working in game.
 - Show build badge on/off? Optional; badge is useful for playtest reports,
   so default on and consider keeping it out of options until release
-  polish. Decision in §10.
+  polish. Not settled; placeholder screen does not need it.
 - Controls summary (desktop/mobile text from `strings.js`), read-only.
 - Danger zone, clearly separated: reset high scores, reset progression,
   reset achievements — each two-click confirm like debug reset, each
   scoped to its own keys. Whether these belong in player Options at all is
-  a decision (§10); debug reset high scores already exists.
+  not settled; debug reset high scores already exists, and a placeholder
+  Options screen should not gain destructive resets by default.
 
 Explicitly not in Options: thrust/scoring/awards/checkpoint tuning, pause
 step, debug telemetry. Those stay in desktop debug (F).
@@ -507,31 +541,32 @@ cleaner and keeps debug/HUD code untouched).
   `PLAY E1`, `LEVEL SELECT`, `ACHIEVEMENTS`, `OPTIONS`. Selected level
   name shown under PLAY. Keyboard focus highlight, hover highlight, touch
   targets >=56px. Build badge clear of buttons.
-- **Level select:** groups Tutorials / Easy / Medium / Hard. Each level is
-  a button showing id, name, completion tick, lock state. Selecting an
-  unlocked level updates selection and returns to main menu (per spec).
-  Detail panel for the focused/selected level: name + id, description,
-  objective, completion status, personal high score, best time where
-  applicable. On desktop/tablet, list + detail side by side; on phone,
-  detail below the list or as a compact header, with the list scrollable.
-  Locked levels visible, clearly locked, not selectable; show unlock
-  requirement text. Back button + Escape.
-  - Interaction detail to decide (§10): does tapping a level select-and-
-    return immediately (spec), with detail shown for the currently
-    selected/focused level before tapping, or tap once to preview and
-    again / PLAY to confirm? Spec says selecting returns to main menu, so
-    detail must update on focus/hover/first tap without trapping the
-    player. Recommended: focus/hover/tap-and-hold or arrow keys preview;
-    click/tap on an already-focused level, or a SELECT button in the
-    detail panel, confirms and returns. Needs Bill's call for touch.
+- **Level select:** groups Tutorials / Easy / Medium / Hard. Each level
+  entry shows id, name, completion tick and lock state. Focusing/tapping an
+  entry previews it in a detail panel: name + id, description, objective,
+  completion status/criteria, personal high score and best time where
+  applicable. The detail panel has an explicit **SELECT** button (Bill,
+  24 Dec): pressing SELECT chooses that level and drops back to the main
+  menu, where PLAY names it. Locked levels are visible and can still be
+  previewed, including any high-score information that exists, but their
+  SELECT button is greyed out/disabled; show the unlock requirement.
+  Future placeholder entries likewise preview as locked/unavailable rather
+  than pretending to be playable. Back button + Escape returns without
+  changing the selection. On desktop/tablet, list + detail side by side;
+  on phone, detail below the list or as a compact header, with the list
+  scrollable.
 - **Achievements:** list with locked/unlocked state, name, description,
   progress. Back to main menu. Scrollable if it grows.
-- **Options:** settings rows with large touch targets, values persisted
-  immediately, Back to main menu. No debug tuning.
-- **Completion/game over:** keep existing screens. End returns to main
-  menu instead of title. Game over offers retry (Enter/tap as now) and a
-  way back to main menu (button + Escape) — exact wording/flow in §10.
-  Optionally show "unlocked E2" / achievement toast later; not first pass.
+- **Options:** largely a placeholder screen for now (Bill, 24 Dec), with
+  room for settings rows with large touch targets and values persisted
+  immediately. Back to main menu. No debug tuning.
+- **Completion/game over:** keep existing completion screens; End returns
+  to main menu instead of title. Game over — "more of a go over" — offers
+  **Retry** and **Main Menu** (Bill, 24 Dec), with keyboard equivalents
+  and the usual click-through guards. A **Save replay** action may be added
+  later when replays exist; do not build replay storage in the front-end
+  pass. Optionally show "unlocked E2" / achievement toast later; not first
+  pass.
 - Strings: all new player-facing text in `strings.js` under `menu`,
   `levelSelect`, `achievements`, `options`, `levels.<id>` groups.
   Separate desktop/mobile instruction strings; never combine them.
@@ -589,7 +624,8 @@ Define layout targets explicitly in `game.css`:
    transition input guards, Escape/back handling; keep gameplay input
    unchanged while playing.
 5. `keyPresses.js`: do not let F/G/H/J/T act inappropriately behind menus.
-6. `levels.js`: catalogue with ids/categories/difficulty/type/metadata;
+6. `levels.js`: catalogue with ids/categories/difficulty/completion
+   criteria/metadata;
    lookup by id; environment per level; no silent fallback in front end.
 7. `records.js`: `validateLevel()` extended or moved; result envelope;
    keep record keys stable.
@@ -624,8 +660,8 @@ Define layout targets explicitly in `game.css`:
 - **Storage versioning:** progression/achievements/settings each get
   versioned keys and tolerant parsing (corrupt/missing data falls back to
   defaults, never blocks startup). Records keys unchanged.
-- **Completion semantics per level type** must be defined before unlocks
-  mean anything for trick/score/tutorial levels.
+- **Completion-criteria semantics** (§3.2/§10) must be pinned down before
+  unlocks mean anything for levels with score/combo/event criteria.
 - **Attract mode** needs idle detection, a demo input source and
   non-recording runs. Keep those seams; do not implement demo play now.
 - **Online leaderboards** need identity/anti-cheat/backend decisions later.
@@ -636,7 +672,9 @@ Define layout targets explicitly in `game.css`:
 
 ## 7. Options screen — proposed contents
 
-First version:
+Bill's direction (24 Dec): **largely a placeholder for now.**
+
+Possible contents when it stops being a placeholder:
 
 - Music volume / mute (persisted; audible once audio lands).
 - SFX volume / mute (persisted; audible once audio lands).
@@ -644,11 +682,11 @@ First version:
 - Controls summary (read-only, platform-appropriate).
 - Back.
 
-Decide before implementing (§10): show audio controls before audio exists,
-build-badge toggle, reset records/progression/achievements in player
-options vs debug-only, fullscreen button, quality/performance toggle.
-Recommendation: keep first options screen minimal and honest; add resets
-only with strong confirmation, or leave resets in debug for now.
+Not settled and not needed for a placeholder: build-badge toggle, reset
+records/progression/achievements in player options vs debug-only,
+fullscreen button, quality/performance toggle. Keep the first options
+screen minimal and honest; add resets only with strong confirmation, or
+leave resets in debug for now.
 
 ## 8. Implementation sequence (small steps)
 
@@ -664,13 +702,15 @@ unasked.
 2. **Front-end state machine + main menu.**
    Title -> main menu with PLAY <id> launching the existing level;
    LEVEL SELECT / ACHIEVEMENTS / OPTIONS screens present but minimal
-   (level select shows the one level + groups; achievements shows the
-   tutorial achievement locked; options shows persisted settings).
-   End/game-over return to main menu. Input guards + keyboard navigation.
+   (level select shows E1 + groups; achievements shows the tutorial
+   achievement locked; options largely placeholder). End returns to main
+   menu; game over offers Retry/Main Menu. Input guards + keyboard
+   navigation (gamepad later).
 3. **Level select detail + selection persistence.**
-   Groups, locked presentation, detail panel with records/completion,
-   selection persisted and reflected in PLAY label. Still one playable
-   level; locked/future slots only as agreed.
+   Groups, locked/future preview with SELECT greyed out when locked,
+   detail panel with records/completion/criteria, SELECT returning to main
+   menu, selection persisted and reflected in PLAY label. Still one
+   playable level; number of future placeholder slots still to agree.
 4. **Achievements + options completion.**
    Achievement evaluation on finalisation/migration, progress display;
    options applied live (camera follow, badge if agreed, audio settings
@@ -681,9 +721,10 @@ unasked.
    and long-run checks. Prove E1 -> menu -> E1 repeatedly, then a second
    test level definition can load (even if not shipped in the catalogue).
 6. **Progression in anger.**
-   Unlock flow end-to-end with at least two real levels in a difficulty,
-   completion semantics per type, unlock messaging on completion screen
-   if wanted.
+   Unlock flow end-to-end (E1 open, sequential within difficulty, M1 after
+   all Easy, H1 after all Medium) with at least two real levels in a
+   difficulty, compositional completion criteria, unlock messaging on
+   completion screen if wanted.
 7. **Responsive polish pass.**
    Phone portrait/landscape, tablet portrait/landscape, desktop;
    touch-target and focus audit; screenshot checks.
@@ -722,28 +763,38 @@ the front-end state machine.
 - `master` untouched until Bill asks for promotion by pull request;
   Cloudflare Pages config unchanged; no new dependencies.
 
-## 10. Decisions needed from Bill before implementation
+## 10. Decisions recorded 24 December 2026
 
-1. **Existing level id:** Is First Steps **E1** (recommended), T1, or
-   something else? This affects initial unlocks and records mapping.
-2. **Cross-difficulty unlocks:** E1 open, M1 after all Easy, H1 after all
-   Medium (recommended)? Or first level of each difficulty open?
-3. **Future slots in level select:** Show only existing levels, or visible
-   locked placeholders (T1…, E2…, M1…, H1…)? How many?
-4. **Level-select touch flow:** Tap selects and returns immediately, with
-   detail preview on focus; or tap previews and SELECT/PLAY confirms?
-5. **Completion definition per type:** Especially trick/score challenge
-   (finalise at timer? target score?) and tutorial (finish block?).
-6. **Game-over flow:** Retry + Main Menu buttons? Enter/tap retries as now,
-   Escape to menu?
-7. **Options contents:** Audio controls before audio exists? Build-badge
-   toggle? Reset records/progression/achievements in Options or debug-only?
-8. **Menu keyboard:** Arrows/WASD + Enter/Space + Escape as proposed?
-   Any gamepad requirement?
-9. **Attract mode idle time** (for later): e.g. 20–30 seconds on title
-   only, or title + main menu?
-10. **Advert:** Still only a future possibility on title, with no space
-    reserved now (recommended)?
+Bill answered the original decision list as follows. These are directions
+for implementation when commissioned; nothing here has been implemented yet.
+
+1. **Existing level id:** First Steps is **E1**. It is not a tutorial,
+   although it may not stay exactly as it is.
+2. **Cross-difficulty unlocks:** E1 open; M1 after all Easy levels are
+   complete; H1 after all Medium levels are complete.
+3. **Future/locked slots in level select:** entries can be previewed,
+   including level and high-score information where it exists, but the
+   **SELECT** button is greyed out for a locked level. Still open: exactly
+   how many future placeholder slots to show per group.
+4. **Level-select flow:** preview a level in level select, then press
+   **SELECT** to choose it and drop back to the main menu. Back leaves the
+   selection unchanged.
+5. **Completion:** compositional criteria rather than a level type (§3.2):
+   tutorial = goal + definable event/sequence, no timer; normal goal =
+   goal within time plus any per-level criteria (combo count, score,
+   event(s)); trick = minimum score, no goal, within time. A type label
+   may be derived from the structure, but no separate type is needed as
+   the source of truth. Still open: goal-before-criteria ordering, trick
+   completion at minimum score vs timer expiry, which score is compared,
+   the exact meaning of combo count, and required-event sequence behaviour
+   after falls/respawns.
+6. **Game over:** Retry and Main Menu actions; possibly Save Replay later.
+7. **Options:** largely a placeholder for now.
+8. **Menu input:** keyboard navigation as proposed sounds good; gamepad
+   possibly later.
+9. **Attract mode:** 30 seconds idle on the title screen only for now.
+10. **Advert:** still a future possibility on the title screen; no advert
+    implementation or layout reservation in the front-end work.
 
 ## 11. Out of scope for this plan's implementation
 
@@ -791,8 +842,9 @@ These are Bill's directions for the plan, not new implementation.
   away from combo/rotation displays, queued, respecting the existing
   notification spacing rules; full detail on the achievements screen and
   optionally the completion screens.
-- Tutorial completion detection is the same mechanism: a tutorial defines
-  its completion condition (finish block, objective event, combo target),
+- Tutorial completion detection is the same mechanism: a tutorial's
+  completion criteria are goal reached plus its definable required
+  event/sequence, with no timer (§3.2),
   progression records it, and achievements such as "complete all
   tutorials" evaluate from progression. Live achievements and tutorial
   objectives should share the event stream, not duplicate detection.
@@ -819,8 +871,8 @@ These are Bill's directions for the plan, not new implementation.
   matching completion screens) plus Escape/Backspace on desktop:
   level select -> main menu without changing selection, achievements ->
   main menu, options -> main menu, level intro -> main menu.
-- Options changes: decide whether Back discards or settings apply
-  immediately (§10). Recommendation: apply immediately and persist, Back
+- Options changes: recommendation remains apply immediately and persist
+  once real settings exist, Back
   simply leaves; no hidden unsaved state. Level select Back must not
   change the selected level; only an explicit selection does.
 - Back/Next/End buttons must follow the existing completion-button rules:

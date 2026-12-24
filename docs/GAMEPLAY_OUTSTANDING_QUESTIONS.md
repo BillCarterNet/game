@@ -118,9 +118,10 @@ or mark it resolved here.
 
 ## Title screen, audio and performance
 
-38. Title screen: replace pre-game instructions or sit before them? Where do
-    controls/how-to live? Does End return to title? Press-start only, or menu
-    items (level select, records, settings)? Advert space eventually?
+38. Title/front end: minimal title implemented; proper front end planned in
+    docs/FRONTEND_IMPLEMENTATION_PLAN.md (main menu, level select,
+    achievements, placeholder options). Advert remains a future possibility
+    on the title screen, with no space reserved or implementation yet.
 39. Audio: which acid track, loop/edit points, file size/format, autoplay
     unlock on first input, volume/mute controls, and which 808/909 hits map
     to which game events (combo banked/lost, checkpoint, impact, fall)?
@@ -128,12 +129,20 @@ or mark it resolved here.
     leaving the game running; measure heap, Ammo allocations and DOM growth
     over a long run before fixing.
 
-41. Front end: see docs/FRONTEND_IMPLEMENTATION_PLAN.md, including §10
-    decisions (First Steps id E1 vs T1, cross-difficulty unlocks,
-    level-select touch flow, completion per type) and §12 (level intro
-    screens, live achievements, skyboxes per category/level, back
-    buttons, live attract mode and replays). Revised recommendation:
-    catalogue/metadata, then repeatable level load/unload, then menus.
+41. Front end: see docs/FRONTEND_IMPLEMENTATION_PLAN.md. Decisions recorded
+    24 Dec 2026 (§10): First Steps is E1 (not a tutorial); E1 open, M1 after
+    all Easy, H1 after all Medium; level-select preview with SELECT greyed
+    out when locked, SELECT returning to main menu; compositional completion
+    criteria instead of a level type (tutorial goal+event/sequence with no
+    timer, normal goal within time plus optional criteria, trick minimum
+    score/no goal/within time); game over Retry/Main Menu and possibly Save
+    Replay later; Options largely placeholder; keyboard menus, gamepad
+    later; attract after 30s idle on title only; advert still a future
+    possibility. Still open: number of future placeholder slots, and
+    completion-criteria semantics (goal-before-criteria ordering, trick
+    completion timing, score compared, combo-count meaning, required-event
+    sequences after falls). Revised sequence: catalogue/metadata, then
+    repeatable level load/unload, then menus.
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the
     whole level seems possibly wrong. Needs more level variation and

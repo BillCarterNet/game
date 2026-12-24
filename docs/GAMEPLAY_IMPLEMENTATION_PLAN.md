@@ -113,11 +113,13 @@ meaningful push so what is on screen can be tracked against GitHub.
   for Enter (desktop) or tap (mobile) only; Space, joystick and THRUST do
   not start the game. End/game-over return to title/pre-game state.
 - An advert could eventually go on the title screen; no advert, layout
-  reservation or monetisation decision yet.
-- Open questions before implementing: does title replace the current
-  pre-game instructions screen or sit before it; where do controls/how-to
-  live; does End return to title; any menu items beyond start (level select,
-  records, settings) or press-start only for now.
+  reservation or monetisation decision yet (still a future possibility,
+  confirmed 24 Dec 2026).
+- Proper front end is planned in docs/FRONTEND_IMPLEMENTATION_PLAN.md:
+  Title -> Main Menu (PLAY E1 / LEVEL SELECT / ACHIEVEMENTS / OPTIONS) ->
+  level intro -> game, with decisions recorded 24 Dec 2026 (§10 there).
+  Recommended sequence is level catalogue/metadata, then repeatable level
+  load/unload, then menu screens. Nothing implemented yet.
 
 ---
 

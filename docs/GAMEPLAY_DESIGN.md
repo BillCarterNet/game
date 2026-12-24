@@ -84,10 +84,27 @@ possible future idea, not a current requirement.
 
 ---
 
-## 2. Level types
+## 2. Level completion criteria
 
-Two level types are proposed. This is a design direction, not yet a full
-level-type framework.
+Completion is compositional rather than a level-type enum (Bill, 24 Dec
+2026). A level declares the conditions that apply, and all applicable
+conditions must be met: if there is a goal, reach it; if there is a timer,
+beat it; if there are other criteria, meet them. A label such as "goal",
+"trick" or "tutorial" may be derived from the structure for display, but
+is not the source of truth.
+
+- **Tutorial:** goal must be reached and a definable event or sequence of
+  events must have occurred; no timer.
+- **Normal goal:** goal must be reached within the time limit, plus any
+  per-level criteria defined for that level (combo count, score, event(s),
+  etc.).
+- **Trick:** minimum score, no goal, within the time limit.
+
+Still to settle before criteria beyond the current goal/trick modes are
+implemented: goal reached before other criteria, trick completion at
+minimum score vs timer expiry, which score a minimum compares against,
+exact meaning of combo count, and required-event sequence behaviour after
+falls/respawns. See docs/FRONTEND_IMPLEMENTATION_PLAN.md §3.2/§10.
 
 ### 2.1 Trick / time-based levels
 
@@ -110,7 +127,8 @@ level-type framework.
 
 **Agreed decisions:**
 
-- The level has a hard time limit defined in level data.
+- Normal goal levels have a hard time limit defined in level data
+  (tutorials are the exception: no timer, goal plus required event(s)).
 - All required checkpoints must be visited for successful completion.
 - Required checkpoints do **not** need to be visited in a prescribed order.
 - The final/end checkpoint completes the level only when the other required
