@@ -10,6 +10,7 @@ let gameState = {
     startRequested: false,
 
     level: 1,
+    selectedLevelId: 'E1',
     score: 0,
     frame: 0,
 

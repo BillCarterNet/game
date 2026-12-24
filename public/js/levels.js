@@ -3,13 +3,48 @@
 // height of its upper surface at its centre, which makes designing steps
 // easier than working with the centre of each box. Optional rotationX and
 // rotationZ values are in degrees; start, checkpoint and finish stay flat.
+//
+// The catalogue is the single source of truth for level identity and
+// completion criteria. Completion is compositional: every declared
+// criterion must be met before a run counts for unlocking the next level
+// or registering a high score. There is no separate level-type field;
+// labels and the legacy scoring mode are derived from the criteria.
+
+const levelCategories = [
+    {id: 'tutorial', label: 'Tutorials', prefix: 'T'},
+    {id: 'easy', label: 'Easy', prefix: 'E'},
+    {id: 'medium', label: 'Medium', prefix: 'M'},
+    {id: 'hard', label: 'Hard', prefix: 'H'},
+];
+
+const categoryById = new Map(levelCategories.map((category) => [
+    category.id, category,
+]));
+const categoryByPrefix = new Map(levelCategories.map((category) => [
+    category.prefix, category,
+]));
 
 const levelOne = {
+    id: 'E1',
+    // Legacy numeric identity: existing records are stored under
+    // block.records.level1.v2 and must not be orphaned by the E1 id.
     number: 1,
     name: 'First Steps',
-    mode: 'goal',
+    category: 'easy',
+    difficulty: 'easy',
     version: 2,
+    descriptionKey: 'levels.E1.description',
+    objectiveKey: 'levels.E1.objective',
+    introKey: 'levels.E1.intro',
+    environment: 'arid',
+    environmentFormat: 'png',
     timeLimitSeconds: 75,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    },
     fallPenaltyPercent: 10,
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
@@ -28,49 +63,291 @@ const levelOne = {
     ],
 };
 
-let levels = {
+const catalogue = [levelOne];
 
-    getLevel: function(level) {
+function isFiniteNumber(value) {
+    return typeof value === 'number' && Number.isFinite(value);
+}
 
-        switch (level) {
-            case 1:
-                return levelOne;
-            default:
-                return levelOne;
+function completionCriteria(level) {
+    const completion = level && level.completion;
+    if (!completion || typeof completion !== 'object') {
+        // Legacy definitions used mode instead of criteria.
+        return {
+            requiresGoal: !(level && level.mode === 'trick'),
+            minimumScore: null,
+            minimumCombo: null,
+            requiredEvents: [],
+        };
+    }
+    return {
+        requiresGoal: completion.requiresGoal === true,
+        minimumScore: isFiniteNumber(completion.minimumScore) ?
+            completion.minimumScore : null,
+        minimumCombo: isFiniteNumber(completion.minimumCombo) ?
+            completion.minimumCombo : null,
+        requiredEvents: Array.isArray(completion.requiredEvents) ?
+            [...completion.requiredEvents] : [],
+    };
+}
+
+// Legacy scoring finalisation still switches on goal/trick. Derive it in
+// this one place so it can never disagree with the declared criteria.
+function completionMode(level) {
+    return completionCriteria(level).requiresGoal ? 'goal' : 'trick';
+}
+
+function derivedLevelLabel(level) {
+    if (level && level.category === 'tutorial') return 'tutorial';
+    return completionCriteria(level).requiresGoal ? 'goal' : 'trick';
+}
+
+function validateLevelDefinition(level) {
+    const errors = [];
+    const add = (message) => errors.push(message);
+    if (!level || typeof level !== 'object') {
+        return ['level definition must be an object'];
+    }
+
+    const idMatch = typeof level.id === 'string' ?
+        level.id.match(/^([TEMH])([1-9]\d*)$/) : null;
+    if (!idMatch) {
+        add('id must be T, E, M or H followed by a positive sequence number');
+    }
+    const category = categoryById.get(level.category);
+    if (!category) {
+        add('category must be tutorial, easy, medium or hard');
+    } else if (idMatch && categoryByPrefix.get(idMatch[1]) !== category) {
+        add('id prefix must match category');
+    }
+    if (!categoryById.has(level.difficulty)) {
+        add('difficulty must be tutorial, easy, medium or hard');
+    }
+    if (!Number.isInteger(level.number) || level.number <= 0) {
+        add('number must be a positive integer (legacy records identity)');
+    }
+    if (typeof level.name !== 'string' || !level.name.trim()) {
+        add('name must be a non-empty string');
+    }
+    if (!Number.isInteger(level.version) || level.version <= 0) {
+        add('version must be a positive integer');
+    }
+    for (const field of ['descriptionKey', 'objectiveKey', 'introKey',
+        'environment', 'environmentFormat']) {
+        if (typeof level[field] !== 'string' || !level[field].trim()) {
+            add(`${field} must be a non-empty string`);
         }
+    }
+    if (!(level.timeLimitSeconds === null ||
+        (isFiniteNumber(level.timeLimitSeconds) &&
+            level.timeLimitSeconds > 0))) {
+        add('timeLimitSeconds must be null (no timer) or a positive number');
+    }
+    if (!isFiniteNumber(level.fallPenaltyPercent) ||
+        level.fallPenaltyPercent < 0) {
+        add('fallPenaltyPercent must be a non-negative number');
+    }
+    if (!level.spawn || !['x', 'y', 'z'].every(
+        (axis) => isFiniteNumber(level.spawn[axis]))) {
+        add('spawn must have finite x, y and z');
+    }
 
+    const completion = level.completion;
+    if (!completion || typeof completion !== 'object') {
+        add('completion criteria must be declared');
+    } else {
+        if (typeof completion.requiresGoal !== 'boolean') {
+            add('completion.requiresGoal must be a boolean');
+        }
+        if (!(completion.minimumScore === null ||
+            isFiniteNumber(completion.minimumScore))) {
+            add('completion.minimumScore must be null or a finite number');
+        }
+        if (!(completion.minimumCombo === null ||
+            (isFiniteNumber(completion.minimumCombo) &&
+                completion.minimumCombo > 0))) {
+            add('completion.minimumCombo must be null or a positive number');
+        }
+        if (!Array.isArray(completion.requiredEvents) ||
+            completion.requiredEvents.some((event) =>
+                typeof event !== 'string' || !event.trim())) {
+            add('completion.requiredEvents must be an array of event names');
+        }
+        const criteria = completionCriteria(level);
+        const hasCriterion = criteria.requiresGoal ||
+            criteria.minimumScore !== null ||
+            criteria.minimumCombo !== null ||
+            criteria.requiredEvents.length > 0;
+        if (!hasCriterion) {
+            add('level must declare at least one completion criterion');
+        }
+        if (level.category === 'tutorial') {
+            if (!criteria.requiresGoal) {
+                add('tutorial levels must require reaching the goal');
+            }
+            if (criteria.requiredEvents.length === 0) {
+                add('tutorial levels must require a definable event sequence');
+            }
+            if (level.timeLimitSeconds !== null) {
+                add('tutorial levels must have no timer');
+            }
+        } else if (criteria.requiresGoal) {
+            if (!isFiniteNumber(level.timeLimitSeconds)) {
+                add('normal goal levels must have a time limit');
+            }
+        } else {
+            // Trick structure: minimum score, no goal, within the time.
+            if (criteria.minimumScore === null) {
+                add('levels with no goal must declare a minimum score');
+            }
+            if (!isFiniteNumber(level.timeLimitSeconds)) {
+                add('levels with no goal must have a time limit');
+            }
+        }
+    }
+
+    if (!Array.isArray(level.blocks) || level.blocks.length === 0) {
+        add('blocks must be a non-empty array');
+    } else {
+        const blockIds = new Set();
+        for (const block of level.blocks) {
+            if (!block || typeof block.id !== 'string' || !block.id.trim()) {
+                add('every block must have a non-empty id');
+            } else if (blockIds.has(block.id)) {
+                add(`duplicate block id: ${block.id}`);
+            } else {
+                blockIds.add(block.id);
+            }
+            if (!block || typeof block.type !== 'string' || !block.type.trim()) {
+                add('every block must have a type');
+            }
+            for (const field of ['x', 'z', 'width', 'depth', 'top']) {
+                if (!block || !isFiniteNumber(block[field])) {
+                    add(`block ${block && block.id} must have finite ${field}`);
+                }
+            }
+        }
+        const count = (type) => level.blocks.filter(
+            (block) => block && block.type === type).length;
+        if (count('start') !== 1) {
+            add('level must have exactly one start block');
+        }
+        const requiresGoal = completionCriteria(level).requiresGoal;
+        if (requiresGoal && count('finish') !== 1) {
+            add('goal levels must have exactly one finish block');
+        }
+        if (!requiresGoal && count('finish') !== 0) {
+            add('levels with no goal must not have a finish block');
+        }
+    }
+
+    return errors;
+}
+
+function validateCatalogue(levelsToValidate = catalogue) {
+    const errors = [];
+    if (!Array.isArray(levelsToValidate) || levelsToValidate.length === 0) {
+        return ['catalogue must contain at least one level'];
+    }
+    const ids = new Set();
+    const numbers = new Set();
+    const sequences = new Set();
+    for (const level of levelsToValidate) {
+        const label = level && level.id ? level.id : '(missing id)';
+        for (const error of validateLevelDefinition(level)) {
+            errors.push(`${label}: ${error}`);
+        }
+        if (level && ids.has(level.id)) {
+            errors.push(`${label}: duplicate level id`);
+        }
+        if (level) ids.add(level.id);
+        if (level && numbers.has(level.number)) {
+            errors.push(`${label}: duplicate legacy level number ${level.number}`);
+        }
+        if (level) numbers.add(level.number);
+        const sequence = level && `${level.category}:${level.id}`;
+        if (level && sequences.has(sequence)) {
+            errors.push(`${label}: duplicate category sequence`);
+        }
+        if (level) sequences.add(sequence);
+    }
+    return errors;
+}
+
+function listLevels() {
+    return [...catalogue];
+}
+
+function getLevelById(id) {
+    if (typeof id !== 'string') return null;
+    const normalised = id.trim().toUpperCase();
+    return catalogue.find((level) => level.id === normalised) || null;
+}
+
+function getLevelByNumber(number) {
+    return catalogue.find((level) => level.number === number) || null;
+}
+
+function levelsByCategory() {
+    const grouped = {};
+    for (const category of levelCategories) {
+        grouped[category.id] = catalogue.filter(
+            (level) => level.category === category.id);
+    }
+    return grouped;
+}
+
+function resolveLevel(levelOrIdOrNumber) {
+    if (levelOrIdOrNumber && typeof levelOrIdOrNumber === 'object') {
+        return levelOrIdOrNumber;
+    }
+    if (typeof levelOrIdOrNumber === 'string') {
+        return getLevelById(levelOrIdOrNumber);
+    }
+    return getLevelByNumber(levelOrIdOrNumber);
+}
+
+let levels = {
+    categories: levelCategories,
+    listLevels,
+    getLevelById,
+    getLevelByNumber,
+    levelsByCategory,
+    validateLevelDefinition,
+    validateCatalogue,
+    completionCriteria,
+    completionMode,
+    derivedLevelLabel,
+
+    // Legacy numeric lookup for existing callers/records. Unknown levels
+    // return null rather than silently substituting First Steps.
+    getLevel: function(level) {
+        return getLevelByNumber(level);
     },
 
     eMapNameForLevel: function(level) {
-
-        switch (level) {
-
-            case 1:
-                return 'arid';
-            case 2:
-                return 'wood';
-            case 3:
-                return 'space';
-
-        }
-
+        const resolved = resolveLevel(level);
+        return resolved ? resolved.environment : null;
     },
 
     eMapFormatForLevel: function(level) {
-
-        switch (level) {
-
-            case 1:
-                return 'png';
-            case 2:
-                return 'jpg';
-            case 3:
-                return 'png';
-
-        }
-
+        const resolved = resolveLevel(level);
+        return resolved ? resolved.environmentFormat : null;
     },
-
 };
 
-export {levels, levelOne};
+export {
+    levels,
+    levelOne,
+    catalogue,
+    levelCategories,
+    listLevels,
+    getLevelById,
+    getLevelByNumber,
+    levelsByCategory,
+    validateLevelDefinition,
+    validateCatalogue,
+    completionCriteria,
+    completionMode,
+    derivedLevelLabel,
+};

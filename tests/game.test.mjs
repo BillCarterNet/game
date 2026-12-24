@@ -3,7 +3,19 @@ import {createRequire} from 'node:module';
 import test from 'node:test';
 
 import {gameConfig} from '../public/js/gameConfig.js';
-import {levelOne} from '../public/js/levels.js';
+import {
+    catalogue,
+    completionMode,
+    derivedLevelLabel,
+    getLevelById,
+    getLevelByNumber,
+    levels,
+    levelsByCategory,
+    listLevels,
+    levelOne,
+    validateCatalogue,
+    validateLevelDefinition,
+} from '../public/js/levels.js';
 import {
     horizontalVelocity,
     scoreForCompletion,
@@ -444,8 +456,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 14:54 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1454.v02');
+    assert.equal(label.badgeText, 'DEV · 24 Dec 15:03 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261224.1503.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -732,8 +744,84 @@ test('level validation defaults mode version and fall penalty', () => {
             fallPenaltyPercent: 10}
     );
     assert.equal(validateLevel({mode: 'trick', version: 2}).mode, 'trick');
-    assert.equal(levelOne.mode, 'goal');
+    assert.equal(levelOne.mode, undefined);
+    assert.equal(completionMode(levelOne), 'goal');
+    assert.equal(validateLevel(levelOne).mode, 'goal');
     assert.equal(levelOne.version, 2);
+    // A null timer (tutorial structure) must not gain a default timer.
+    assert.equal(validateLevel({
+        category: 'tutorial',
+        timeLimitSeconds: null,
+        completion: {
+            requiresGoal: true, minimumScore: null, minimumCombo: null,
+            requiredEvents: ['example-event'],
+        },
+    }).timeLimitSeconds, null);
+});
+
+test('level catalogue identifies First Steps as E1 with criteria', () => {
+    assert.deepEqual(validateCatalogue(), []);
+    assert.deepEqual(validateLevelDefinition(levelOne), []);
+    assert.equal(levelOne.id, 'E1');
+    assert.equal(levelOne.number, 1);
+    assert.equal(levelOne.category, 'easy');
+    assert.equal(levelOne.difficulty, 'easy');
+    assert.deepEqual(levelOne.completion, {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    });
+    assert.equal(derivedLevelLabel(levelOne), 'goal');
+    assert.equal(getLevelById('E1'), levelOne);
+    assert.equal(getLevelById('e1'), levelOne);
+    assert.equal(getLevelByNumber(1), levelOne);
+    assert.equal(getLevelById('E2'), null);
+    assert.equal(getLevelByNumber(2), null);
+    assert.equal(levels.getLevel(99), null);
+    assert.deepEqual(listLevels(), catalogue);
+    assert.deepEqual(levelsByCategory(), {
+        tutorial: [], easy: [levelOne], medium: [], hard: [],
+    });
+    assert.equal(levels.eMapNameForLevel('E1'), 'arid');
+    assert.equal(levels.eMapNameForLevel(1), 'arid');
+    assert.equal(levels.eMapFormatForLevel(levelOne), 'png');
+    assert.equal(levels.eMapNameForLevel('M1'), null);
+    for (const key of [levelOne.descriptionKey, levelOne.objectiveKey,
+        levelOne.introKey]) {
+        assert.notEqual(t(key), key, `missing string for ${key}`);
+    }
+});
+
+test('catalogue validation rejects contradictory completion criteria', () => {
+    const clone = () => structuredClone(levelOne);
+
+    const tutorialWithTimer = clone();
+    tutorialWithTimer.id = 'T1';
+    tutorialWithTimer.category = 'tutorial';
+    tutorialWithTimer.difficulty = 'tutorial';
+    assert.ok(validateLevelDefinition(tutorialWithTimer).some(
+        (error) => error.includes('no timer')));
+    assert.ok(validateLevelDefinition(tutorialWithTimer).some(
+        (error) => error.includes('event sequence')));
+
+    const trickWithoutScore = clone();
+    trickWithoutScore.completion = {
+        requiresGoal: false, minimumScore: null, minimumCombo: null,
+        requiredEvents: [],
+    };
+    trickWithoutScore.blocks = trickWithoutScore.blocks.filter(
+        (block) => block.type !== 'finish');
+    assert.ok(validateLevelDefinition(trickWithoutScore).some(
+        (error) => error.includes('minimum score')));
+
+    const wrongPrefix = clone();
+    wrongPrefix.id = 'M1';
+    assert.ok(validateLevelDefinition(wrongPrefix).some(
+        (error) => error.includes('prefix must match')));
+
+    assert.ok(validateCatalogue([levelOne, clone()]).some(
+        (error) => error.includes('duplicate level id')));
 });
 
 test('records only update from counted runs and mark old builds', () => {

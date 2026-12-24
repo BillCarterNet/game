@@ -41,6 +41,13 @@ export const strings = {
         mobileStart: '<strong>Tap here to start</strong>',
         desktopStart: '<strong>Press Enter to start</strong>',
     },
+    levels: {
+        E1: {
+            description: 'The first easy level: cross the blocks to the finish.',
+            objective: 'Reach the gold finish block before the timer runs out.',
+            intro: 'Cross the blocks and reach the gold finish before time runs out. Falling breaks your combo and costs points.',
+        },
+    },
     completion: {
         scoreBreakdown: 'Score breakdown',
         rotations: 'Rotations',

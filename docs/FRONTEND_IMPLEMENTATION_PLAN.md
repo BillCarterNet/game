@@ -1,8 +1,9 @@
 # Block Front End Implementation Plan
 
 **Status:** Planning only — no front-end implementation beyond the current
-title screen has been done. Bill's answers to the §10 decisions were recorded
-on 24 December 2026; implementation has not been commissioned.
+title screen and the level catalogue/metadata step (§8 Step 1, catalogue
+part) have been done. Bill's answers to the §10 decisions were recorded on
+24 December 2026.
 **Date:** 23 December 2026, updated 24 December 2026
 **Branch workflow:** Work on `development`; promote to protected `master`
 only by pull request when Bill asks. Cloudflare Pages deployment is unchanged.
@@ -333,8 +334,9 @@ Notes:
   prefix (T/E/M/H + sequence). Difficulty/category stays separate from how
   a level is completed.
 - **Completion is compositional, not a level-type enum** (Bill, 24 Dec).
-  A level declares the conditions that apply, and all applicable conditions
-  must be met:
+  A level declares the conditions that apply, and **all criteria must be
+  met for the next level to unlock or a high score to be registered**
+  (Bill, 24 Dec):
   - tutorial: goal must be reached and a definable event or sequence of
     events must have occurred; no timer;
   - normal goal level: goal must be reached within the time limit, plus
@@ -402,7 +404,9 @@ injected like `createRecordStore(storage)` so it is unit-testable in Node:
   complete.** Within Easy/Medium/Hard, levels otherwise unlock
   sequentially. Tutorials remain always available and do not gate E1.
 - Completion is recorded only when all of the level's declared completion
-  criteria (§3.2) are met in a counted run, never from attract/demo runs,
+  criteria (§3.2) are met in a counted run — all criteria gate both
+  unlocking the next level and registering a high score (Bill, 24 Dec) —
+  never from attract/demo runs,
   debug resets or game-over. The finalisation result needs to say which
   criteria were met/missed so completion, records, progression and
   achievements all use the same outcome.
@@ -694,11 +698,17 @@ Each step: work on `development`, tests pass, preview verified with new
 badge loading/starting, report commit. Do not proceed to the next step
 unasked.
 
-1. **Catalogue + pure stores (no UI change).**
-   Extend `levels.js` metadata (First Steps gets its id), catalogue
-   lookups, validation; add `progression.js`, `achievements.js`,
-   `settings.js` with unit tests and records-based migration seeding.
-   Game still boots to title and plays exactly as now.
+1. **Catalogue/metadata (no UI change) — DONE 24 Dec 2026.**
+   `levels.js` is now a catalogue: First Steps is E1 (legacy number 1 kept
+   for existing records), category/difficulty, description/objective/intro
+   string keys, environment, and compositional completion criteria with
+   the legacy scoring mode derived from them. Catalogue lookups
+   (`listLevels`, `getLevelById`, `getLevelByNumber`, `levelsByCategory`),
+   definition/catalogue validation and tests added; unknown levels return
+   null instead of silently substituting First Steps. Game still boots to
+   title and plays exactly as before. Pure progression/achievements/
+   settings stores were split out of this step (see revised recommendation
+   below) and follow with the front-end state machine.
 2. **Front-end state machine + main menu.**
    Title -> main menu with PLAY <id> launching the existing level;
    LEVEL SELECT / ACHIEVEMENTS / OPTIONS screens present but minimal
@@ -774,7 +784,9 @@ for implementation when commissioned; nothing here has been implemented yet.
    complete; H1 after all Medium levels are complete.
 3. **Future/locked slots in level select:** entries can be previewed,
    including level and high-score information where it exists, but the
-   **SELECT** button is greyed out for a locked level. Still open: exactly
+   **SELECT** button is greyed out for a locked level (Bill confirmed
+   24 Dec that "unlocked" in his original message was a typo for locked).
+   Still open: exactly
    how many future placeholder slots to show per group.
 4. **Level-select flow:** preview a level in level select, then press
    **SELECT** to choose it and drop back to the main menu. Back leaves the
@@ -784,7 +796,9 @@ for implementation when commissioned; nothing here has been implemented yet.
    goal within time plus any per-level criteria (combo count, score,
    event(s)); trick = minimum score, no goal, within time. A type label
    may be derived from the structure, but no separate type is needed as
-   the source of truth. Still open: goal-before-criteria ordering, trick
+   the source of truth. All criteria must be met for the next level to
+   unlock or a high score to be registered (Bill, 24 Dec). Still open:
+   goal-before-criteria run ordering/termination, trick
    completion at minimum score vs timer expiry, which score is compared,
    the exact meaning of combo count, and required-event sequence behaviour
    after falls/respawns.

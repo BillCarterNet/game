@@ -135,13 +135,14 @@ or mark it resolved here.
     out when locked, SELECT returning to main menu; compositional completion
     criteria instead of a level type (tutorial goal+event/sequence with no
     timer, normal goal within time plus optional criteria, trick minimum
-    score/no goal/within time); game over Retry/Main Menu and possibly Save
+    score/no goal/within time; all criteria must be met to unlock the next
+    level or register a high score); game over Retry/Main Menu and possibly Save
     Replay later; Options largely placeholder; keyboard menus, gamepad
     later; attract after 30s idle on title only; advert still a future
     possibility. Still open: number of future placeholder slots, and
-    completion-criteria semantics (goal-before-criteria ordering, trick
+    completion-criteria semantics (goal-before-criteria run ordering, trick
     completion timing, score compared, combo-count meaning, required-event
-    sequences after falls). Revised sequence: catalogue/metadata, then
+    sequences after falls). Catalogue/metadata done 24 Dec 2026; next is
     repeatable level load/unload, then menus.
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the

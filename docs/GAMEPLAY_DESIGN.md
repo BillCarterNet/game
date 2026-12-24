@@ -88,7 +88,9 @@ possible future idea, not a current requirement.
 
 Completion is compositional rather than a level-type enum (Bill, 24 Dec
 2026). A level declares the conditions that apply, and all applicable
-conditions must be met: if there is a goal, reach it; if there is a timer,
+conditions must be met — all criteria gate both unlocking the next level
+and registering a high score (Bill, 24 Dec 2026): if there is a goal,
+reach it; if there is a timer,
 beat it; if there are other criteria, meet them. A label such as "goal",
 "trick" or "tutorial" may be derived from the structure for display, but
 is not the source of truth.
