@@ -146,5 +146,11 @@ or mark it resolved here.
     (see LEVELS_AND_BLOCKS.md).
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the
-    whole level seems possibly wrong. Needs more level variation and
-    feature-by-feature tutorials before retuning thrust/combo values.
+    whole level seems possibly wrong. First step taken 27 Dec 2026:
+    velocity-set thrust with a 25-point activation cost, no engagement
+    below one activation, air regen 10/sec and contact regen 25/sec
+    (playtest defaults, debug-tunable; stacking impulse may be
+    reconsidered). Bill's playtest verdict pending. Many E1/E2 blocks
+    currently do nothing; contact regen is intended to make landing
+    matter, with new block types/levels next. Still needs more level
+    variation and feature-by-feature tutorials before final tuning.

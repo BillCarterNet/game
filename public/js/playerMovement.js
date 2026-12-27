@@ -25,7 +25,7 @@ function horizontalVelocity(moveDirection, speed) {
 
 function thrustDurationSeconds(thrust) {
 
-    const usableThrust = Math.max(0, thrust.initial - thrust.cutOff);
+    const usableThrust = Math.max(0, thrust.initial);
     return thrust.usageRate > 0 ? usableThrust / thrust.usageRate : Infinity;
 
 }
@@ -44,9 +44,92 @@ function scoreForCompletion(timeRemainingSeconds) {
 
 }
 
+// Velocity-set thrust with a minimum activation cost. A tap and a hold
+// both spend the activation cost up front; that cost includes the first
+// activationCost / usageRate seconds of burn, after which a continued
+// hold drains at usageRate. Releasing forfeits any unused paid burn, and
+// thrust cannot engage at all below the activation cost, which gives the
+// empty lockout without a separate state. Pressing while already rising
+// at or above the thrust velocity neither engages nor charges.
+function createThrustState(meter) {
+    return {
+        meter,
+        held: false,
+        engaged: false,
+        paidBurnSeconds: 0,
+    };
+}
+
+function updateThrust(state, input, deltaTime, thrust) {
+    const held = Boolean(input.held);
+    let thrusting = false;
+
+    if (held && !state.held) {
+        const canEngage =
+            state.meter >= thrust.activationCost &&
+            input.upwardVelocity < thrust.upwardVelocity;
+        if (canEngage) {
+            state.meter -= thrust.activationCost;
+            state.engaged = true;
+            state.paidBurnSeconds = thrust.usageRate > 0 ?
+                thrust.activationCost / thrust.usageRate : Infinity;
+        }
+    }
+
+    if (!held) {
+        state.engaged = false;
+        state.paidBurnSeconds = 0;
+    }
+
+    if (held && state.engaged) {
+        if (state.paidBurnSeconds > 0) {
+            state.paidBurnSeconds = Math.max(
+                0,
+                state.paidBurnSeconds - deltaTime
+            );
+            thrusting = true;
+        } else if (state.meter > 0) {
+            state.meter = Math.max(
+                0,
+                state.meter - thrust.usageRate * deltaTime
+            );
+            thrusting = true;
+            if (state.meter <= 0) {
+                state.engaged = false;
+            }
+        } else {
+            state.engaged = false;
+        }
+    }
+
+    state.held = held;
+    return {
+        thrusting,
+        upwardVelocity: thrusting ?
+            Math.max(input.upwardVelocity, thrust.upwardVelocity) :
+            input.upwardVelocity,
+    };
+}
+
+function regenerateThrust(state, input, deltaTime, thrust) {
+    if (state.engaged) {
+        return state.meter;
+    }
+    const rate = input.grounded ?
+        thrust.contactRegenRate : thrust.airRegenRate;
+    state.meter = Math.min(
+        thrust.max,
+        state.meter + rate * deltaTime
+    );
+    return state.meter;
+}
+
 export {
     horizontalVelocity,
     thrustDurationSeconds,
     thrustHeightGain,
     scoreForCompletion,
+    createThrustState,
+    updateThrust,
+    regenerateThrust,
 };

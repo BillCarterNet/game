@@ -18,10 +18,13 @@ import {
     validateLevelDefinition,
 } from '../public/js/levels.js';
 import {
+    createThrustState,
     horizontalVelocity,
+    regenerateThrust,
     scoreForCompletion,
     thrustDurationSeconds,
     thrustHeightGain,
+    updateThrust,
 } from '../public/js/playerMovement.js';
 import {
     classifyFace,
@@ -105,6 +108,116 @@ test('thrust can cross every consecutive gap and height gain', () => {
             `${level.id} gap before block ${i + 1} is too wide for thrust`
         );
     }
+});
+
+test('thrust tap spends the activation cost for one velocity kick', () => {
+    const thrust = gameConfig.player.thrust;
+    const state = createThrustState(100);
+
+    const tap = updateThrust(
+        state, {held: true, upwardVelocity: -8}, 1 / 60, thrust
+    );
+    assert.equal(tap.thrusting, true);
+    assert.equal(tap.upwardVelocity, thrust.upwardVelocity);
+    assert.equal(state.meter, 100 - thrust.activationCost);
+
+    const released = updateThrust(
+        state, {held: false, upwardVelocity: 4}, 1 / 60, thrust
+    );
+    assert.equal(released.thrusting, false);
+    assert.equal(released.upwardVelocity, 4);
+    assert.equal(state.meter, 100 - thrust.activationCost);
+});
+
+test('four quick thrust taps empty the meter without stacking velocity', () => {
+    const thrust = gameConfig.player.thrust;
+    const state = createThrustState(100);
+    let upwardVelocity = -8;
+
+    for (let tap = 0; tap < 4; tap++) {
+        const result = updateThrust(
+            state, {held: true, upwardVelocity}, 1 / 60, thrust
+        );
+        upwardVelocity = result.upwardVelocity;
+        updateThrust(
+            state, {held: false, upwardVelocity}, 1 / 60, thrust
+        );
+        // Gravity between taps, but still rising fast.
+        upwardVelocity -= 0.2;
+    }
+    assert.equal(state.meter, 0);
+
+    const fifth = updateThrust(
+        state, {held: true, upwardVelocity: -8}, 1 / 60, thrust
+    );
+    assert.equal(fifth.thrusting, false);
+    assert.equal(fifth.upwardVelocity, -8);
+});
+
+test('held thrust includes activation burn then drains to empty', () => {
+    const thrust = gameConfig.player.thrust;
+    const state = createThrustState(100);
+    const dt = 1 / 60;
+    let frames = 0;
+    let result;
+    do {
+        result = updateThrust(
+            state, {held: true, upwardVelocity: 0}, dt, thrust
+        );
+        frames++;
+    } while (result.thrusting && frames < 1000);
+
+    assert.equal(state.meter, 0);
+    assert.ok(
+        Math.abs((frames - 1) * dt - thrustDurationSeconds(thrust)) < 2 * dt,
+        `held thrust lasted ${(frames - 1) * dt}s`
+    );
+
+    // Still held after emptying: no re-engagement without a fresh press.
+    regenerateThrust(state, {grounded: false}, 10, thrust);
+    const stillHeld = updateThrust(
+        state, {held: true, upwardVelocity: -8}, dt, thrust
+    );
+    assert.equal(stillHeld.thrusting, false);
+});
+
+test('thrust cannot engage below activation cost or while rising fast', () => {
+    const thrust = gameConfig.player.thrust;
+
+    const low = createThrustState(thrust.activationCost - 1);
+    const lowResult = updateThrust(
+        low, {held: true, upwardVelocity: -8}, 1 / 60, thrust
+    );
+    assert.equal(lowResult.thrusting, false);
+    assert.equal(low.meter, thrust.activationCost - 1);
+
+    const rising = createThrustState(100);
+    const risingResult = updateThrust(
+        rising,
+        {held: true, upwardVelocity: thrust.upwardVelocity + 3},
+        1 / 60,
+        thrust
+    );
+    assert.equal(risingResult.thrusting, false);
+    assert.equal(rising.meter, 100);
+});
+
+test('thrust regenerates slowly in air and faster in contact', () => {
+    const thrust = gameConfig.player.thrust;
+
+    const air = createThrustState(0);
+    regenerateThrust(air, {grounded: false}, 1, thrust);
+    assert.equal(air.meter, thrust.airRegenRate);
+
+    const contact = createThrustState(0);
+    regenerateThrust(contact, {grounded: true}, 1, thrust);
+    assert.equal(contact.meter, thrust.contactRegenRate);
+
+    const engaged = createThrustState(50);
+    updateThrust(engaged, {held: true, upwardVelocity: 0}, 0, thrust);
+    const meterAfterActivation = engaged.meter;
+    regenerateThrust(engaged, {grounded: true}, 1, thrust);
+    assert.equal(engaged.meter, meterAfterActivation);
 });
 
 test('diagonal movement is normalised to the configured speed', () => {
@@ -469,8 +582,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 27 Dec 18:37 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261227.1837.v03');
+    assert.equal(label.badgeText, 'DEV · 27 Dec 23:14 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261227.2314.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 

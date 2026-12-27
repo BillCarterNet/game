@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '27 Dec',
-        timeLabel: '18:37',
+        timeLabel: '23:14',
         dateCompact: '20261227',
-        timeCompact: '1837',
+        timeCompact: '2314',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -145,9 +145,14 @@ let gameConfig = {
 
             initial: 100,
             max: 100,
-            regenRate: 16, // per sec
-            usageRate: 42, // per sec while thrusting
-            cutOff: 0,
+            // Playtest defaults (27 Dec 2026): each engagement costs at
+            // least activationCost, including the first part of a hold;
+            // thrust cannot engage below that cost. Regen is slow in
+            // the air and faster in contact with a block.
+            activationCost: 25,
+            usageRate: 42, // per sec while thrusting beyond activation
+            airRegenRate: 10, // per sec
+            contactRegenRate: 25, // per sec
             upwardVelocity: 5.2,
 
         },

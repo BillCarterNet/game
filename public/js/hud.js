@@ -2,6 +2,7 @@ import { htmlSetup } from './htmlSetup.js';
 import { cssSetup } from './cssSetup.js';
 import { newPlayer } from './newPlayer.js';
 import { gameState } from './gameState.js';
+import { gameConfig } from './gameConfig.js';
 import { t } from './strings.js';
 
 let hud = {
@@ -20,7 +21,10 @@ let hud = {
             'timeRemaining',
             Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
         );
-        cssSetup.displayThrust(newPlayer.getThrust());
+        cssSetup.displayThrust(
+            newPlayer.getThrust(),
+            gameConfig.player.thrust.activationCost
+        );
 
     },
 }

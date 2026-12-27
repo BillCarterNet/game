@@ -115,6 +115,9 @@ function addPlayerThrustBarContainer() {
     addRule('#thrustBarContainer', 'margin-right: 10%;');
     addRule('#thrustBarContainer', 'border: 1px solid #d3d3d3;');
     addRule('#thrustBarContainer', 'height: 20px;');
+    addRule('#thrustBarContainer', 'position: relative;');
+    // Quarter ticks: each segment is one activation at the default cost.
+    addRule('#thrustBarContainer', 'background-image: linear-gradient(to right, transparent calc(25% - 1px), rgba(255,255,255,0.65) calc(25% - 1px), rgba(255,255,255,0.65) 25%, transparent 25%, transparent calc(50% - 1px), rgba(255,255,255,0.65) calc(50% - 1px), rgba(255,255,255,0.65) 50%, transparent 50%, transparent calc(75% - 1px), rgba(255,255,255,0.65) calc(75% - 1px), rgba(255,255,255,0.65) 75%, transparent 75%)');
 
 }
   

@@ -57,6 +57,26 @@ opportunities to score, not mistakes that damage the player.
 
 The health system was removed in Step 4.
 
+### Thrust
+
+**Agreed direction (Bill, 27 Dec 2026):** thrust sets an upward velocity
+floor (5.2) rather than adding a stacking impulse; a stacking impulse may
+be reconsidered later. Each engagement costs a minimum activation charge
+(playtest default 25 of 100), whether tapped or held. The charge includes
+the first activationCost / usageRate seconds of a hold; holding beyond
+that drains at usageRate (42/sec), so a full meter held continuously
+lasts the same ~2.4s as before. Releasing forfeits unused paid burn, so
+feathering the button to reset fall speed costs a quarter-tank each time
+and four quick taps empty the meter without stacking velocity. Thrust
+cannot engage below the activation cost — the empty lockout comes free —
+and pressing while already rising at or above the thrust velocity neither
+engages nor charges. Regeneration is slow in the air (10/sec) and faster
+in contact with a block (25/sec), so blocks matter as refuelling points;
+later collectibles passed through may restore full thrust. All values are
+debug-tunable playtest defaults. The HUD thrust bar has quarter ticks
+(one activation per segment at the default cost) and turns red below one
+activation charge.
+
 ### Falling out of the world
 
 **Agreed decisions:**
@@ -807,7 +827,7 @@ removed.
 **Proposal:** a controls area for adjustable physics and gameplay values,
 such as:
 
-- Existing thrust upward velocity, usage, regeneration and cut-off.
+- Existing thrust upward velocity, activation cost, usage and air/contact regeneration.
 - Stable-landing duration and velocity/angular-velocity thresholds.
 - Top-surface contact duration for pending rotations, including instant.
 - Whether thrust is restored after respawning.
