@@ -84,6 +84,10 @@ function createAchievementStore(storage, definitions = achievementDefinitions) {
                 };
             });
         },
+        reset() {
+            unlocked = {};
+            save();
+        },
         // Returns definitions newly unlocked by this evaluation.
         evaluate(context, now = new Date()) {
             const newlyUnlocked = [];

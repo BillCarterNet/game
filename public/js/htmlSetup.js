@@ -328,6 +328,33 @@ function populateTuningControls(container) {
         gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
     });
     section.appendChild(resetRecords);
+    const unlockAll = document.createElement('button');
+    unlockAll.type = 'button';
+    unlockAll.innerText = 'Unlock all levels';
+    unlockAll.addEventListener('click', function() {
+        window.dispatchEvent(new window.CustomEvent('block:unlock-all'));
+        unlockAll.innerText = 'All levels unlocked';
+    });
+    section.appendChild(unlockAll);
+    const resetProgress = document.createElement('button');
+    resetProgress.type = 'button';
+    resetProgress.innerText = 'Reset progress';
+    let progressArmed = false;
+    resetProgress.addEventListener('click', function() {
+        if (!progressArmed) {
+            progressArmed = true;
+            resetProgress.innerText = 'Click again to reset progress';
+            setTimeout(() => {
+                progressArmed = false;
+                resetProgress.innerText = 'Reset progress';
+            }, 3000);
+            return;
+        }
+        window.dispatchEvent(new window.CustomEvent('block:reset-progress'));
+        progressArmed = false;
+        resetProgress.innerText = 'Progress reset';
+    });
+    section.appendChild(resetProgress);
     const reloadLevel = document.createElement('button');
     reloadLevel.type = 'button';
     reloadLevel.id = 'debugReloadLevel';

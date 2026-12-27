@@ -68,7 +68,8 @@ function normaliseState(value, catalogue) {
         [...new Set(value.completedLevelIds.filter((id) => ids.has(id)))] : [];
     const selectedLevelId = ids.has(value && value.selectedLevelId) ?
         value.selectedLevelId : (catalogue[0] ? catalogue[0].id : null);
-    return {completedLevelIds, selectedLevelId};
+    return {completedLevelIds, selectedLevelId,
+        allUnlocked: Boolean(value && value.allUnlocked)};
 }
 
 function createProgressionStore(storage, catalogue) {
@@ -94,9 +95,11 @@ function createProgressionStore(storage, catalogue) {
         getState: () => ({
             completedLevelIds: [...state.completedLevelIds],
             selectedLevelId: state.selectedLevelId,
+            allUnlocked: state.allUnlocked,
         }),
         isCompleted: (levelId) => state.completedLevelIds.includes(levelId),
-        isUnlocked: (level) => isUnlocked(level, catalogue, state.completedLevelIds),
+        isUnlocked: (level) => state.allUnlocked ||
+            isUnlocked(level, catalogue, state.completedLevelIds),
         completeLevel(levelId) {
             if (!catalogue.some((level) => level.id === levelId)) return false;
             if (!state.completedLevelIds.includes(levelId)) {
@@ -108,12 +111,26 @@ function createProgressionStore(storage, catalogue) {
         },
         selectLevel(levelId) {
             const level = catalogue.find((item) => item.id === levelId);
-            if (!level || !isUnlocked(level, catalogue, state.completedLevelIds)) {
+            if (!level || !(state.allUnlocked ||
+                isUnlocked(level, catalogue, state.completedLevelIds))) {
                 return false;
             }
             state.selectedLevelId = levelId;
             save();
             return true;
+        },
+        // Testing helpers (Options > Testing, debug Tuning tab).
+        // Unlock-all is an override flag, not fake completions, so
+        // completion status and records stay truthful.
+        unlockAll() {
+            state.allUnlocked = true;
+            save();
+            return true;
+        },
+        resetProgress() {
+            state = normaliseState(null, catalogue);
+            save();
+            return state.selectedLevelId;
         },
         // Seed completion from existing per-level records so players who
         // completed First Steps before progression existed keep their

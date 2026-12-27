@@ -144,6 +144,16 @@ function optionsHtml(context) {
         '</nav>' +
         `<div class="frontendSelected">${escapeHtml(
             t('options.audioLater'))}</div>` +
+        `<div class="frontendGroupHeading">${escapeHtml(
+            t('options.testing'))}</div>` +
+        '<nav class="frontendMenu">' +
+        button('unlockAll', context.allUnlocked ?
+            t('options.allUnlocked') : t('options.unlockAll'),
+            {disabled: context.allUnlocked}) +
+        button('resetProgress', context.confirmResetProgress ?
+            t('options.resetProgressConfirm') :
+            t('options.resetProgress')) +
+        '</nav>' +
         `<div class="titleControls">${escapeHtml(context.coarse ?
             t('options.mobileControls') : t('options.desktopControls'))}</div>` +
         button('back', t('menu.back'), {secondary: true}) + '</div>';

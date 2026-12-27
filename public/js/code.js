@@ -464,6 +464,8 @@ function frontendContext() {
             completedLevelIds: completed,
         }),
         settings: settingsStore.get(),
+        allUnlocked: progressionStore.getState().allUnlocked,
+        confirmResetProgress: Boolean(gameState.confirmResetProgress),
     };
 
 }
@@ -516,6 +518,30 @@ async function launchSelectedLevel() {
 
 }
 
+// Reset progress: progression, records and achievements in this
+// browser only. Selection returns to the first catalogue level.
+function resetAllProgress() {
+
+    createRecordStore(window.localStorage).clearAll();
+    achievementStore.reset();
+    gameState.selectedLevelId = progressionStore.resetProgress();
+    gameState.record = null;
+    gameState.newRecords = [];
+    gameState.newRecordFields = [];
+    gameState.confirmResetProgress = false;
+    gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
+    gameState.frontendVersion++;
+
+}
+
+window.addEventListener('block:unlock-all', function() {
+    progressionStore.unlockAll();
+    gameState.frontendVersion++;
+});
+window.addEventListener('block:reset-progress', function() {
+    resetAllProgress();
+});
+
 function handleFrontendAction(action, dataset = {}) {
 
     if (action === 'toggleCameraFollow') {
@@ -524,6 +550,21 @@ function handleFrontendAction(action, dataset = {}) {
         });
         gameState.objectFocus = settings.cameraFollow;
         gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'unlockAll') {
+        progressionStore.unlockAll();
+        gameState.confirmResetProgress = false;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'resetProgress') {
+        if (!gameState.confirmResetProgress) {
+            gameState.confirmResetProgress = true;
+            gameState.frontendVersion++;
+            return;
+        }
+        resetAllProgress();
         return;
     }
     if (action === 'selectLevel') {

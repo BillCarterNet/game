@@ -8,10 +8,10 @@ let gameConfig = {
         // v0.2 release prepared 21 Dec 2026.
         baseVersion: '0.2.0',
         baseRelease: 'v0.2',
-        dateLabel: '24 Dec',
-        timeLabel: '19:56',
-        dateCompact: '20261224',
-        timeCompact: '1956',
+        dateLabel: '27 Dec',
+        timeLabel: '10:41',
+        dateCompact: '20261227',
+        timeCompact: '1041',
         stepLabel: 'v0.2',
         stepCompact: 'v02',
 

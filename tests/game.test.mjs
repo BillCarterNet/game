@@ -469,8 +469,8 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 24 Dec 19:56 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261224.1956.v02');
+    assert.equal(label.badgeText, 'DEV · 27 Dec 10:41 · v0.2');
+    assert.equal(label.buildId, '0.2.0+dev.20261227.1041.v02');
     assert.ok(label.detailLines.includes('Base release: v0.2'));
 });
 
@@ -1050,6 +1050,27 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     assert.equal(fresh.seedFromRecords(
         () => ({highestFinalScore: 1234})), true);
     assert.equal(fresh.isCompleted('E1'), true);
+});
+
+test('unlock-all override and reset progress', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const catalogue = [levelOne, levelTwo];
+    const store = createProgressionStore(storage, catalogue);
+    assert.equal(store.isUnlocked(catalogue[1]), false);
+    assert.equal(store.selectLevel('E2'), false);
+    store.unlockAll();
+    assert.equal(store.isUnlocked(catalogue[1]), true);
+    assert.equal(store.isCompleted('E2'), false);
+    assert.equal(store.selectLevel('E2'), true);
+    const reopened = createProgressionStore(storage, catalogue);
+    assert.equal(reopened.getState().allUnlocked, true);
+    assert.equal(reopened.resetProgress(), 'E1');
+    assert.equal(reopened.isUnlocked(catalogue[1]), false);
+    assert.equal(reopened.getState().selectedLevelId, 'E1');
 });
 
 test('achievements and settings stores persist tolerantly', () => {
