@@ -454,7 +454,7 @@ test('scoring event after expiry banks previous combo first', () => {
 });
 
 
-test('build label identifies environment for v0.2', () => {
+test('build label identifies environment for v0.3', () => {
     assert.equal(
         environmentForHostname('development.block-8mx.pages.dev').name,
         'development'
@@ -469,9 +469,9 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 27 Dec 10:41 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261227.1041.v02');
-    assert.ok(label.detailLines.includes('Base release: v0.2'));
+    assert.equal(label.badgeText, 'DEV · 27 Dec 18:37 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261227.1837.v03');
+    assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
 

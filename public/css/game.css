@@ -396,7 +396,7 @@ body {
 
     .buildBadge {
         /* Portrait: below the HUD, clear of joystick and THRUST. */
-        top: calc(max(8px, env(safe-area-inset-top)) + 72px);
+        top: calc(max(8px, env(safe-area-inset-top)) + 118px);
         bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
