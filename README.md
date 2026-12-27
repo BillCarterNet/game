@@ -18,7 +18,8 @@ The player is indestructible: impacts do not cause damage. Falling breaks
 your combo, deducts the larger of 10% of banked score and 1000 points
 (score can go negative), and respawns you at the start or most recent
 checkpoint with thrust restored. The timer keeps running during respawn.
-Thrust sets an upward velocity rather than adding an impulse: each press
+Thrust sets an upward velocity by default (Options > Testing can toggle
+it to a stacking impulse for comparison): each press
 costs a minimum activation charge (a quarter of the meter by default,
 shown by the ticks on the thrust bar), holding drains the meter, and
 thrust cannot engage at all below one activation charge. The meter

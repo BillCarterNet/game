@@ -220,6 +220,50 @@ test('thrust regenerates slowly in air and faster in contact', () => {
     assert.equal(engaged.meter, meterAfterActivation);
 });
 
+test('impulse thrust mode stacks taps and charges while rising', () => {
+    const thrust = {...gameConfig.player.thrust, mode: 'impulse'};
+    const state = createThrustState(100);
+    let upwardVelocity = -8;
+
+    for (let tap = 0; tap < 4; tap++) {
+        const result = updateThrust(
+            state, {held: true, upwardVelocity}, 1 / 60, thrust
+        );
+        assert.equal(result.thrusting, true);
+        upwardVelocity = result.upwardVelocity;
+        updateThrust(
+            state, {held: false, upwardVelocity}, 1 / 60, thrust
+        );
+        upwardVelocity -= 0.2;
+    }
+    assert.equal(state.meter, 0);
+    assert.ok(
+        upwardVelocity >= 12,
+        `four impulse taps only reached ${upwardVelocity}`
+    );
+
+    const empty = updateThrust(
+        state, {held: true, upwardVelocity: -8}, 1 / 60, thrust
+    );
+    assert.equal(empty.thrusting, false);
+});
+
+test('impulse hold sustains the velocity floor after activation', () => {
+    const thrust = {...gameConfig.player.thrust, mode: 'impulse'};
+    const state = createThrustState(100);
+    const activation = updateThrust(
+        state, {held: true, upwardVelocity: -8}, 1 / 60, thrust
+    );
+    assert.equal(
+        activation.upwardVelocity,
+        -8 + thrust.upwardVelocity
+    );
+    const held = updateThrust(
+        state, {held: true, upwardVelocity: 0}, 1 / 60, thrust
+    );
+    assert.equal(held.upwardVelocity, thrust.upwardVelocity);
+});
+
 test('diagonal movement is normalised to the configured speed', () => {
     const velocity = horizontalVelocity(
         {left: 0, right: 1, forward: 1, back: 0, up: 0},
@@ -582,8 +626,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 27 Dec 23:14 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261227.2314.v03');
+    assert.equal(label.badgeText, 'DEV · 27 Dec 23:28 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261227.2328.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 

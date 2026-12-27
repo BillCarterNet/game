@@ -60,8 +60,9 @@ The health system was removed in Step 4.
 ### Thrust
 
 **Agreed direction (Bill, 27 Dec 2026):** thrust sets an upward velocity
-floor (5.2) rather than adding a stacking impulse; a stacking impulse may
-be reconsidered later. Each engagement costs a minimum activation charge
+floor (5.2) by default, with a velocity/impulse toggle for comparison
+(Options > Testing and desktop debug; impulse adds 5.2 per activation
+and stacks, a continued hold still sustaining the floor while draining). Each engagement costs a minimum activation charge
 (playtest default 25 of 100), whether tapped or held. The charge includes
 the first activationCost / usageRate seconds of a hold; holding beyond
 that drains at usageRate (42/sec), so a full meter held continuously

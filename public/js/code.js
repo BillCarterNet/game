@@ -466,6 +466,7 @@ function frontendContext() {
         settings: settingsStore.get(),
         allUnlocked: progressionStore.getState().allUnlocked,
         confirmResetProgress: Boolean(gameState.confirmResetProgress),
+        thrustMode: gameConfig.player.thrust.mode,
     };
 
 }
@@ -554,6 +555,14 @@ function handleFrontendAction(action, dataset = {}) {
     }
     if (action === 'unlockAll') {
         progressionStore.unlockAll();
+        gameState.confirmResetProgress = false;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'thrustMode') {
+        gameConfig.player.thrust.mode =
+            gameConfig.player.thrust.mode === 'impulse' ?
+                'velocity' : 'impulse';
         gameState.confirmResetProgress = false;
         gameState.frontendVersion++;
         return;

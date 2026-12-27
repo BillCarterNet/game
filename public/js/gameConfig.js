@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '27 Dec',
-        timeLabel: '23:14',
+        timeLabel: '23:28',
         dateCompact: '20261227',
-        timeCompact: '2314',
+        timeCompact: '2328',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -149,6 +149,10 @@ let gameConfig = {
             // least activationCost, including the first part of a hold;
             // thrust cannot engage below that cost. Regen is slow in
             // the air and faster in contact with a block.
+            // 'velocity' sets an upward velocity floor; 'impulse' adds
+            // upwardVelocity on each activation and stacks. Toggle in
+            // Options > Testing or the desktop debug THRUST section.
+            mode: 'velocity',
             activationCost: 25,
             usageRate: 42, // per sec while thrusting beyond activation
             airRegenRate: 10, // per sec

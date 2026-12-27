@@ -150,6 +150,9 @@ function optionsHtml(context) {
         button('unlockAll', context.allUnlocked ?
             t('options.allUnlocked') : t('options.unlockAll'),
             {disabled: context.allUnlocked}) +
+        button('thrustMode', context.thrustMode === 'impulse' ?
+            t('options.thrustModeImpulse') :
+            t('options.thrustModeVelocity')) +
         button('resetProgress', context.confirmResetProgress ?
             t('options.resetProgressConfirm') :
             t('options.resetProgress')) +

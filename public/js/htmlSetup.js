@@ -163,6 +163,20 @@ function populateThrustControls(debugArea) {
     heading.innerText = 'THRUST';
     section.appendChild(heading);
 
+    const modeButton = document.createElement('button');
+    modeButton.type = 'button';
+    modeButton.id = 'thrustModeButton';
+    const modeLabel = () => 'Thrust mode: ' +
+        gameConfig.player.thrust.mode + ' (click to toggle)';
+    modeButton.innerText = modeLabel();
+    modeButton.addEventListener('click', function() {
+        gameConfig.player.thrust.mode =
+            gameConfig.player.thrust.mode === 'impulse' ?
+                'velocity' : 'impulse';
+        modeButton.innerText = modeLabel();
+    });
+    section.appendChild(modeButton);
+
     const controls = [
         {
             key: 'upwardVelocity',
@@ -295,6 +309,11 @@ function populateTuningControls(container) {
         Object.assign(gameConfig.notifications, tuningDefaults.notifications);
         Object.assign(gameConfig.respawn, tuningDefaults.respawn);
         Object.assign(gameConfig.checkpoints, tuningDefaults.checkpoints);
+        const modeButton = document.getElementById('thrustModeButton');
+        if (modeButton) {
+            modeButton.innerText = 'Thrust mode: ' +
+                gameConfig.player.thrust.mode + ' (click to toggle)';
+        }
         document.querySelectorAll('[data-thrust-key]').forEach((input) => {
             const key = input.getAttribute('data-thrust-key');
             input.value = gameConfig.player.thrust[key];
