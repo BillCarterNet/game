@@ -952,6 +952,6 @@ Step 3 if values are parameterised.
 ## Historical note
 
 The technical findings above came from the original combined
-`GAMEPLAY_AND_SCORING.md` investigation. Some statements describe the code
+`archive/GAMEPLAY_AND_SCORING.md` investigation. Some statements describe the code
 before Step 2; where Step 2 changed the position, the tracker and Step 2
 status above take precedence.

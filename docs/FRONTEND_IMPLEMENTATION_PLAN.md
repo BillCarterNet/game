@@ -724,15 +724,18 @@ unasked.
    records-seeded completion, selection persistence, achievement
    evaluation on counted completion, settings defaults/clamping — all
    unit-tested. Gamepad later.
-3. **Level select detail + selection persistence.**
-   Groups, locked/future preview with SELECT greyed out when locked,
-   detail panel with records/completion/criteria, SELECT returning to main
-   menu, selection persisted and reflected in PLAY label. Still one
-   playable level; number of future placeholder slots still to agree.
-4. **Achievements + options completion.**
-   Achievement evaluation on finalisation/migration, progress display;
-   options applied live (camera follow, badge if agreed, audio settings
-   stored). Reset flows if agreed.
+3. **Level select detail + selection persistence — mostly DONE.**
+   Groups drawn only from catalogue levels that exist (no placeholder
+   slots — settled 24 Dec 2026), locked preview with SELECT greyed out,
+   completion/record status and description shown, SELECT returning to
+   main menu, selection persisted and reflected in PLAY label. Remaining
+   polish: a fuller detail panel (criteria/objective/best time).
+4. **Achievements + options completion — partly DONE.**
+   Achievements evaluate on counted completion with progress display;
+   live in-gameplay unlocking (e.g. Combo x5 toast) still to do. Options
+   has persisted camera-follow toggle plus Testing Unlock all / Reset
+   progress (27 Dec 2026, touch-accessible for mobile playtesting);
+   audio settings arrive with the audio.
 5. **Repeatable level load/unload — DONE 24 Dec 2026.**
    `newGround.loadLevel/unloadLevel`, `skybox.loadForLevel/unload` and the
    single-entry `environmentMap` cache dispose geometries, materials,
@@ -759,10 +762,11 @@ unasked.
    deferred to PLAY. A level intro screen can replace/augment this
    cover later.
 
-6. **Progression in anger.**
-   Unlock flow end-to-end (E1 open, sequential within difficulty, M1 after
-   all Easy, H1 after all Medium) with at least two real levels in a
-   difficulty, compositional completion criteria, unlock messaging on
+6. **Progression in anger — DONE for E1 -> E2 (24-27 Dec 2026).**
+   Unlock flow proven end-to-end with two real Easy levels, in the
+   browser via Testing Unlock all and on Bill's phone by completing E1.
+   Still open: compositional criteria beyond goal-only (semantics in
+   GAMEPLAY_OUTSTANDING_QUESTIONS.md) and unlock messaging on the
    completion screen if wanted.
 7. **Responsive polish pass.**
    Phone portrait/landscape, tablet portrait/landscape, desktop;

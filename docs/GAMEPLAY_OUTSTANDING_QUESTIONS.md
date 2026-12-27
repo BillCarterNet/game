@@ -1,7 +1,7 @@
 # Block Gameplay Outstanding Questions
 
 **Status:** Living list of unresolved design and tuning decisions  
-**Last updated:** 23 December 2026
+**Last updated:** 27 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
@@ -19,8 +19,6 @@ or mark it resolved here.
 2. Step 3 allows later event producers to mark passive/repeated events
    `countsForMultiplier: false` and/or `extendsCombo: false`. Which events
    should use those flags still needs deciding when awards are implemented.
-3. Resolved 20 Dec 2026: half-rotations reset the 3-second combo timer.
-4. Resolved: combo/rotations displays sit beside the player.
 5. With a 3-second combo window and uncapped multiplier, how are very
    rapid repeated impact/contact events prevented from creating absurd
    multipliers without removing the intended chaos?
@@ -93,8 +91,8 @@ or mark it resolved here.
 
 31. Are records synchronised later, or remain local only? Local storage is
     the initial decision; no backend is assumed.
-32. Old-version records may be hidden or marked `(OLD BUILD)`; exact
-    presentation is undecided.
+32. Old-version records are marked `(old version)` in red (settled
+    19 Dec 2026).
 33. Negative-score records or a worst-score achievement are deferred to
     later.
 
@@ -104,7 +102,7 @@ or mark it resolved here.
     step.
 35. Exact debug layout if controls and telemetry are split into separate
     areas.
-36. Whether to remove minimum FPS from the performance section.
+36. Minimum FPS removed from the performance section (Step 10).
 37. Whether to restore, fix or permanently remove the hidden Historic FPS
     graph after re-examining its usefulness.
 
@@ -118,10 +116,9 @@ or mark it resolved here.
 
 ## Title screen, audio and performance
 
-38. Title/front end: minimal title implemented; proper front end planned in
-    docs/FRONTEND_IMPLEMENTATION_PLAN.md (main menu, level select,
-    achievements, placeholder options). Advert remains a future possibility
-    on the title screen, with no space reserved or implementation yet.
+38. Title/front end: implemented and released in v0.3 (27 Dec 2026).
+    Advert remains a future possibility on the title screen, with no
+    space reserved or implementation yet.
 39. Audio: which acid track, loop/edit points, file size/format, autoplay
     unlock on first input, volume/mute controls, and which 808/909 hits map
     to which game events (combo banked/lost, checkpoint, impact, fall)?
@@ -144,9 +141,9 @@ or mark it resolved here.
     possibility. Still open: number of future placeholder slots, and
     completion-criteria semantics (goal-before-criteria run ordering, trick
     completion timing, score compared, combo-count meaning, required-event
-    sequences after falls). Catalogue/metadata and repeatable level
-    load/unload and front-end state machine/main menu done 24 Dec 2026;
-    next is level-select detail/selection persistence polish.
+    sequences after falls). Front end, E2 and progression released in
+    v0.3 (27 Dec 2026); next direction is new block types and levels
+    (see LEVELS_AND_BLOCKS.md).
 42. Tuning: combo can run the whole of First Steps (feels good, especially
     edge landing at the end of a big combo), but thrusting through the
     whole level seems possibly wrong. Needs more level variation and

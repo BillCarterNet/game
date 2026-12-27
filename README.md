@@ -107,3 +107,12 @@ and Next/End bottom-right. Per-level local records are stored in the browser.
 
 Player-facing text lives in `public/js/strings.js` for easy editing and
 future localisation. Debug text remains en-GB in code.
+
+## Documentation
+
+- `docs/GAMEPLAY_DESIGN.md` — agreed gameplay/scoring direction.
+- `docs/GAMEPLAY_IMPLEMENTATION_PLAN.md` — implementation steps and tracker.
+- `docs/GAMEPLAY_OUTSTANDING_QUESTIONS.md` — unresolved decisions.
+- `docs/FRONTEND_IMPLEMENTATION_PLAN.md` — front-end plan and status.
+- `docs/LEVELS_AND_BLOCKS.md` — how to add levels and block types.
+- `docs/archive/` — historical snapshots, not current guidance.
