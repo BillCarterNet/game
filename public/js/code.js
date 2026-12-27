@@ -26,6 +26,12 @@ import {
 import { createAwardTracker } from './awards.js';
 import { createCheckpointTracker } from './checkpoints.js';
 import { createRecordStore, validateLevel } from './records.js';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js';
+import { frontend } from './frontend.js';
+import { isFrontendScreen, transition } from './frontendState.js';
+import { createProgressionStore } from './progression.js';
+import { createAchievementStore } from './achievements.js';
+import { createSettingsStore } from './settings.js';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
@@ -78,6 +84,20 @@ let preStepPlayerState = null;
 
 let scoring = createScoringState(gameConfig.scoring);
 const recordStore = createRecordStore(window.localStorage);
+const progressionStore = createProgressionStore(
+    window.localStorage, levels.listLevels());
+progressionStore.seedFromRecords((level) =>
+    recordStore.loadAnyVersion(level.number, level.version));
+if (levels.getLevelById(progressionStore.getState().selectedLevelId)) {
+    gameState.selectedLevelId = progressionStore.getState().selectedLevelId;
+}
+const achievementStore = createAchievementStore(window.localStorage);
+achievementStore.evaluate({
+    catalogue: levels.listLevels(),
+    completedLevelIds: progressionStore.getState().completedLevelIds,
+});
+const settingsStore = createSettingsStore(window.localStorage);
+gameState.objectFocus = settingsStore.get().cameraFollow;
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
@@ -356,14 +376,251 @@ function capturePreStepPlayerState() {
 
 }
 
+function selectedLevel() {
+
+    const level = levels.getLevelById(gameState.selectedLevelId);
+    if (!level) {
+        throw new Error(`Unknown selected level: ${gameState.selectedLevelId}`);
+    }
+    return level;
+
+}
+
 function currentLevel() {
 
-    return validateLevel(levels.getLevel(gameState.level));
+    return validateLevel(selectedLevel());
+
+}
+
+// Repeatable level loading: unload the previous level's geometry,
+// physics, skybox and environment cubemap, then load the selected level.
+// The player body/mesh persists across levels; only its environment map
+// and spawn/reset state change. No-op when the selected level is already
+// loaded, so reset/retry do not rebuild the level.
+function loadSelectedLevel() {
+
+    const level = selectedLevel();
+    if (gameState.loadedLevelId === level.id &&
+        newGround.getLoadedLevelId() === level.id &&
+        skybox.getLoadedLevelId() === level.id) {
+        return level;
+    }
+
+    newGround.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    disposeEnvironmentMap();
+    gameState.loadedLevelId = null;
+
+    skybox.loadForLevel(level, scene);
+    newPlayer.setEnvironmentForLevel(level);
+    newGround.loadLevel(level, scene, physicsWorld);
+    gameState.level = level.number;
+    gameState.loadedLevelId = level.id;
+    gameState.levelLoadCount++;
+    return level;
+
+}
+
+// Debug-only proof of repeatable loading: force a full unload/dispose and
+// reload of the selected level, then reset it. Wired to the Tuning tab
+// button in htmlSetup.js; not a player-facing control.
+window.addEventListener('block:reload-level', function() {
+    if (!physicsWorld) return;
+    const wasRunning = gameState.gameRunning;
+    newGround.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    disposeEnvironmentMap();
+    gameState.loadedLevelId = null;
+    resetLevel(wasRunning);
+    const button = document.getElementById('debugReloadLevel');
+    if (button) {
+        button.innerText =
+            `Level reloaded (${gameState.loadedLevelId}, load ${gameState.levelLoadCount})`;
+    }
+});
+
+function frontendContext() {
+
+    const catalogue = levels.listLevels();
+    const completed = progressionStore.getState().completedLevelIds;
+    return {
+        coarse: window.matchMedia('(pointer: coarse)').matches,
+        focusIndex: gameState.menuFocusIndex,
+        selectedLevel: selectedLevel(),
+        groups: levels.categories.map((category) => ({
+            id: category.id,
+            levels: catalogue
+                .filter((level) => level.category === category.id)
+                .map((level) => ({
+                    level,
+                    completed: completed.includes(level.id),
+                    unlocked: progressionStore.isUnlocked(level),
+                    record: recordStore.loadAnyVersion(
+                        level.number, level.version),
+                })),
+        })),
+        achievements: achievementStore.list({
+            catalogue,
+            completedLevelIds: completed,
+        }),
+        settings: settingsStore.get(),
+        allUnlocked: progressionStore.getState().allUnlocked,
+        confirmResetProgress: Boolean(gameState.confirmResetProgress),
+    };
+
+}
+
+function showMainMenu() {
+
+    resetLevel(false);
+    gameState.screen = 'mainMenu';
+    gameState.menuFocusIndex = 0;
+    gameState.frontendVersion++;
+
+}
+
+// Switching levels needs a cover: geometry/physics rebuild is fast, but
+// skybox/environment textures load asynchronously and would otherwise
+// pop in over a blank sky. Reuse the boot loading screen styles without
+// the logo (htmlSetup #levelLoadingScreen), with a short minimum display
+// so it does not flash, and no cover at all when the level is already
+// loaded (retry/restart/replay).
+async function launchSelectedLevel() {
+
+    if (gameState.levelLoading) {
+        return;
+    }
+    const level = selectedLevel();
+    if (gameState.loadedLevelId === level.id) {
+        resetLevel(true);
+        return;
+    }
+    gameState.levelLoading = true;
+    const cover = document.getElementById('levelLoadingScreen');
+    if (cover) cover.hidden = false;
+    const shownAt = performance.now();
+    try {
+        loadSelectedLevel();
+        await Promise.all([
+            skybox.whenReady(),
+            whenEnvironmentReady(),
+        ]);
+        const elapsed = performance.now() - shownAt;
+        if (elapsed < 400) {
+            await new Promise((resolve) =>
+                window.setTimeout(resolve, 400 - elapsed));
+        }
+    } finally {
+        if (cover) cover.hidden = true;
+        gameState.levelLoading = false;
+    }
+    resetLevel(true);
+
+}
+
+// Reset progress: progression, records and achievements in this
+// browser only. Selection returns to the first catalogue level.
+function resetAllProgress() {
+
+    createRecordStore(window.localStorage).clearAll();
+    achievementStore.reset();
+    gameState.selectedLevelId = progressionStore.resetProgress();
+    gameState.record = null;
+    gameState.newRecords = [];
+    gameState.newRecordFields = [];
+    gameState.confirmResetProgress = false;
+    gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
+    gameState.frontendVersion++;
+
+}
+
+window.addEventListener('block:unlock-all', function() {
+    progressionStore.unlockAll();
+    gameState.frontendVersion++;
+});
+window.addEventListener('block:reset-progress', function() {
+    resetAllProgress();
+});
+
+function handleFrontendAction(action, dataset = {}) {
+
+    if (action === 'toggleCameraFollow') {
+        const settings = settingsStore.update({
+            cameraFollow: !settingsStore.get().cameraFollow,
+        });
+        gameState.objectFocus = settings.cameraFollow;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'unlockAll') {
+        progressionStore.unlockAll();
+        gameState.confirmResetProgress = false;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'resetProgress') {
+        if (!gameState.confirmResetProgress) {
+            gameState.confirmResetProgress = true;
+            gameState.frontendVersion++;
+            return;
+        }
+        resetAllProgress();
+        return;
+    }
+    if (action === 'selectLevel') {
+        // Selection only: the level itself loads on PLAY, behind the
+        // level loading cover, so Back/select never rebuilds the scene.
+        if (progressionStore.selectLevel(dataset.levelId)) {
+            gameState.selectedLevelId = dataset.levelId;
+            gameState.screen = 'mainMenu';
+            gameState.menuFocusIndex = 0;
+            gameState.frontendVersion++;
+        }
+        return;
+    }
+    if (action === 'play') {
+        launchSelectedLevel();
+        return;
+    }
+    if (action === 'retry') {
+        resetLevel(true);
+        return;
+    }
+    if (action === 'mainMenu' && gameState.screen === 'gameOver') {
+        showMainMenu();
+        return;
+    }
+    const next = transition(gameState.screen, action);
+    if (next !== gameState.screen) {
+        gameState.screen = next;
+        if (next === 'mainMenu') gameState.menuFocusIndex = 0;
+        if (next === 'title') gameState.titleIdleSeconds = 0;
+        gameState.frontendVersion++;
+    }
+
+}
+
+frontend.setup((action, dataset) => {
+    gameState.frontendAction = {action, dataset};
+});
+
+function recordCountedCompletion(level, result) {
+
+    if (!result || !result.counts) {
+        return;
+    }
+    progressionStore.completeLevel(level.id);
+    achievementStore.evaluate({
+        catalogue: levels.listLevels(),
+        completedLevelIds: progressionStore.getState().completedLevelIds,
+        result,
+    });
 
 }
 
 function resetLevel(startImmediately) {
 
+    loadSelectedLevel();
     const level = currentLevel();
     respawnPosition = Object.assign({}, level.spawn);
 
@@ -378,6 +635,8 @@ function resetLevel(startImmediately) {
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
     gameState.phase = startImmediately ? 'playing' : 'preGame';
+    gameState.screen = startImmediately ? 'playing' : 'title';
+    gameState.titleIdleSeconds = 0;
     gameState.paused = false;
     gameState.pausePhysics = false;
     gameState.stepFrames = 0;
@@ -517,8 +776,10 @@ function finishLevel() {
     gameState.record = stored.record;
     gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
+    recordCountedCompletion(currentLevel(), result);
     gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
+    gameState.screen = 'levelComplete';
     gameState.levelComplete = true;
     gameState.gameRunning = false;
     newPlayer.stop();
@@ -553,9 +814,11 @@ function timeOut() {
         gameState.record = stored.record;
         gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
+        recordCountedCompletion(level, result);
         gameState.levelComplete = true;
         gameState.pausePhysics = true;
         gameState.phase = 'levelComplete';
+        gameState.screen = 'levelComplete';
     } else {
         scoring.finalise({
             mode: 'goal',
@@ -567,19 +830,32 @@ function timeOut() {
         gameState.gameOver = true;
         gameState.pausePhysics = true;
         gameState.phase = 'gameOver';
+        gameState.screen = 'gameOver';
     }
     gameState.gameRunning = false;
     newPlayer.stop();
 
 }
 
+let displayedFrontendState = null;
+
 function updateMessageArea() {
+
+    if (isFrontendScreen(gameState.screen)) {
+        const frontendState =
+            `${gameState.screen}:${gameState.frontendVersion}`;
+        if (frontendState !== displayedFrontendState) {
+            frontend.render(gameState.screen, frontendContext());
+            displayedFrontendState = frontendState;
+        }
+    } else if (displayedFrontendState !== null) {
+        frontend.hide();
+        displayedFrontendState = null;
+    }
 
     let messageState = null;
 
-    if (gameState.preGame) {
-        messageState = 'preGame';
-    } else if (gameState.levelComplete) {
+    if (gameState.levelComplete) {
         messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
@@ -596,9 +872,16 @@ function updateMessageArea() {
             button.hidden = true;
         }
     }
+    if (!gameState.gameOver) {
+        for (const id of ['gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
-        touchControls.style.visibility = showCompletionButtons ?
+        touchControls.style.visibility = (showCompletionButtons ||
+            gameState.gameOver || isFrontendScreen(gameState.screen)) ?
             'hidden' : '';
     }
 
@@ -623,12 +906,9 @@ let start = function () {
 
     setupPhysicsWorld();
 
-    skybox.addToScene(scene);
-
-    newGround.createLevelGraphics();
-    newGround.addToScene(scene);
-    newGround.createLevelPhysics();
-    newGround.addToPhysics(physicsWorld);
+    // One-time engine/player setup is separate from per-level loading:
+    // loadSelectedLevel() can unload and reload levels from here on.
+    loadSelectedLevel();
 
     newPlayer.createPlayerGraphics();
     newPlayer.createDebugAxes();
@@ -751,7 +1031,7 @@ let renderFrame = function () {
                 gameState.completionScreen =
                     (gameState.completionScreen || 1) + 1;
             } else {
-                resetLevel(false);
+                showMainMenu();
             }
         }
     }
@@ -760,6 +1040,16 @@ let renderFrame = function () {
         gameState.score = (gameState.completionScreen || 1) === 1 ?
             gameState.finalBreakdown.sessionScore :
             gameState.finalBreakdown.totalScore;
+    }
+
+    if (gameState.screen === 'title') {
+        gameState.titleIdleSeconds += deltaTime;
+    }
+    if (gameState.frontendAction) {
+        const {action, dataset} = gameState.frontendAction;
+        gameState.frontendAction = null;
+        handleFrontendAction(action, dataset);
+        deltaTime = 0;
     }
 
     if (gameState.startRequested) {
@@ -869,6 +1159,7 @@ let renderFrame = function () {
                 gameState.gameOver = true;
                 gameState.pausePhysics = true;
                 gameState.phase = 'gameOver';
+                gameState.screen = 'gameOver';
                 gameState.gameRunning = false;
                 rotation.discard();
                 newPlayer.stop();

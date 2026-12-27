@@ -8,7 +8,7 @@ let hud = {
 
     write: function() {
 
-        htmlSetup.writeHudValue('playerLevel', gameState.level);
+        htmlSetup.writeHudValue('playerLevel', gameState.selectedLevelId);
         htmlSetup.writeHudValue('playerScore', gameState.score);
         const scoreLabel = document.getElementById('playerScoreLabel');
         if (scoreLabel) {

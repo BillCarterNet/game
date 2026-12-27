@@ -1,5 +1,6 @@
 import {newPlayer} from './newPlayer.js';
 import { gameState } from './gameState.js';
+import { isFrontendScreen, menuActions, moveFocus } from './frontendState.js';
 
 const movementKeys = {
     KeyW: 'forward',
@@ -66,16 +67,77 @@ function handleKeyDown(event) {
         return;
     }
 
-    if (event.code === 'Space' && !gameState.gameRunning) {
-        event.preventDefault();
-        if (!event.repeat) {
-            gameState.startRequested = true;
+    // Front-end screens own the keyboard while they are showing.
+    // Title waits for Enter or tap only (Space is thrust in game and
+    // must not skip screens); menus add arrows/W/S, Enter/Space to
+    // activate, Escape/Backspace to go back.
+    if (isFrontendScreen(gameState.screen)) {
+        if (gameState.screen === 'title') {
+            if (event.code === 'Enter' && !event.repeat) {
+                gameState.frontendAction = {action: 'continue'};
+            } else if (event.code === 'Space') {
+                event.preventDefault();
+            }
+            return;
+        }
+        if (['ArrowDown', 'KeyS'].includes(event.code) &&
+            gameState.screen === 'mainMenu') {
+            event.preventDefault();
+            if (!event.repeat) {
+                gameState.menuFocusIndex = moveFocus(
+                    gameState.menuFocusIndex, 1, menuActions.length);
+                gameState.frontendVersion++;
+            }
+            return;
+        }
+        if (['ArrowUp', 'KeyW'].includes(event.code) &&
+            gameState.screen === 'mainMenu') {
+            event.preventDefault();
+            if (!event.repeat) {
+                gameState.menuFocusIndex = moveFocus(
+                    gameState.menuFocusIndex, -1, menuActions.length);
+                gameState.frontendVersion++;
+            }
+            return;
+        }
+        if (['Enter', 'Space'].includes(event.code)) {
+            event.preventDefault();
+            if (!event.repeat && gameState.screen === 'mainMenu') {
+                gameState.frontendAction = {
+                    action: menuActions[gameState.menuFocusIndex] || 'play',
+                };
+            }
+            return;
+        }
+        if (['Escape', 'Backspace'].includes(event.code)) {
+            event.preventDefault();
+            if (!event.repeat) {
+                gameState.frontendAction = {action: 'back'};
+            }
+            return;
         }
         return;
     }
 
-    if (event.code === 'Enter' || event.code === 'KeyR') {
-        if (!event.repeat && (!gameState.gameRunning || event.code === 'KeyR')) {
+    if (gameState.gameOver) {
+        if (event.code === 'Enter' && !event.repeat) {
+            gameState.frontendAction = {action: 'retry'};
+        } else if (['Escape', 'Backspace'].includes(event.code) &&
+            !event.repeat) {
+            gameState.frontendAction = {action: 'mainMenu'};
+        } else if (event.code === 'Space') {
+            event.preventDefault();
+        }
+        return;
+    }
+
+    if (event.code === 'Space' && !gameState.gameRunning) {
+        event.preventDefault();
+        return;
+    }
+
+    if (event.code === 'KeyR') {
+        if (!event.repeat && gameState.gameRunning) {
             gameState.startRequested = true;
         }
         return;
@@ -181,10 +243,6 @@ function setupJoystick() {
         capturePointer(joystick, event);
         joystick.classList.add('is-active');
 
-        if (!gameState.gameRunning) {
-            gameState.startRequested = true;
-        }
-
         updateJoystick(event);
     });
 
@@ -239,10 +297,6 @@ function setupThrustButton() {
         capturePointer(button, event);
         button.classList.add('is-active');
 
-        if (!gameState.gameRunning) {
-            gameState.startRequested = true;
-        }
-
         setDirection('up', 1);
     });
 
@@ -266,11 +320,14 @@ function setupTouchControls() {
     setupJoystick();
     setupThrustButton();
 
-    const messageArea = document.getElementById('messageArea');
-    if (messageArea) {
-        messageArea.addEventListener('click', function() {
-            if (!gameState.gameRunning && !gameState.levelComplete) {
-                gameState.startRequested = true;
+    const frontendScreen = document.getElementById('frontendScreen');
+    if (frontendScreen) {
+        frontendScreen.addEventListener('click', function(event) {
+            // Title tap continues to the main menu. Menu buttons handle
+            // their own clicks in frontend.js and stop propagation.
+            if (gameState.screen === 'title' &&
+                !event.target.closest('[data-frontend-action]')) {
+                gameState.frontendAction = {action: 'continue'};
             }
         });
     }

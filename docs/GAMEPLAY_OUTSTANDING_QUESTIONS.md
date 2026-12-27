@@ -1,7 +1,7 @@
 # Block Gameplay Outstanding Questions
 
 **Status:** Living list of unresolved design and tuning decisions  
-**Last updated:** 21 December 2026
+**Last updated:** 23 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
@@ -115,3 +115,39 @@ or mark it resolved here.
 - Trick-level timer expiry loses active unbanked combo points.
 - Best combo points means the multiplied amount actually banked; highest
   multiplier means the highest banked multiplier.
+
+## Title screen, audio and performance
+
+38. Title/front end: minimal title implemented; proper front end planned in
+    docs/FRONTEND_IMPLEMENTATION_PLAN.md (main menu, level select,
+    achievements, placeholder options). Advert remains a future possibility
+    on the title screen, with no space reserved or implementation yet.
+39. Audio: which acid track, loop/edit points, file size/format, autoplay
+    unlock on first input, volume/mute controls, and which 808/909 hits map
+    to which game events (combo banked/lost, checkpoint, impact, fall)?
+40. Performance: investigate possible memory leak / frame-rate dips after
+    leaving the game running; measure heap, Ammo allocations and DOM growth
+    over a long run before fixing. Level load/unload disposal landed
+    24 Dec 2026, which removes one compounding leak path, but the long-run
+    stutter itself is not yet investigated or claimed fixed.
+
+41. Front end: see docs/FRONTEND_IMPLEMENTATION_PLAN.md. Decisions recorded
+    24 Dec 2026 (§10): First Steps is E1 (not a tutorial); E1 open, M1 after
+    all Easy, H1 after all Medium; level-select preview with SELECT greyed
+    out when locked, SELECT returning to main menu; compositional completion
+    criteria instead of a level type (tutorial goal+event/sequence with no
+    timer, normal goal within time plus optional criteria, trick minimum
+    score/no goal/within time; all criteria must be met to unlock the next
+    level or register a high score); game over Retry/Main Menu and possibly Save
+    Replay later; Options largely placeholder; keyboard menus, gamepad
+    later; attract after 30s idle on title only; advert still a future
+    possibility. Still open: number of future placeholder slots, and
+    completion-criteria semantics (goal-before-criteria run ordering, trick
+    completion timing, score compared, combo-count meaning, required-event
+    sequences after falls). Catalogue/metadata and repeatable level
+    load/unload and front-end state machine/main menu done 24 Dec 2026;
+    next is level-select detail/selection persistence polish.
+42. Tuning: combo can run the whole of First Steps (feels good, especially
+    edge landing at the end of a big combo), but thrusting through the
+    whole level seems possibly wrong. Needs more level variation and
+    feature-by-feature tutorials before retuning thrust/combo values.

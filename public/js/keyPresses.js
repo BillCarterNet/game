@@ -1,5 +1,6 @@
 import { gameState } from './gameState.js';
 import { newPlayer } from './newPlayer.js';
+import { isFrontendScreen } from './frontendState.js';
 
 // Secondary keys only. Movement, thrust and starting/restarting
 // are handled in eventHandlers.js.
@@ -29,6 +30,13 @@ let keyPresses = {
                 }
             }
 
+            // Debug panel toggle stays available; gameplay/debug
+            // shortcuts must not act behind front-end screens.
+            if (isFrontendScreen(gameState.screen) &&
+                event.code !== 'KeyF') {
+                return;
+            }
+
             if (event.code === 'KeyG') {
                 gameState.paused = !gameState.paused;
                 gameState.stepFrames = 0;
@@ -39,8 +47,8 @@ let keyPresses = {
             if (gameState.paused && event.code === 'KeyJ') {
                 gameState.stepFrames = (gameState.stepFrames || 0) + 10;
             }
-            if (event.code === 'KeyT') {
-                gameState.objectFocus = !gameState.objectFocus;
+            if (event.code === 'KeyT' && gameState.gameRunning) {
+                gameState.frontendAction = {action: 'toggleCameraFollow'};
             }
 
         });

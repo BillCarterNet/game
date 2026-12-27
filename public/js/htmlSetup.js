@@ -70,7 +70,7 @@ function populatePlayerHud() {
     let level = document.createElement('p');
     level.className = 'hudValue hudStatValue';
     level.setAttribute('id', 'playerLevel');
-    level.innerText = gameState.level;
+    level.innerText = gameState.selectedLevelId;
     playerHud.appendChild(level);
 
     let timeLabel = document.createElement('p');
@@ -131,6 +131,8 @@ function populateMessageArea() {
   for (const [id, label, nav] of [
       ['completionBackButton', t('controls.back'), 'back'],
       ['completionNextButton', t('controls.next'), 'next'],
+      ['gameOverRetryButton', t('gameOverMenu.retry'), 'retry'],
+      ['gameOverMenuButton', t('gameOverMenu.mainMenu'), 'mainMenu'],
   ]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -140,7 +142,11 @@ function populateMessageArea() {
       button.hidden = true;
       button.addEventListener('click', function(event) {
           event.stopPropagation();
-          gameState.completionNav = nav;
+          if (nav === 'retry' || nav === 'mainMenu') {
+              gameState.frontendAction = {action: nav};
+          } else {
+              gameState.completionNav = nav;
+          }
       });
       gameArea.appendChild(button);
   }
@@ -322,6 +328,41 @@ function populateTuningControls(container) {
         gameState.recordsVersion = (gameState.recordsVersion || 0) + 1;
     });
     section.appendChild(resetRecords);
+    const unlockAll = document.createElement('button');
+    unlockAll.type = 'button';
+    unlockAll.innerText = 'Unlock all levels';
+    unlockAll.addEventListener('click', function() {
+        window.dispatchEvent(new window.CustomEvent('block:unlock-all'));
+        unlockAll.innerText = 'All levels unlocked';
+    });
+    section.appendChild(unlockAll);
+    const resetProgress = document.createElement('button');
+    resetProgress.type = 'button';
+    resetProgress.innerText = 'Reset progress';
+    let progressArmed = false;
+    resetProgress.addEventListener('click', function() {
+        if (!progressArmed) {
+            progressArmed = true;
+            resetProgress.innerText = 'Click again to reset progress';
+            setTimeout(() => {
+                progressArmed = false;
+                resetProgress.innerText = 'Reset progress';
+            }, 3000);
+            return;
+        }
+        window.dispatchEvent(new window.CustomEvent('block:reset-progress'));
+        progressArmed = false;
+        resetProgress.innerText = 'Progress reset';
+    });
+    section.appendChild(resetProgress);
+    const reloadLevel = document.createElement('button');
+    reloadLevel.type = 'button';
+    reloadLevel.id = 'debugReloadLevel';
+    reloadLevel.innerText = 'Unload and reload level';
+    reloadLevel.addEventListener('click', function() {
+        window.dispatchEvent(new CustomEvent('block:reload-level'));
+    });
+    section.appendChild(reloadLevel);
     container.appendChild(section);
 }
 
@@ -452,30 +493,16 @@ function writePlayerArea(state) {
     let h1 = document.getElementById('messageAreaH1');
     let p = document.getElementById('messageAreaP');
     let text = '';
+    document.getElementById('messageArea').classList.remove('titleScreen');
     if (state !== 'levelComplete') {
-        for (const id of ['completionBackButton', 'completionNextButton']) {
+        for (const id of ['completionBackButton', 'completionNextButton',
+            'gameOverRetryButton', 'gameOverMenuButton']) {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
         }
     }
     
     switch (state) {
-        case 'preGame':
-            h1.innerText = t('start.levelTitle', {level: gameState.level, name: t('start.level1Name')});
-            text = t('start.goal') + '<br><br>';
-            if (window.matchMedia('(pointer: coarse)').matches) {
-                text += t('start.mobileMove') + '<br>';
-                text += t('start.mobileThrust') + '<br><br>';
-            } else {
-                text += t('start.desktopMove') + '<br>';
-                text += t('start.desktopThrust') + '<br>';
-                text += t('start.desktopRestart') + '<br><br>';
-            }
-            text += t('start.blockGuide') + '<br><br>';
-            text += window.matchMedia('(pointer: coarse)').matches ?
-                t('start.mobileStart') :
-                t('start.desktopStart');
-            break;
         case 'levelComplete': {
             const breakdown = gameState.finalBreakdown || {};
             const stats = breakdown.categoryStats || {};
@@ -572,16 +599,19 @@ function writePlayerArea(state) {
             if (gameState.earlyFinal) {
                 h1.innerText = t('gameOver.checkpointsMissing');
                 text = t('gameOver.reachedFinishEarly') + '<br>';
-                text += t('gameOver.scoreNotCounted') + '<br><br>';
-                text += window.matchMedia('(pointer: coarse)').matches ?
-                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
+                text += t('gameOver.scoreNotCounted');
                 break;
             }
             h1.innerText = t('gameOver.outOfTime');
-            text = t('gameOver.sessionScore', {score: gameState.score}) + '<br><br>';
-            text += window.matchMedia('(pointer: coarse)').matches ?
-                    t('gameOver.mobileTryAgain') : t('gameOver.desktopTryAgain');
+            text = t('gameOver.sessionScore', {score: gameState.score});
             break;
+    }
+
+    if (state === 'gameOver') {
+        for (const id of ['gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = false;
+        }
     }
 
     p.innerHTML = text;
@@ -653,6 +683,20 @@ let htmlSetup = {
             gameConfig.build,
             window.location.hostname
         ).badgeText;
+        // Level-switch loading cover: reuses the boot loading screen
+        // styles (white, spinner, LOADING) without the logo, and without
+        // the boot screen's four-second minimum.
+        const levelLoading = document.createElement('div');
+        levelLoading.id = 'levelLoadingScreen';
+        levelLoading.className = 'loadingScreen levelLoadingScreen';
+        levelLoading.setAttribute('role', 'status');
+        levelLoading.setAttribute('aria-live', 'polite');
+        levelLoading.hidden = true;
+        levelLoading.innerHTML =
+            '<div class="loadingIndicator">' +
+            '<div class="loadingSpinner" aria-hidden="true"></div>' +
+            '<div class="loadingText">' + t('loading.loading') + '</div></div>';
+        document.body.appendChild(levelLoading);
         populatePlayerHud();
         populateMessageArea();
         populateDebugArea();

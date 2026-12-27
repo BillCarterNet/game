@@ -1,5 +1,7 @@
 // Per-level/per-version records (Step 9), local storage only for now.
 
+import {completionCriteria, completionMode} from './levels.js';
+
 function recordKey(levelNumber, levelVersion) {
     return `block.records.level${levelNumber}.v${levelVersion}`;
 }
@@ -92,16 +94,26 @@ function createRecordStore(storage) {
     return {load, loadAnyVersion, update, clearAll};
 }
 
+// Normalise a catalogue definition for the existing game loop. The legacy
+// scoring mode is derived from completion criteria (levels.js), never
+// stored separately, and a null time limit (tutorials) stays null rather
+// than being replaced with a default timer. Catalogue validity itself is
+// checked by validateCatalogue() in levels.js and its tests.
 function validateLevel(level) {
-    const mode = level && level.mode === 'trick' ? 'trick' : 'goal';
+    const completion = completionCriteria(level);
+    const mode = completionMode(level);
     const version = Number.isInteger(level && level.version) &&
         level.version > 0 ? level.version : 1;
-    const timeLimitSeconds = Number.isFinite(level && level.timeLimitSeconds) &&
+    const timeLimitSeconds = level && level.timeLimitSeconds === null ? null :
+        Number.isFinite(level && level.timeLimitSeconds) &&
         level.timeLimitSeconds > 0 ? level.timeLimitSeconds : 75;
     const fallPenaltyPercent = Number.isFinite(
         level && level.fallPenaltyPercent
     ) ? Math.max(0, level.fallPenaltyPercent) : 10;
-    return {...level, mode, version, timeLimitSeconds, fallPenaltyPercent};
+    return {
+        ...level, completion, mode, version, timeLimitSeconds,
+        fallPenaltyPercent,
+    };
 }
 
 export {createRecordStore, recordKey, validateLevel};

@@ -3,7 +3,20 @@ import {createRequire} from 'node:module';
 import test from 'node:test';
 
 import {gameConfig} from '../public/js/gameConfig.js';
-import {levelOne} from '../public/js/levels.js';
+import {
+    catalogue,
+    completionMode,
+    derivedLevelLabel,
+    getLevelById,
+    getLevelByNumber,
+    levels,
+    levelsByCategory,
+    listLevels,
+    levelOne,
+    levelTwo,
+    validateCatalogue,
+    validateLevelDefinition,
+} from '../public/js/levels.js';
 import {
     horizontalVelocity,
     scoreForCompletion,
@@ -24,6 +37,17 @@ import {
 import {createAwardTracker} from '../public/js/awards.js';
 import {createCheckpointTracker} from '../public/js/checkpoints.js';
 import {createRecordStore, validateLevel} from '../public/js/records.js';
+import {createNewGround} from '../public/js/newGround.js';
+import {createSkybox} from '../public/js/skybox.js';
+import {createEnvironmentMapCache} from '../public/js/environmentMap.js';
+import {
+    createProgressionStore,
+    isUnlocked,
+    nextLevelId,
+} from '../public/js/progression.js';
+import {createAchievementStore} from '../public/js/achievements.js';
+import {createSettingsStore} from '../public/js/settings.js';
+import {moveFocus, transition} from '../public/js/frontendState.js';
 import {strings, t} from '../public/js/strings.js';
 import {readFileSync} from 'node:fs';
 
@@ -65,19 +89,20 @@ test('thrust can cross every consecutive gap and height gain', () => {
 
     assert.ok(duration > 2, `thrust only lasts ${duration} seconds`);
 
-    for (let i = 1; i < levelOne.blocks.length; i++) {
-        const previous = levelOne.blocks[i - 1];
-        const next = levelOne.blocks[i];
+    for (const level of catalogue)
+    for (let i = 1; i < level.blocks.length; i++) {
+        const previous = level.blocks[i - 1];
+        const next = level.blocks[i];
         const heightGain = next.top - previous.top;
 
         assert.ok(
             heightGain < heightGainAvailable,
-            `block ${i + 1} is too high: gain ${heightGain}, ` +
+            `${level.id} block ${i + 1} is too high: gain ${heightGain}, ` +
                 `thrust height ${heightGainAvailable}`
         );
         assert.ok(
             edgeGap(previous, next) < duration * speed,
-            `gap before block ${i + 1} is too wide for the thrust duration`
+            `${level.id} gap before block ${i + 1} is too wide for thrust`
         );
     }
 });
@@ -429,7 +454,7 @@ test('scoring event after expiry banks previous combo first', () => {
 });
 
 
-test('build label identifies environment for v0.2', () => {
+test('build label identifies environment for v0.3', () => {
     assert.equal(
         environmentForHostname('development.block-8mx.pages.dev').name,
         'development'
@@ -444,9 +469,9 @@ test('build label identifies environment for v0.2', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 21 Dec 15:29 · v0.2');
-    assert.equal(label.buildId, '0.2.0+dev.20261221.1529.v02');
-    assert.ok(label.detailLines.includes('Base release: v0.2'));
+    assert.equal(label.badgeText, 'DEV · 27 Dec 18:37 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261227.1837.v03');
+    assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
 
@@ -732,8 +757,378 @@ test('level validation defaults mode version and fall penalty', () => {
             fallPenaltyPercent: 10}
     );
     assert.equal(validateLevel({mode: 'trick', version: 2}).mode, 'trick');
-    assert.equal(levelOne.mode, 'goal');
+    assert.equal(levelOne.mode, undefined);
+    assert.equal(completionMode(levelOne), 'goal');
+    assert.equal(validateLevel(levelOne).mode, 'goal');
     assert.equal(levelOne.version, 2);
+    // A null timer (tutorial structure) must not gain a default timer.
+    assert.equal(validateLevel({
+        category: 'tutorial',
+        timeLimitSeconds: null,
+        completion: {
+            requiresGoal: true, minimumScore: null, minimumCombo: null,
+            requiredEvents: ['example-event'],
+        },
+    }).timeLimitSeconds, null);
+});
+
+test('level catalogue identifies First Steps as E1 with criteria', () => {
+    assert.deepEqual(validateCatalogue(), []);
+    assert.deepEqual(validateLevelDefinition(levelOne), []);
+    assert.equal(levelOne.id, 'E1');
+    assert.equal(levelOne.number, 1);
+    assert.equal(levelOne.category, 'easy');
+    assert.equal(levelOne.difficulty, 'easy');
+    assert.deepEqual(levelOne.completion, {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    });
+    assert.equal(derivedLevelLabel(levelOne), 'goal');
+    assert.equal(getLevelById('E1'), levelOne);
+    assert.equal(getLevelById('e1'), levelOne);
+    assert.equal(getLevelByNumber(1), levelOne);
+    assert.equal(getLevelById('E2'), levelTwo);
+    assert.equal(getLevelByNumber(2), levelTwo);
+    assert.equal(levelTwo.environment, 'wood');
+    assert.notEqual(levelTwo.environment, levelOne.environment);
+    assert.equal(getLevelById('E3'), null);
+    assert.equal(levels.getLevel(99), null);
+    assert.deepEqual(listLevels(), catalogue);
+    assert.deepEqual(levelsByCategory(), {
+        tutorial: [], easy: [levelOne, levelTwo], medium: [], hard: [],
+    });
+    assert.equal(levels.eMapNameForLevel('E1'), 'arid');
+    assert.equal(levels.eMapNameForLevel(1), 'arid');
+    assert.equal(levels.eMapFormatForLevel(levelOne), 'png');
+    assert.equal(levels.eMapNameForLevel('M1'), null);
+    for (const level of catalogue)
+    for (const key of [level.descriptionKey, level.objectiveKey,
+        level.introKey]) {
+        assert.notEqual(t(key), key, `missing string for ${key}`);
+    }
+});
+
+test('catalogue validation rejects contradictory completion criteria', () => {
+    const clone = () => structuredClone(levelOne);
+
+    const tutorialWithTimer = clone();
+    tutorialWithTimer.id = 'T1';
+    tutorialWithTimer.category = 'tutorial';
+    tutorialWithTimer.difficulty = 'tutorial';
+    assert.ok(validateLevelDefinition(tutorialWithTimer).some(
+        (error) => error.includes('no timer')));
+    assert.ok(validateLevelDefinition(tutorialWithTimer).some(
+        (error) => error.includes('event sequence')));
+
+    const trickWithoutScore = clone();
+    trickWithoutScore.completion = {
+        requiresGoal: false, minimumScore: null, minimumCombo: null,
+        requiredEvents: [],
+    };
+    trickWithoutScore.blocks = trickWithoutScore.blocks.filter(
+        (block) => block.type !== 'finish');
+    assert.ok(validateLevelDefinition(trickWithoutScore).some(
+        (error) => error.includes('minimum score')));
+
+    const wrongPrefix = clone();
+    wrongPrefix.id = 'M1';
+    assert.ok(validateLevelDefinition(wrongPrefix).some(
+        (error) => error.includes('prefix must match')));
+
+    assert.ok(validateCatalogue([levelOne, clone()]).some(
+        (error) => error.includes('duplicate level id')));
+});
+
+test('level load/unload/load repeatedly disposes graphics and physics', () => {
+    const created = {geometries: [], materials: [], textures: [], ammo: []};
+    class FakeObject {
+        constructor() {
+            this.children = [];
+            this.parent = null;
+            this.userData = {};
+            this.position = {set() {}};
+            this.rotation = {set() {}, y: 0};
+        }
+        add(child) { child.parent = this; this.children.push(child); }
+        remove(child) {
+            this.children = this.children.filter((item) => item !== child);
+            if (child.parent === this) child.parent = null;
+        }
+    }
+    class FakeGeometry {
+        constructor() { this.disposeCount = 0; created.geometries.push(this); }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeTexture {
+        constructor() { this.disposeCount = 0; created.textures.push(this); }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeMaterial {
+        constructor(options = {}) {
+            Object.assign(this, options);
+            for (const field of ['color', 'emissive']) {
+                if (typeof this[field] === 'number') {
+                    this[field] = {value: this[field], setHex(v) { this.value = v; }};
+                }
+            }
+            this.disposeCount = 0;
+            created.materials.push(this);
+        }
+        dispose() { this.disposeCount++; }
+    }
+    class FakeMesh extends FakeObject {
+        constructor(geometry, material) {
+            super(); this.geometry = geometry; this.material = material;
+        }
+    }
+    const fakeThree = {
+        Group: class extends FakeObject {},
+        Mesh: FakeMesh,
+        LineSegments: FakeMesh,
+        BoxGeometry: FakeGeometry,
+        PlaneGeometry: FakeGeometry,
+        CubeGeometry: FakeGeometry,
+        EdgesGeometry: FakeGeometry,
+        MeshPhongMaterial: FakeMaterial,
+        MeshBasicMaterial: FakeMaterial,
+        LineBasicMaterial: FakeMaterial,
+        MeshFaceMaterial: class { constructor(materials) { this.materials = materials; } },
+        CanvasTexture: FakeTexture,
+        TextureLoader: class { load(url, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },
+        ImageUtils: {loadTextureCube() { return new FakeTexture(); }},
+        CubeTextureLoader: class { load(urls, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },
+        DoubleSide: 2,
+        MixOperation: 1,
+        RGBFormat: 3,
+    };
+    class FakeAmmoObject {
+        constructor() { this.destroyCount = 0; created.ammo.push(this); }
+        setIdentity() {}
+        setOrigin() {}
+        setRotation() {}
+        setEulerZYX() {}
+        setMargin() {}
+        setFriction() {}
+        setRollingFriction() {}
+        setRestitution() {}
+        setUserIndex(index) { this.userIndex = index; }
+    }
+    const fakeAmmo = {
+        btVector3: FakeAmmoObject,
+        btTransform: FakeAmmoObject,
+        btQuaternion: FakeAmmoObject,
+        btDefaultMotionState: FakeAmmoObject,
+        btBoxShape: FakeAmmoObject,
+        btRigidBodyConstructionInfo: FakeAmmoObject,
+        btRigidBody: FakeAmmoObject,
+        destroy(object) { object.destroyCount++; },
+    };
+    const fakeDocument = {
+        createElement() {
+            return {
+                width: 0, height: 0,
+                getContext() { return {fillStyle: '', fillRect() {}}; },
+            };
+        },
+    };
+    const envCache = createEnvironmentMapCache({THREE: fakeThree});
+    const ground = createNewGround({
+        THREE: fakeThree,
+        Ammo: fakeAmmo,
+        document: fakeDocument,
+        getEnvironmentMap: (level) => envCache.get(level),
+    });
+    const skybox = createSkybox({THREE: fakeThree});
+    const scene = new FakeObject();
+    const bodies = new Set();
+    const physicsWorld = {
+        addRigidBody(body) { bodies.add(body); },
+        removeRigidBody(body) { bodies.delete(body); },
+    };
+
+    for (let cycle = 0; cycle < 25; cycle++) {
+        skybox.loadForLevel(levelOne, scene);
+        ground.loadLevel(levelOne, scene, physicsWorld);
+        assert.equal(ground.getLoadedLevelId(), 'E1');
+        assert.equal(skybox.getLoadedLevelId(), 'E1');
+        assert.equal(ground.getRuntimeBlocks().length, 12);
+        assert.equal(bodies.size, 12);
+        assert.equal(scene.children.length, 2);
+        ground.setCheckpointVisited('checkpoint-1');
+        ground.resetCheckpointVisuals();
+        assert.equal(ground.unloadLevel(scene, physicsWorld), true);
+        assert.equal(skybox.unload(scene), true);
+        envCache.dispose();
+        assert.equal(ground.isLoaded(), false);
+        assert.equal(ground.getRuntimeBlocks().length, 0);
+        assert.equal(bodies.size, 0);
+        assert.equal(scene.children.length, 0);
+        assert.equal(ground.unloadLevel(scene, physicsWorld), false);
+    }
+
+    // Every created GPU/Ammo resource was disposed exactly once, including
+    // chequered canvas textures, skybox textures and environment cubemaps.
+    for (const resource of [...created.geometries, ...created.materials,
+        ...created.textures]) {
+        assert.equal(resource.disposeCount, 1);
+    }
+    for (const object of created.ammo) {
+        assert.equal(object.destroyCount, 1);
+    }
+
+    // Switching to E2 loads the wood skybox/environment and back.
+    skybox.loadForLevel(levelTwo, scene);
+    ground.loadLevel(levelTwo, scene, physicsWorld);
+    assert.equal(ground.getLoadedLevelId(), 'E2');
+    assert.equal(skybox.getLoadedEnvironment(), 'wood');
+    assert.equal(ground.getRuntimeBlocks().length, levelTwo.blocks.length);
+    assert.equal(bodies.size, levelTwo.blocks.length);
+    ground.unloadLevel(scene, physicsWorld);
+    skybox.unload(scene);
+    envCache.dispose();
+    assert.equal(scene.children.length, 0);
+    assert.equal(bodies.size, 0);
+
+    // Environment cache: same level reuses, switching disposes the old map.
+    const first = envCache.get(levelOne);
+    assert.equal(envCache.get(levelOne), first);
+    const other = {...levelOne, id: 'E2', environment: 'wood',
+        environmentFormat: 'jpg'};
+    const second = envCache.get(other);
+    assert.notEqual(second, first);
+    assert.equal(first.disposeCount, 1);
+    envCache.dispose();
+    assert.equal(second.disposeCount, 1);
+    for (const resource of [...created.geometries, ...created.materials,
+        ...created.textures]) {
+        assert.equal(resource.disposeCount, 1);
+    }
+    for (const object of created.ammo) {
+        assert.equal(object.destroyCount, 1);
+    }
+});
+
+test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
+    const fakeLevel = (id, category) => ({id, category});
+    const fakeCatalogue = [
+        fakeLevel('T1', 'tutorial'), fakeLevel('T2', 'tutorial'),
+        fakeLevel('E1', 'easy'), fakeLevel('E2', 'easy'),
+        fakeLevel('M1', 'medium'), fakeLevel('M2', 'medium'),
+        fakeLevel('H1', 'hard'),
+    ];
+    const unlocked = (id, completed) => isUnlocked(
+        fakeCatalogue.find((level) => level.id === id),
+        fakeCatalogue, completed);
+    assert.equal(unlocked('T2', []), true);
+    assert.equal(unlocked('E1', []), true);
+    assert.equal(unlocked('E2', []), false);
+    assert.equal(unlocked('E2', ['E1']), true);
+    assert.equal(unlocked('M1', ['E1']), false);
+    assert.equal(unlocked('M1', ['E1', 'E2']), true);
+    assert.equal(unlocked('M2', ['E1', 'E2']), false);
+    assert.equal(unlocked('H1', ['E1', 'E2', 'M1']), false);
+    assert.equal(unlocked('H1', ['E1', 'E2', 'M1', 'M2']), true);
+    assert.equal(nextLevelId(fakeCatalogue[2], fakeCatalogue), 'E2');
+
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const store = createProgressionStore(storage, catalogue);
+    assert.equal(store.getState().selectedLevelId, 'E1');
+    assert.equal(store.selectLevel('E1'), true);
+    assert.equal(store.completeLevel('E1'), true);
+    assert.equal(store.completeLevel('E1'), false);
+    const reloaded = createProgressionStore(storage, catalogue);
+    assert.deepEqual(reloaded.getState().completedLevelIds, ['E1']);
+
+    data.clear();
+    const fresh = createProgressionStore(storage, catalogue);
+    assert.equal(fresh.seedFromRecords(
+        () => ({highestFinalScore: 1234})), true);
+    assert.equal(fresh.isCompleted('E1'), true);
+});
+
+test('unlock-all override and reset progress', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const catalogue = [levelOne, levelTwo];
+    const store = createProgressionStore(storage, catalogue);
+    assert.equal(store.isUnlocked(catalogue[1]), false);
+    assert.equal(store.selectLevel('E2'), false);
+    store.unlockAll();
+    assert.equal(store.isUnlocked(catalogue[1]), true);
+    assert.equal(store.isCompleted('E2'), false);
+    assert.equal(store.selectLevel('E2'), true);
+    const reopened = createProgressionStore(storage, catalogue);
+    assert.equal(reopened.getState().allUnlocked, true);
+    assert.equal(reopened.resetProgress(), 'E1');
+    assert.equal(reopened.isUnlocked(catalogue[1]), false);
+    assert.equal(reopened.getState().selectedLevelId, 'E1');
+});
+
+test('achievements and settings stores persist tolerantly', () => {
+    const data = new Map();
+    const storage = {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+    };
+    const achievements = createAchievementStore(storage);
+    // Zero tutorials in catalogue: must not auto-unlock.
+    assert.deepEqual(achievements.evaluate({
+        catalogue, completedLevelIds: ['E1'],
+    }), []);
+    const newly = achievements.evaluate({
+        catalogue: [{id: 'T1', category: 'tutorial'}],
+        completedLevelIds: ['T1'],
+        result: {highestBankedMultiplier: 5},
+    });
+    assert.deepEqual(newly.map((item) => item.id).sort(),
+        ['allTutorials', 'comboX5']);
+    assert.equal(createAchievementStore(storage).isUnlocked('comboX5'), true);
+
+    const settings = createSettingsStore(storage);
+    assert.equal(settings.get().cameraFollow, true);
+    settings.update({cameraFollow: false, musicVolume: 2, sfxVolume: -1});
+    assert.deepEqual(
+        (({cameraFollow, musicVolume, sfxVolume}) =>
+            ({cameraFollow, musicVolume, sfxVolume}))(
+            createSettingsStore(storage).get()),
+        {cameraFollow: false, musicVolume: 1, sfxVolume: 0});
+    data.set('block.settings.v1', 'not json');
+    assert.equal(createSettingsStore(storage).get().cameraFollow, true);
+});
+
+test('level select group headings have strings', () => {
+    for (const category of levels.categories) {
+        assert.notEqual(t(`levelSelect.${category.id}`),
+            `levelSelect.${category.id}`);
+    }
+});
+
+test('front-end state machine transitions and focus wrap', () => {
+    assert.equal(transition('title', 'continue'), 'mainMenu');
+    assert.equal(transition('title', 'play'), 'title');
+    assert.equal(transition('mainMenu', 'play'), 'playing');
+    assert.equal(transition('mainMenu', 'levelSelect'), 'levelSelect');
+    assert.equal(transition('levelSelect', 'back'), 'mainMenu');
+    assert.equal(transition('levelSelect', 'selectLevel'), 'mainMenu');
+    assert.equal(transition('achievements', 'back'), 'mainMenu');
+    assert.equal(transition('options', 'back'), 'mainMenu');
+    assert.equal(transition('mainMenu', 'back'), 'title');
+    assert.equal(transition('playing', 'complete'), 'levelComplete');
+    assert.equal(transition('levelComplete', 'end'), 'mainMenu');
+    assert.equal(transition('playing', 'gameOver'), 'gameOver');
+    assert.equal(transition('gameOver', 'retry'), 'playing');
+    assert.equal(transition('gameOver', 'mainMenu'), 'mainMenu');
+    assert.equal(moveFocus(0, -1, 4), 3);
+    assert.equal(moveFocus(3, 1, 4), 0);
 });
 
 test('records only update from counted runs and mark old builds', () => {
@@ -883,4 +1278,20 @@ test('player-facing string keys exist and placeholders format', () => {
     assert.ok(strings.start.desktopStart);
     assert.notEqual(strings.gameOver.mobileTryAgain,
         strings.gameOver.desktopTryAgain);
+});
+
+
+test('title screen waits for Enter or tap, then main menu', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const handlers = await readFile(
+        new URL('../public/js/eventHandlers.js', import.meta.url), 'utf8');
+    // Title waits for Enter/tap and continues to the main menu; only
+    // R during play requests a restart directly.
+    assert.equal((handlers.match(/startRequested = true/g) || []).length, 1);
+    assert.ok(handlers.includes("gameState.screen === 'title'"));
+    assert.ok(handlers.includes("{action: 'continue'}"));
+    assert.ok(handlers.includes('frontendScreen.addEventListener'));
+    const css = await readFile(
+        new URL('../public/css/game.css', import.meta.url), 'utf8');
+    assert.ok(css.includes('.frontendScreen'));
 });
