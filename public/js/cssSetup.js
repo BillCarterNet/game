@@ -116,8 +116,7 @@ function addPlayerThrustBarContainer() {
     addRule('#thrustBarContainer', 'border: 1px solid #d3d3d3;');
     addRule('#thrustBarContainer', 'height: 20px;');
     addRule('#thrustBarContainer', 'position: relative;');
-    // Quarter ticks: each segment is one activation at the default cost.
-    addRule('#thrustBarContainer', 'background-image: linear-gradient(to right, transparent calc(25% - 1px), rgba(255,255,255,0.65) calc(25% - 1px), rgba(255,255,255,0.65) 25%, transparent 25%, transparent calc(50% - 1px), rgba(255,255,255,0.65) calc(50% - 1px), rgba(255,255,255,0.65) 50%, transparent 50%, transparent calc(75% - 1px), rgba(255,255,255,0.65) calc(75% - 1px), rgba(255,255,255,0.65) 75%, transparent 75%)');
+    // Activation ticks are set dynamically in displayThrust.
 
 }
   
@@ -145,11 +144,30 @@ let cssSetup = {
 
     },
 
-    displayThrust: function (x) {
+    displayThrust: function (x, activationCost) {
 
         if (x <= 0) {x = 0};
-        if (x >= 100) {x = 100};  
-        editElementCSS('thrustBar', 'width', `${x}%`); 
+        if (x >= 100) {x = 100};
+        editElementCSS('thrustBar', 'width', `${x}%`);
+        // One tick segment per activation charge.
+        editElementCSS(
+            'thrustBarContainer',
+            'background-image',
+            'linear-gradient(to right, transparent calc(100% - 1px), ' +
+                'rgba(255,255,255,0.65) calc(100% - 1px))'
+        );
+        editElementCSS(
+            'thrustBarContainer',
+            'background-size',
+            `${activationCost}% 100%`
+        );
+        // Below one activation the meter cannot thrust: show it red.
+        editElementCSS(
+            'thrustBar',
+            'background-color',
+            x < activationCost ?
+                'rgba(220, 40, 40, 0.65)' : 'rgba(0, 200, 0, 0.5)'
+        );
 
     },
 

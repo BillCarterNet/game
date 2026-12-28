@@ -111,7 +111,7 @@ test('thrust can cross every consecutive gap and height gain', () => {
 });
 
 test('thrust tap spends the activation cost for one velocity kick', () => {
-    const thrust = gameConfig.player.thrust;
+    const thrust = {...gameConfig.player.thrust, mode: 'velocity'};
     const state = createThrustState(100);
 
     const tap = updateThrust(
@@ -129,12 +129,12 @@ test('thrust tap spends the activation cost for one velocity kick', () => {
     assert.equal(state.meter, 100 - thrust.activationCost);
 });
 
-test('four quick thrust taps empty the meter without stacking velocity', () => {
-    const thrust = gameConfig.player.thrust;
+test('six quick velocity taps spend the meter without stacking', () => {
+    const thrust = {...gameConfig.player.thrust, mode: 'velocity'};
     const state = createThrustState(100);
     let upwardVelocity = -8;
 
-    for (let tap = 0; tap < 4; tap++) {
+    for (let tap = 0; tap < 6; tap++) {
         const result = updateThrust(
             state, {held: true, upwardVelocity}, 1 / 60, thrust
         );
@@ -145,13 +145,14 @@ test('four quick thrust taps empty the meter without stacking velocity', () => {
         // Gravity between taps, but still rising fast.
         upwardVelocity -= 0.2;
     }
-    assert.equal(state.meter, 0);
+    assert.equal(state.meter, 100 - 6 * thrust.activationCost);
+    assert.ok(state.meter < thrust.activationCost);
 
-    const fifth = updateThrust(
+    const seventh = updateThrust(
         state, {held: true, upwardVelocity: -8}, 1 / 60, thrust
     );
-    assert.equal(fifth.thrusting, false);
-    assert.equal(fifth.upwardVelocity, -8);
+    assert.equal(seventh.thrusting, false);
+    assert.equal(seventh.upwardVelocity, -8);
 });
 
 test('held thrust includes activation burn then drains to empty', () => {
@@ -182,7 +183,7 @@ test('held thrust includes activation burn then drains to empty', () => {
 });
 
 test('thrust cannot engage below activation cost or while rising fast', () => {
-    const thrust = gameConfig.player.thrust;
+    const thrust = {...gameConfig.player.thrust, mode: 'velocity'};
 
     const low = createThrustState(thrust.activationCost - 1);
     const lowResult = updateThrust(
@@ -220,12 +221,13 @@ test('thrust regenerates slowly in air and faster in contact', () => {
     assert.equal(engaged.meter, meterAfterActivation);
 });
 
-test('impulse thrust mode stacks taps and charges while rising', () => {
+test('impulse thrust is default and stacks six taps', () => {
+    assert.equal(gameConfig.player.thrust.mode, 'impulse');
     const thrust = {...gameConfig.player.thrust, mode: 'impulse'};
     const state = createThrustState(100);
     let upwardVelocity = -8;
 
-    for (let tap = 0; tap < 4; tap++) {
+    for (let tap = 0; tap < 6; tap++) {
         const result = updateThrust(
             state, {held: true, upwardVelocity}, 1 / 60, thrust
         );
@@ -236,10 +238,10 @@ test('impulse thrust mode stacks taps and charges while rising', () => {
         );
         upwardVelocity -= 0.2;
     }
-    assert.equal(state.meter, 0);
+    assert.equal(state.meter, 100 - 6 * thrust.activationCost);
     assert.ok(
-        upwardVelocity >= 12,
-        `four impulse taps only reached ${upwardVelocity}`
+        upwardVelocity >= 20,
+        `six impulse taps only reached ${upwardVelocity}`
     );
 
     const empty = updateThrust(
@@ -626,8 +628,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 27 Dec 23:28 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261227.2328.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 00:28 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.0028.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 

@@ -8,10 +8,10 @@ let gameConfig = {
         // v0.3 release prepared 27 Dec 2026.
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
-        dateLabel: '27 Dec',
-        timeLabel: '23:28',
-        dateCompact: '20261227',
-        timeCompact: '2328',
+        dateLabel: '28 Dec',
+        timeLabel: '00:28',
+        dateCompact: '20261228',
+        timeCompact: '0028',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -152,8 +152,10 @@ let gameConfig = {
             // 'velocity' sets an upward velocity floor; 'impulse' adds
             // upwardVelocity on each activation and stacks. Toggle in
             // Options > Testing or the desktop debug THRUST section.
-            mode: 'velocity',
-            activationCost: 25,
+            mode: 'impulse',
+            // 16 gives six taps from a full meter (Bill, 28 Dec 2026:
+            // impulse feel preferred; extra taps help six-face combos).
+            activationCost: 16,
             usageRate: 42, // per sec while thrusting beyond activation
             airRegenRate: 10, // per sec
             contactRegenRate: 25, // per sec

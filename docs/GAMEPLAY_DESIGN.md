@@ -59,24 +59,26 @@ The health system was removed in Step 4.
 
 ### Thrust
 
-**Agreed direction (Bill, 27 Dec 2026):** thrust sets an upward velocity
-floor (5.2) by default, with a velocity/impulse toggle for comparison
-(Options > Testing and desktop debug; impulse adds 5.2 per activation
-and stacks, a continued hold still sustaining the floor while draining). Each engagement costs a minimum activation charge
-(playtest default 25 of 100), whether tapped or held. The charge includes
-the first activationCost / usageRate seconds of a hold; holding beyond
-that drains at usageRate (42/sec), so a full meter held continuously
-lasts the same ~2.4s as before. Releasing forfeits unused paid burn, so
-feathering the button to reset fall speed costs a quarter-tank each time
-and four quick taps empty the meter without stacking velocity. Thrust
+**Agreed direction (Bill, 27-28 Dec 2026):** thrust is a stacking
+impulse by default — Bill liked the feel and four taps did not raise the
+player a stupidly high distance — with a velocity/impulse toggle for
+comparison (Options > Testing and desktop debug; impulse adds 5.2 per
+activation, velocity mode sets a 5.2 floor, and a continued hold sustains
+the floor while draining in both modes). Each engagement costs a minimum
+activation charge (playtest default 16 of 100, six taps from full —
+raised from four taps because six-face touches while keeping a combo
+going were tricky), whether tapped or held. The charge includes the
+first activationCost / usageRate seconds of a hold; holding beyond that
+drains at usageRate (42/sec), so a full meter held continuously lasts
+the same ~2.4s as before. Releasing forfeits unused paid burn. Thrust
 cannot engage below the activation cost — the empty lockout comes free —
-and pressing while already rising at or above the thrust velocity neither
-engages nor charges. Regeneration is slow in the air (10/sec) and faster
-in contact with a block (25/sec), so blocks matter as refuelling points;
-later collectibles passed through may restore full thrust. All values are
-debug-tunable playtest defaults. The HUD thrust bar has quarter ticks
-(one activation per segment at the default cost) and turns red below one
-activation charge.
+and in velocity mode pressing while already rising at or above the thrust
+velocity neither engages nor charges. Regeneration is slow in the air
+(10/sec) and faster in contact with a block (25/sec), so blocks matter as
+refuelling points; later collectibles passed through may restore full
+thrust. All values are debug-tunable playtest defaults. The HUD thrust
+bar has activation ticks (one segment per activation charge) and turns
+red below one activation charge.
 
 ### Falling out of the world
 
