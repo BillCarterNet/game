@@ -649,8 +649,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 16:05 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1605.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 16:10 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1610.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting

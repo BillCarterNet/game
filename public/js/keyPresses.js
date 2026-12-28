@@ -1,6 +1,6 @@
-import { gameState } from './gameState.js?v=20261228-1605';
-import { newPlayer } from './newPlayer.js?v=20261228-1605';
-import { isFrontendScreen } from './frontendState.js?v=20261228-1605';
+import { gameState } from './gameState.js?v=20261228-1610';
+import { newPlayer } from './newPlayer.js?v=20261228-1610';
+import { isFrontendScreen } from './frontendState.js?v=20261228-1610';
 
 // Secondary keys only. Movement, thrust and starting/restarting
 // are handled in eventHandlers.js.

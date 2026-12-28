@@ -4,8 +4,8 @@
 // that referenced the old cubemap must be pointed at the new one by the
 // caller (see newPlayer.setEnvironmentForLevel) before rendering again.
 
-import { levels } from './levels.js?v=20261228-1605';
-import { resolveFaceUrl } from './skybox.js?v=20261228-1605';
+import { levels } from './levels.js?v=20261228-1610';
+import { resolveFaceUrl } from './skybox.js?v=20261228-1610';
 
 function environmentKey(level) {
     const name = levels.eMapNameForLevel(level);
