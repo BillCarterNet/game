@@ -84,7 +84,12 @@ function createSkybox(dependencies = {}) {
                         );
                         // Material is created below before this runs;
                         // point it at the loaded texture when ready.
-                        if (materialRef) materialRef.map = texture;
+                        if (materialRef) {
+                            materialRef.map = texture;
+                            // Map was null at first render; force the
+                            // shader to rebuild with the texture.
+                            materialRef.needsUpdate = true;
+                        }
                     });
                     return true;
                 } catch {
