@@ -551,6 +551,15 @@ test('scoring fall breaks combo and applies larger fall penalty', () => {
     const lowFall = lowScoring.applyFall(1);
     assert.equal(lowFall.penalty, 1000);
     assert.equal(lowScoring.getState().bankedScore, -1000);
+
+    // Tutorials: percent and minimum both zero means no penalty at all.
+    const tutorialScoring = createScoringState({
+        ...gameConfig.scoring,
+        fallPenaltyPercent: 0,
+        fallPenaltyMinimum: 0,
+    });
+    assert.equal(tutorialScoring.applyFall(1).penalty, 0);
+    assert.equal(tutorialScoring.getState().bankedScore, 0);
 });
 
 test('scoring finalisation distinguishes trick expiry and goal completion', () => {
@@ -640,8 +649,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 15:35 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1535.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 15:40 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1540.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -1030,6 +1039,7 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
         assert.equal(tutorial.category, 'tutorial');
         assert.equal(tutorial.timeLimitSeconds, null);
         assert.equal(tutorial.fallPenaltyPercent, 0);
+        assert.equal(tutorial.fallPenaltyMinimum, 0);
         assert.deepEqual(
             tutorial.blocks.map((block) => block.type),
             ['start', 'finish']

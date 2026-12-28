@@ -52,6 +52,7 @@ const tutorialOne = {
         requiredEvents: ['checkpointCrossed'],
     },
     fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -79,6 +80,7 @@ const tutorialTwo = {
         requiredEvents: ['checkpointCrossed'],
     },
     fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -354,6 +356,11 @@ function validateLevelDefinition(level) {
     if (!isFiniteNumber(level.fallPenaltyPercent) ||
         level.fallPenaltyPercent < 0) {
         add('fallPenaltyPercent must be a non-negative number');
+    }
+    if (level.fallPenaltyMinimum !== undefined &&
+        (!isFiniteNumber(level.fallPenaltyMinimum) ||
+            level.fallPenaltyMinimum < 0)) {
+        add('fallPenaltyMinimum must be a non-negative number when declared');
     }
     if (!level.spawn || !['x', 'y', 'z'].every(
         (axis) => isFiniteNumber(level.spawn[axis]))) {

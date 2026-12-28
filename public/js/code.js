@@ -247,7 +247,7 @@ function processScoringOutcomes() {
                 untilGameTime: gameState.gameTime +
                     gameConfig.notifications.comboFinishedSeconds,
             };
-        } else if (outcome.type === 'fallPenalty') {
+        } else if (outcome.type === 'fallPenalty' && outcome.penalty > 0) {
             notify(t('notifications.fallPenalty'), 'penalty', -outcome.penalty,
                 `fall:${outcome.timeSeconds}`);
         }
@@ -683,6 +683,8 @@ function resetLevel(startImmediately) {
     scoring = createScoringState({
         ...gameConfig.scoring,
         fallPenaltyPercent: level.fallPenaltyPercent,
+        fallPenaltyMinimum: level.fallPenaltyMinimum ??
+            gameConfig.scoring.fallPenaltyMinimum,
     });
     checkpoints = createCheckpointTracker(level, {
         ...gameConfig.checkpoints,
