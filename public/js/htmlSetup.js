@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261228-1645';
-import { gameConfig } from './gameConfig.js?v=20261228-1645';
-import { buildLabel } from './buildInfo.js?v=20261228-1645';
-import { createRecordStore } from './records.js?v=20261228-1645';
-import { t } from './strings.js?v=20261228-1645';
+import { gameState } from './gameState.js?v=20261228-1650';
+import { gameConfig } from './gameConfig.js?v=20261228-1650';
+import { buildLabel } from './buildInfo.js?v=20261228-1650';
+import { createRecordStore } from './records.js?v=20261228-1650';
+import { t } from './strings.js?v=20261228-1650';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -752,12 +752,18 @@ let htmlSetup = {
                 errorBox.innerText = `ERROR: ${message}`;
             };
             window.addEventListener('error', (event) => {
-                showError(event.message || 'unknown error');
+                const stack = event.error && event.error.stack ?
+                    `\n${event.error.stack.split('\n').slice(0, 4)
+                        .join('\n')}` : '';
+                showError(`${event.message || 'unknown error'}${stack}`);
             });
             window.addEventListener('unhandledrejection', (event) => {
                 const reason = event.reason;
-                showError(reason && reason.message ?
-                    reason.message : String(reason));
+                const stack = reason && reason.stack ?
+                    `\n${reason.stack.split('\n').slice(0, 4)
+                        .join('\n')}` : '';
+                showError(`${reason && reason.message ?
+                    reason.message : String(reason)}${stack}`);
             });
         }
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');

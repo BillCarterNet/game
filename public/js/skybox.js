@@ -3,7 +3,7 @@
 // by unload(), so switching levels (or reloading the same level) does not
 // leak geometries, materials or textures.
 
-import { levels } from './levels.js?v=20261228-1645';
+import { levels } from './levels.js?v=20261228-1650';
 
 const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
 

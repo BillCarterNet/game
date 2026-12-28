@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261228-1645';
-import { cssSetup } from './cssSetup.js?v=20261228-1645';
-import { keyPresses } from './keyPresses.js?v=20261228-1645';
-import { gameConfig } from './gameConfig.js?v=20261228-1645';
-import { levels } from './levels.js?v=20261228-1645';
-import { skybox } from './skybox.js?v=20261228-1645';
-import { newGround } from './newGround.js?v=20261228-1645';
-import { gameState } from './gameState.js?v=20261228-1645';
-import { debug } from './debug.js?v=20261228-1645';
-import { gameCamera } from './gameCamera.js?v=20261228-1645';
-import { hud } from './hud.js?v=20261228-1645';
-import { t } from './strings.js?v=20261228-1645';
-import { newPlayer } from './newPlayer.js?v=20261228-1645';
-import { eventHandlers } from './eventHandlers.js?v=20261228-1645';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1645';
-import { createScoringState } from './scoring.js?v=20261228-1645';
-import { createRotationTracker } from './rotation.js?v=20261228-1645';
+import { htmlSetup } from './htmlSetup.js?v=20261228-1650';
+import { cssSetup } from './cssSetup.js?v=20261228-1650';
+import { keyPresses } from './keyPresses.js?v=20261228-1650';
+import { gameConfig } from './gameConfig.js?v=20261228-1650';
+import { levels } from './levels.js?v=20261228-1650';
+import { skybox } from './skybox.js?v=20261228-1650';
+import { newGround } from './newGround.js?v=20261228-1650';
+import { gameState } from './gameState.js?v=20261228-1650';
+import { debug } from './debug.js?v=20261228-1650';
+import { gameCamera } from './gameCamera.js?v=20261228-1650';
+import { hud } from './hud.js?v=20261228-1650';
+import { t } from './strings.js?v=20261228-1650';
+import { newPlayer } from './newPlayer.js?v=20261228-1650';
+import { eventHandlers } from './eventHandlers.js?v=20261228-1650';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1650';
+import { createScoringState } from './scoring.js?v=20261228-1650';
+import { createRotationTracker } from './rotation.js?v=20261228-1650';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261228-1645';
-import { createAwardTracker } from './awards.js?v=20261228-1645';
-import { createCheckpointTracker } from './checkpoints.js?v=20261228-1645';
-import { createRecordStore, validateLevel } from './records.js?v=20261228-1645';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1645';
-import { frontend } from './frontend.js?v=20261228-1645';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1645';
-import { createProgressionStore } from './progression.js?v=20261228-1645';
-import { createAchievementStore } from './achievements.js?v=20261228-1645';
-import { createSettingsStore } from './settings.js?v=20261228-1645';
+} from './notifications.js?v=20261228-1650';
+import { createAwardTracker } from './awards.js?v=20261228-1650';
+import { createCheckpointTracker } from './checkpoints.js?v=20261228-1650';
+import { createRecordStore, validateLevel } from './records.js?v=20261228-1650';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1650';
+import { frontend } from './frontend.js?v=20261228-1650';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1650';
+import { createProgressionStore } from './progression.js?v=20261228-1650';
+import { createAchievementStore } from './achievements.js?v=20261228-1650';
+import { createSettingsStore } from './settings.js?v=20261228-1650';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261228-1645';
+} from './loadingScreen.js?v=20261228-1650';
 
 // Set up page
 htmlSetup.addHtml();
