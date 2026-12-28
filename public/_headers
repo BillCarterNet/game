@@ -1,0 +1,9 @@
+# Always revalidate code and markup: without this, browsers can serve
+# a mix of old and new JS modules after a deploy (new build badge,
+# old game logic), which has bitten playtesting more than once.
+/
+  Cache-Control: no-cache
+/js/*
+  Cache-Control: no-cache
+/css/*
+  Cache-Control: no-cache
