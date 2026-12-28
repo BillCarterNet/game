@@ -827,3 +827,17 @@ div#messageArea.titleScreen h1 {
         height: 100dvh;
     }
 }
+
+/* Debug teleport button, only in the DOM with ?teleport=1. */
+.teleportGoalButton {
+    position: absolute;
+    top: 96px;
+    right: 8px;
+    z-index: 60;
+    padding: 10px 12px;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    background: rgba(180, 0, 0, 0.75);
+    color: #fff;
+    font-weight: 700;
+}

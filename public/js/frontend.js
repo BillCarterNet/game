@@ -3,7 +3,7 @@
 // change only, never per frame. All player-facing text comes from
 // strings.js; actions are reported to code.js, which owns transitions.
 
-import { t } from './strings.js?v=20261228-1615';
+import { t } from './strings.js?v=20261228-1620';
 
 let root = null;
 let onAction = null;

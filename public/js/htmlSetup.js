@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261228-1615';
-import { gameConfig } from './gameConfig.js?v=20261228-1615';
-import { buildLabel } from './buildInfo.js?v=20261228-1615';
-import { createRecordStore } from './records.js?v=20261228-1615';
-import { t } from './strings.js?v=20261228-1615';
+import { gameState } from './gameState.js?v=20261228-1620';
+import { gameConfig } from './gameConfig.js?v=20261228-1620';
+import { buildLabel } from './buildInfo.js?v=20261228-1620';
+import { createRecordStore } from './records.js?v=20261228-1620';
+import { t } from './strings.js?v=20261228-1620';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -383,6 +383,13 @@ function populateTuningControls(container) {
         window.dispatchEvent(new CustomEvent('block:reload-level'));
     });
     section.appendChild(reloadLevel);
+    const teleportGoal = document.createElement('button');
+    teleportGoal.type = 'button';
+    teleportGoal.innerText = 'Teleport to goal';
+    teleportGoal.addEventListener('click', function() {
+        window.dispatchEvent(new CustomEvent('block:teleport-goal'));
+    });
+    section.appendChild(teleportGoal);
     container.appendChild(section);
 }
 
@@ -716,6 +723,23 @@ let htmlSetup = {
         // shown for a few seconds when play starts.
         addDivToDiv('gameArea', 'levelIntro', 'levelIntro');
         document.getElementById('levelIntro').hidden = true;
+        // Debug teleport button for automated browser checks on
+        // touch viewports (desktop debug is hidden there): only
+        // shown when the URL carries ?teleport=1.
+        if (new URLSearchParams(window.location.search)
+            .get('teleport') === '1') {
+            const teleportButton = document.createElement('button');
+            teleportButton.type = 'button';
+            teleportButton.id = 'teleportGoalButton';
+            teleportButton.className = 'teleportGoalButton';
+            teleportButton.innerText = 'TELEPORT TO GOAL';
+            teleportButton.addEventListener('click', function() {
+                window.dispatchEvent(
+                    new CustomEvent('block:teleport-goal'));
+            });
+            document.getElementById('gameArea')
+                .appendChild(teleportButton);
+        }
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(
             gameConfig.build,

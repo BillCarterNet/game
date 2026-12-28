@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261228-1615';
-import { cssSetup } from './cssSetup.js?v=20261228-1615';
-import { keyPresses } from './keyPresses.js?v=20261228-1615';
-import { gameConfig } from './gameConfig.js?v=20261228-1615';
-import { levels } from './levels.js?v=20261228-1615';
-import { skybox } from './skybox.js?v=20261228-1615';
-import { newGround } from './newGround.js?v=20261228-1615';
-import { gameState } from './gameState.js?v=20261228-1615';
-import { debug } from './debug.js?v=20261228-1615';
-import { gameCamera } from './gameCamera.js?v=20261228-1615';
-import { hud } from './hud.js?v=20261228-1615';
-import { t } from './strings.js?v=20261228-1615';
-import { newPlayer } from './newPlayer.js?v=20261228-1615';
-import { eventHandlers } from './eventHandlers.js?v=20261228-1615';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1615';
-import { createScoringState } from './scoring.js?v=20261228-1615';
-import { createRotationTracker } from './rotation.js?v=20261228-1615';
+import { htmlSetup } from './htmlSetup.js?v=20261228-1620';
+import { cssSetup } from './cssSetup.js?v=20261228-1620';
+import { keyPresses } from './keyPresses.js?v=20261228-1620';
+import { gameConfig } from './gameConfig.js?v=20261228-1620';
+import { levels } from './levels.js?v=20261228-1620';
+import { skybox } from './skybox.js?v=20261228-1620';
+import { newGround } from './newGround.js?v=20261228-1620';
+import { gameState } from './gameState.js?v=20261228-1620';
+import { debug } from './debug.js?v=20261228-1620';
+import { gameCamera } from './gameCamera.js?v=20261228-1620';
+import { hud } from './hud.js?v=20261228-1620';
+import { t } from './strings.js?v=20261228-1620';
+import { newPlayer } from './newPlayer.js?v=20261228-1620';
+import { eventHandlers } from './eventHandlers.js?v=20261228-1620';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1620';
+import { createScoringState } from './scoring.js?v=20261228-1620';
+import { createRotationTracker } from './rotation.js?v=20261228-1620';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261228-1615';
-import { createAwardTracker } from './awards.js?v=20261228-1615';
-import { createCheckpointTracker } from './checkpoints.js?v=20261228-1615';
-import { createRecordStore, validateLevel } from './records.js?v=20261228-1615';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1615';
-import { frontend } from './frontend.js?v=20261228-1615';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1615';
-import { createProgressionStore } from './progression.js?v=20261228-1615';
-import { createAchievementStore } from './achievements.js?v=20261228-1615';
-import { createSettingsStore } from './settings.js?v=20261228-1615';
+} from './notifications.js?v=20261228-1620';
+import { createAwardTracker } from './awards.js?v=20261228-1620';
+import { createCheckpointTracker } from './checkpoints.js?v=20261228-1620';
+import { createRecordStore, validateLevel } from './records.js?v=20261228-1620';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1620';
+import { frontend } from './frontend.js?v=20261228-1620';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1620';
+import { createProgressionStore } from './progression.js?v=20261228-1620';
+import { createAchievementStore } from './achievements.js?v=20261228-1620';
+import { createSettingsStore } from './settings.js?v=20261228-1620';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261228-1615';
+} from './loadingScreen.js?v=20261228-1620';
 
 // Set up page
 htmlSetup.addHtml();
@@ -463,6 +463,23 @@ window.addEventListener('block:reload-level', function() {
         button.innerText =
             `Level reloaded (${gameState.loadedLevelId}, load ${gameState.levelLoadCount})`;
     }
+});
+
+// Debug teleport to the goal (Bill, 28 Dec 2026): browser checks
+// cannot thrust reliably enough to finish levels, so drop the slab
+// onto the finish block and let the normal finish trigger complete
+// the level. Wired to the desktop debug Tuning tab and, for
+// touch-viewport checks, an in-game button shown only with
+// ?teleport=1 in the URL. Input scripts that play levels properly
+// are the long-term replacement.
+window.addEventListener('block:teleport-goal', function() {
+    if (!gameState.gameRunning) return;
+    const finish = currentLevel().blocks.find(
+        (block) => block.type === 'finish');
+    if (!finish) return;
+    newPlayer.reset(
+        {x: finish.x, y: finish.top + 2, z: finish.z}, false);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
 });
 
 function frontendContext() {
