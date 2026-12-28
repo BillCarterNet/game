@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261228-1550';
-import { cssSetup } from './cssSetup.js?v=20261228-1550';
-import { keyPresses } from './keyPresses.js?v=20261228-1550';
-import { gameConfig } from './gameConfig.js?v=20261228-1550';
-import { levels } from './levels.js?v=20261228-1550';
-import { skybox } from './skybox.js?v=20261228-1550';
-import { newGround } from './newGround.js?v=20261228-1550';
-import { gameState } from './gameState.js?v=20261228-1550';
-import { debug } from './debug.js?v=20261228-1550';
-import { gameCamera } from './gameCamera.js?v=20261228-1550';
-import { hud } from './hud.js?v=20261228-1550';
-import { t } from './strings.js?v=20261228-1550';
-import { newPlayer } from './newPlayer.js?v=20261228-1550';
-import { eventHandlers } from './eventHandlers.js?v=20261228-1550';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1550';
-import { createScoringState } from './scoring.js?v=20261228-1550';
-import { createRotationTracker } from './rotation.js?v=20261228-1550';
+import { htmlSetup } from './htmlSetup.js?v=20261228-1555';
+import { cssSetup } from './cssSetup.js?v=20261228-1555';
+import { keyPresses } from './keyPresses.js?v=20261228-1555';
+import { gameConfig } from './gameConfig.js?v=20261228-1555';
+import { levels } from './levels.js?v=20261228-1555';
+import { skybox } from './skybox.js?v=20261228-1555';
+import { newGround } from './newGround.js?v=20261228-1555';
+import { gameState } from './gameState.js?v=20261228-1555';
+import { debug } from './debug.js?v=20261228-1555';
+import { gameCamera } from './gameCamera.js?v=20261228-1555';
+import { hud } from './hud.js?v=20261228-1555';
+import { t } from './strings.js?v=20261228-1555';
+import { newPlayer } from './newPlayer.js?v=20261228-1555';
+import { eventHandlers } from './eventHandlers.js?v=20261228-1555';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1555';
+import { createScoringState } from './scoring.js?v=20261228-1555';
+import { createRotationTracker } from './rotation.js?v=20261228-1555';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261228-1550';
-import { createAwardTracker } from './awards.js?v=20261228-1550';
-import { createCheckpointTracker } from './checkpoints.js?v=20261228-1550';
-import { createRecordStore, validateLevel } from './records.js?v=20261228-1550';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1550';
-import { frontend } from './frontend.js?v=20261228-1550';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1550';
-import { createProgressionStore } from './progression.js?v=20261228-1550';
-import { createAchievementStore } from './achievements.js?v=20261228-1550';
-import { createSettingsStore } from './settings.js?v=20261228-1550';
+} from './notifications.js?v=20261228-1555';
+import { createAwardTracker } from './awards.js?v=20261228-1555';
+import { createCheckpointTracker } from './checkpoints.js?v=20261228-1555';
+import { createRecordStore, validateLevel } from './records.js?v=20261228-1555';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1555';
+import { frontend } from './frontend.js?v=20261228-1555';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1555';
+import { createProgressionStore } from './progression.js?v=20261228-1555';
+import { createAchievementStore } from './achievements.js?v=20261228-1555';
+import { createSettingsStore } from './settings.js?v=20261228-1555';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261228-1550';
+} from './loadingScreen.js?v=20261228-1555';
 
 // Set up page
 htmlSetup.addHtml();
@@ -84,6 +84,10 @@ let respawnPosition = null;
 let preStepPlayerState = null;
 
 let scoring = createScoringState(gameConfig.scoring);
+// Per-level fall penalty, reapplied every frame alongside the global
+// scoring config so live debug tuning cannot overwrite it (tutorials
+// declare zero percent and zero minimum).
+let levelFallPenalty = {percent: null, minimum: null};
 const recordStore = createRecordStore(window.localStorage);
 const progressionStore = createProgressionStore(
     window.localStorage, levels.listLevels());
@@ -680,11 +684,15 @@ function resetLevel(startImmediately) {
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
     gameState.newRecordFields = [];
+    levelFallPenalty = {
+        percent: level.fallPenaltyPercent,
+        minimum: level.fallPenaltyMinimum ??
+            gameConfig.scoring.fallPenaltyMinimum,
+    };
     scoring = createScoringState({
         ...gameConfig.scoring,
-        fallPenaltyPercent: level.fallPenaltyPercent,
-        fallPenaltyMinimum: level.fallPenaltyMinimum ??
-            gameConfig.scoring.fallPenaltyMinimum,
+        fallPenaltyPercent: levelFallPenalty.percent,
+        fallPenaltyMinimum: levelFallPenalty.minimum,
     });
     checkpoints = createCheckpointTracker(level, {
         ...gameConfig.checkpoints,
@@ -1074,7 +1082,13 @@ let renderFrame = function () {
             deltaTime = 0;
         }
     }
-    scoring.updateConfig(gameConfig.scoring);
+    scoring.updateConfig({
+        ...gameConfig.scoring,
+        fallPenaltyPercent: levelFallPenalty.percent ??
+            gameConfig.scoring.fallPenaltyPercent,
+        fallPenaltyMinimum: levelFallPenalty.minimum ??
+            gameConfig.scoring.fallPenaltyMinimum,
+    });
     awards.updateOptions(gameConfig.awards);
     gameState.gameTimeDelta = deltaTime;
     gameState.gameTime += deltaTime;
