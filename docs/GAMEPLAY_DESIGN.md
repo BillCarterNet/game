@@ -80,6 +80,18 @@ thrust. All values are debug-tunable playtest defaults. The HUD thrust
 bar has activation ticks (one segment per activation charge) and turns
 red below one activation charge.
 
+### Spawn drop
+
+**Agreed direction (Bill, 28 Dec 2026):** the odd drop on spawn is a
+feature. The player spawns a little above the start block with a
+downward velocity (playtest default 8, `gameConfig.player.spawn.
+downwardVelocity`, debug-tunable) so landing is an impact that starts a
+combo — get moving to keep it alive before stable landing banks it.
+Level start/restart only, not fall respawn. Impact awards use total
+impulse across contact points (a flat landing spreads impulse, so the
+per-point maximum almost never reached the 750 threshold); a gentle
+drop stays below threshold, the spawn slam scores modestly.
+
 ### Falling out of the world
 
 **Agreed decisions:**

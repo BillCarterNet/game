@@ -634,8 +634,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 11:00 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1100.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 11:40 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1140.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -759,6 +759,15 @@ test('impact awards are uncapped above threshold and stable landing waits', () =
     assert.equal(awards.impactAward({maxImpulse: 749}), null);
     assert.equal(awards.impactAward({maxImpulse: 1750}).basePoints, 500);
     assert.equal(awards.impactAward({maxImpulse: 10750}).basePoints, 5000);
+    // Flat landings spread impulse across contact points: the award
+    // uses total impulse, so the spawn drop (max ~300, total ~1033
+    // measured headlessly) scores, while a gentle drop (total ~617)
+    // stays below threshold.
+    assert.equal(awards.impactAward({maxImpulse: 178, totalImpulse: 617}), null);
+    assert.equal(
+        awards.impactAward({maxImpulse: 299, totalImpulse: 1033}).basePoints,
+        142
+    );
     const still = {
         hasContact: true, linearSpeed: 0.1, angularSpeed: 0.1,
     };
@@ -1531,6 +1540,14 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     const css = read('public/css/game.css');
     assert.ok(css.includes('.thrustIndicator'));
     assert.ok(!css.includes('.hudThrustMeter'));
+    // Thrust bar is the same height as the combo timer bar (7px).
+    const thrustCss = css.slice(css.indexOf('.thrustIndicator #thrustBarContainer'));
+    assert.ok(thrustCss.slice(0, 200).includes('height: 7px'));
+    assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
+    // Spawn drop: downward velocity on level start only.
+    assert.ok(code.includes('gameConfig.player.spawn.downwardVelocity'));
+    assert.ok(code.includes('startImmediately ?'));
+    assert.equal(gameConfig.player.spawn.downwardVelocity, 8);
     // Horizontal-axis spin is implemented in the motion update.
     const ground = read('public/js/newGround.js');
     assert.ok(ground.includes("motion.spin === 'x'"));

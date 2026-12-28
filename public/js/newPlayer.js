@@ -293,7 +293,7 @@ let newPlayer = {
 
     },
 
-    reset: function(position, resetThrust) {
+    reset: function(position, resetThrust, downwardVelocity = 0) {
 
         const pos = position || spawnPosition();
         const transform = new Ammo.btTransform();
@@ -309,7 +309,7 @@ let newPlayer = {
         Ammo.destroy(transform);
 
         playerPhysics.clearForces();
-        setVelocity(0, 0, 0);
+        setVelocity(0, -Math.max(0, downwardVelocity || 0), 0);
         const angularVelocity = new Ammo.btVector3(0, 0, 0);
         playerPhysics.setAngularVelocity(angularVelocity);
         Ammo.destroy(angularVelocity);

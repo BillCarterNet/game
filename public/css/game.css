@@ -607,7 +607,8 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .thrustIndicator[hidden] { display: none !important; }
 .thrustIndicator #thrustBarContainer {
     flex: 1;
-    height: 12px;
+    /* Same height as the combo timer bar (.comboSideTimer). */
+    height: 7px;
     border: 1px solid rgba(255,255,255,0.85);
     background-color: rgba(0,0,0,0.55);
     position: relative;

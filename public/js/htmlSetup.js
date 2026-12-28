@@ -6,6 +6,7 @@ import { t } from './strings.js';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
+    spawn: gameConfig.player.spawn,
     scoring: gameConfig.scoring,
     awards: gameConfig.awards,
     notifications: gameConfig.notifications,
@@ -253,6 +254,7 @@ function populateTuningControls(container) {
         ['Fall penalty %', () => gameConfig.scoring.fallPenaltyPercent, v => gameConfig.scoring.fallPenaltyPercent = v, 0, 50, 1],
         ['Fall penalty minimum', () => gameConfig.scoring.fallPenaltyMinimum, v => gameConfig.scoring.fallPenaltyMinimum = v, 0, 5000, 100],
         ['Respawn lockout (s)', () => gameConfig.respawn.lockoutSeconds, v => gameConfig.respawn.lockoutSeconds = v, 0, 3, 0.1],
+        ['Spawn drop velocity (next start)', () => gameConfig.player.spawn.downwardVelocity, v => gameConfig.player.spawn.downwardVelocity = v, 0, 20, 0.5],
         ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
         ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
         ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
@@ -294,6 +296,7 @@ function populateTuningControls(container) {
     resetTuning.innerText = 'Reset tuning to defaults';
     resetTuning.addEventListener('click', function() {
         Object.assign(gameConfig.player.thrust, tuningDefaults.thrust);
+        Object.assign(gameConfig.player.spawn, tuningDefaults.spawn);
         Object.assign(gameConfig.scoring, tuningDefaults.scoring);
         Object.assign(gameConfig.awards, tuningDefaults.awards);
         Object.assign(gameConfig.notifications, tuningDefaults.notifications);

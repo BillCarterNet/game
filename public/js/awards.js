@@ -95,7 +95,11 @@ function createAwardTracker(options = {}) {
     }
 
     function impactAward(event = {}) {
-        const impulse = event.maxImpulse || 0;
+        // Total impulse across contact points is the physical impact;
+        // the per-point maximum depends on how the contact patch
+        // splits, so a flat hard landing (e.g. the spawn drop) would
+        // almost never reach the threshold on max alone.
+        const impulse = event.totalImpulse || event.maxImpulse || 0;
         if (impulse < impactMinImpulse) {
             return null;
         }

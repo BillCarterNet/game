@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '28 Dec',
-        timeLabel: '11:00',
+        timeLabel: '11:40',
         dateCompact: '20261228',
-        timeCompact: '1100',
+        timeCompact: '1140',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -140,6 +140,16 @@ let gameConfig = {
 
     player: {
 
+        spawn: {
+
+            // Deliberate spawn drop (Bill, 28 Dec 2026): the player
+            // spawns a little above the start block with this downward
+            // velocity, so landing is an impact that starts a combo.
+            // Level start/restart only, not fall respawn. Playtest
+            // default, debug-tunable; 0 restores a gentle drop.
+            downwardVelocity: 8,
+
+        },
 
         thrust: {
 

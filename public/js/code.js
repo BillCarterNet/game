@@ -694,7 +694,14 @@ function resetLevel(startImmediately) {
     gameState.collisionImpulseMax = 0;
     displayedMessageState = null;
 
-    newPlayer.reset(level.spawn, true);
+    // Spawn drop only when play actually starts (not behind the
+    // title/menu, and not on fall respawn): landing impact starts
+    // the combo, so get moving to keep it alive.
+    newPlayer.reset(
+        level.spawn,
+        true,
+        startImmediately ? gameConfig.player.spawn.downwardVelocity : 0
+    );
     scoring.reset();
     lastScoringOutcome = null;
     comboFinishedDisplay = null;
