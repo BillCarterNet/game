@@ -9,8 +9,9 @@ timer runs out. Completing E1 unlocks **E2 Sideways**, a 90-second lateral
 route with two checkpoints in a woodland skybox. Level select is drawn from
 the level catalogue, progression and per-level records persist in the
 browser, and Options > Testing offers Unlock all levels and Reset progress
-for playtesting. The blue blocks are checkpoints; pale-blue blocks are
-slippery and purple blocks are bouncy.
+for playtesting. The blue blocks are checkpoints. E1's blocks are all
+normal type, widely spaced and angled up to 45 degrees; E2 still has
+pale-blue slippery and purple bouncy blocks.
 Several platforms are angled, the coloured blocks use reflective
 environment mapping, and the player slab can tip when its centre of
 gravity moves beyond an edge.

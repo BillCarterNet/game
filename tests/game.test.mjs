@@ -628,8 +628,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 00:44 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.0044.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 00:52 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.0052.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -941,8 +941,12 @@ test('level validation defaults mode version and fall penalty', () => {
     assert.equal(levelOne.mode, undefined);
     assert.equal(completionMode(levelOne), 'goal');
     assert.equal(validateLevel(levelOne).mode, 'goal');
-    assert.equal(levelOne.version, 3);
+    assert.equal(levelOne.version, 4);
     assert.equal(levelOne.faceTouches, 'all');
+    assert.ok(levelOne.blocks.every((block) =>
+        ['start', 'checkpoint', 'finish', 'normal'].includes(block.type)));
+    assert.ok(levelOne.blocks.some((block) =>
+        Math.abs(block.rotationX || block.rotationZ || 0) >= 45));
     // A null timer (tutorial structure) must not gain a default timer.
     assert.equal(validateLevel({
         category: 'tutorial',

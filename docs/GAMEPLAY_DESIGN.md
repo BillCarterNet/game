@@ -282,8 +282,10 @@ Design requirements:
   Default is normal blocks only; E1 experiments with **all blocks except
   start, checkpoint and finish** (Bill, 28 Dec 2026 — high combo counts
   were hard to reach with only two face-scoring blocks, and most E1/E2
-  blocks did nothing). E1 block angles were also steepened and its level
-  version bumped to 3, so v2 records show as old-version.
+  blocks did nothing). Bill liked it, so E1 was then spaced ~12% wider,
+  every non-special block made normal type, angles raised to 18-45
+  degrees, timer scaled to 84s and level version bumped to 4, so earlier
+  records show as old-version.
 - Face contact should be lenient: if the player thinks they touched the
   face, it should normally count. No high minimum impact speed or long
   contact duration is intended.
