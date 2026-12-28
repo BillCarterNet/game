@@ -604,8 +604,6 @@ function writePlayerArea(state) {
                     }
                     text += recordRow(t('records.bestCombo'), fmt(breakdown.bestBankedComboPoints),
                         fmt(record.bestBankedComboPoints), 'bestBankedComboPoints');
-                    text += recordRow(t('records.mostComboActions'), fmt(breakdown.highestBankedComboActions),
-                        fmt(record.highestBankedComboActions), 'highestBankedComboActions');
                     text += recordRow(t('records.highestMultiplier'),
                         t('completion.multiplier', {value: breakdown.highestBankedMultiplier || 0}),
                         t('completion.multiplier', {value: record.highestBankedMultiplier ?? 0}),

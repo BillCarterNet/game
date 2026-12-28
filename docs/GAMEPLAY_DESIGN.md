@@ -771,14 +771,12 @@ For goal-based levels, records include:
 - Highest final score.
 - Fastest completion time.
 - Best combo by multiplied banked points.
-- Highest combo by number of scoring actions.
 - Highest banked multiplier.
 
 For trick levels, equivalent records reflect the fixed time limit:
 
 - Highest final score.
 - Best combo by multiplied banked points.
-- Highest combo by number of scoring actions.
 - Highest banked multiplier.
 - Fastest completion time does not apply because the level cannot be ended
   early and always runs to timer expiry.

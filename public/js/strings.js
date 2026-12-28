@@ -151,7 +151,6 @@ export const strings = {
         totalScore: 'Total score',
         fastestTime: 'Fastest time',
         bestCombo: 'Best combo',
-        mostComboActions: 'Most combo actions',
         highestMultiplier: 'Highest multiplier',
         new: '(new) ',
         old: '(old) ',
