@@ -1,4 +1,4 @@
-import {gameConfig} from './gameConfig.js?v=20261228-1610';
+import {gameConfig} from './gameConfig.js?v=20261228-1615';
 
 function addRule(selector, rule) {
 
@@ -41,15 +41,6 @@ function addGameArea() {
     addRule('div.gameArea', 'margin: 0 auto;');
     addRule('div.gameArea', 'overflow: hidden;');
     addRule('div.gameArea', 'background-image: url("../images/background.jpg");');
-    // Portrait phones are taller than the 720px desktop cap, which
-    // left a dead strip under the game view; use the full height.
-    const stylesheet = document.getElementById('gameCss');
-    if (stylesheet && stylesheet.sheet && stylesheet.sheet.insertRule) {
-        stylesheet.sheet.insertRule(
-            '@media (orientation: portrait) { div.gameArea { height: 100dvh; } }',
-            stylesheet.sheet.cssRules.length
-        );
-    }
 
 }
 

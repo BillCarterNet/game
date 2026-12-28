@@ -817,3 +817,13 @@ div#messageArea.titleScreen h1 {
 /* Level-switch cover: boot loading styles without the logo. */
 .levelLoadingScreen { z-index: 90; }
 .levelLoadingScreen[hidden] { display: none !important; }
+
+/* Portrait phones are taller than the 720px desktop cap cssSetup
+   applies to the game area, which left a dead strip under the game
+   view; use the full height. Higher specificity than the runtime
+   div.gameArea rule so it wins regardless of rule order. */
+@media (orientation: portrait) {
+    body div.gameArea {
+        height: 100dvh;
+    }
+}

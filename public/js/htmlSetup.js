@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261228-1610';
-import { gameConfig } from './gameConfig.js?v=20261228-1610';
-import { buildLabel } from './buildInfo.js?v=20261228-1610';
-import { createRecordStore } from './records.js?v=20261228-1610';
-import { t } from './strings.js?v=20261228-1610';
+import { gameState } from './gameState.js?v=20261228-1615';
+import { gameConfig } from './gameConfig.js?v=20261228-1615';
+import { buildLabel } from './buildInfo.js?v=20261228-1615';
+import { createRecordStore } from './records.js?v=20261228-1615';
+import { t } from './strings.js?v=20261228-1615';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
