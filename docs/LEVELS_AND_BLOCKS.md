@@ -25,8 +25,7 @@ Each level needs:
 - `environment` / `environmentFormat` — skybox and environment-map name
   and file extension. Assets are the six faces
   `public/images/environment_map/<name>_<ft|bk|up|dn|rt|lf>.<format>`.
-  Existing sets: `arid` (png, E1), `wood` (jpg, E2), `space` (png,
-  unused yet).
+  Existing sets: `space` (png, E1), `arid` (png, E2), `wood` (jpg, E3).
 - `timeLimitSeconds` — or `null` for no timer (tutorials).
 - `completion` — compositional criteria, no level-type field:
   `{requiresGoal, minimumScore, minimumCombo, requiredEvents}`. Every
@@ -34,7 +33,7 @@ Each level needs:
   and register a high score). Semantics for minimum score/combo and
   required-event sequences are still open — see
   `GAMEPLAY_OUTSTANDING_QUESTIONS.md` — so until they are settled, new
-  levels should use goal-only criteria like E1/E2.
+  levels should use goal-only criteria like E1-E3.
 - `fallPenaltyPercent`, `spawn` (`{x, y, z}` above the start block).
 - `blocks` — see below. Exactly one `start` and, for goal levels, one
   `finish`; checkpoints optional and any-order.
@@ -86,7 +85,7 @@ Current types (`public/js/newGround.js` styles): `start`, `normal`,
    state reset on level load/respawn; kinematic bodies must carry the
    player plausibly (friction) rather than sliding out from under them.
 3. Gameplay interaction: does contact score (face awards are currently
-   per-level `faceTouches` eligibility — E1 is 'all' except
+   per-level `faceTouches` eligibility — E1/E2 are 'all' except
    start/checkpoint/finish, default 'normal' — decide per type/level),
    does it emit events for
    achievements/tutorials, how does it interact with combos, checkpoints

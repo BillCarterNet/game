@@ -109,11 +109,16 @@ export const strings = {
     },
     levels: {
         E1: {
-            description: 'The first easy level: cross the blocks to the finish.',
+            description: 'Three flat blocks in space. A gentle start.',
             objective: 'Reach the gold finish block before the timer runs out.',
-            intro: 'Cross the blocks and reach the gold finish before time runs out. Falling breaks your combo and costs points.',
+            intro: 'Cross the three blocks and reach the gold finish. Thrust gives an impulse; landing refills it faster.',
         },
         E2: {
+            description: 'Widely spaced angled blocks, up to 45 degrees, with one checkpoint.',
+            objective: 'Reach the gold finish block before the timer runs out.',
+            intro: 'Every block can score face touches. Mind the steep angles.',
+        },
+        E3: {
             description: 'A sideways route through the woodland skybox, with two checkpoints.',
             objective: 'Reach the gold finish block before the timer runs out.',
             intro: 'The route swings left and right this time. Watch the slippery block after the first checkpoint.',

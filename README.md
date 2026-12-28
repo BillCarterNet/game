@@ -3,15 +3,16 @@
 A browser platform game built with Three.js and Ammo.js.
 
 **Block v0.3** adds an arcade front end (title screen, main menu, level
-select, achievements and options) and a second level. **E1 First Steps** is a
-course of twelve blocks; reach the gold finish block before the 75-second
-timer runs out. Completing E1 unlocks **E2 Sideways**, a 90-second lateral
-route with two checkpoints in a woodland skybox. Level select is drawn from
-the level catalogue, progression and per-level records persist in the
-browser, and Options > Testing offers Unlock all levels and Reset progress
-for playtesting. The blue blocks are checkpoints. E1's blocks are all
-normal type, widely spaced and angled up to 45 degrees; E2 still has
-pale-blue slippery and purple bouncy blocks.
+select, achievements and options). On `development` there are now three
+Easy levels: **E1 First Steps**, three flat normal blocks in a space
+skybox with no checkpoint (45 seconds); **E2 Steeper Steps**, twelve
+widely spaced all-normal blocks angled up to 45 degrees with one
+checkpoint (84 seconds); and **E3 Sideways**, a 90-second lateral route
+with two checkpoints, slippery and bouncy blocks in a woodland skybox.
+Levels unlock sequentially. Level select is drawn from the level
+catalogue, progression and per-level records persist in the browser, and
+Options > Testing offers Unlock all levels and Reset progress for
+playtesting. The blue blocks are checkpoints.
 Several platforms are angled, the coloured blocks use reflective
 environment mapping, and the player slab can tip when its centre of
 gravity moves beyond an edge.

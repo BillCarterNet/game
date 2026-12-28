@@ -26,19 +26,55 @@ const categoryByPrefix = new Map(levelCategories.map((category) => [
 
 const levelOne = {
     id: 'E1',
+    // Records identity is the legacy number, kept with each level when
+    // ids shift: new E1 takes number 3, old E1 (now E2) keeps 1 and
+    // old E2 (now E3) keeps 2, so existing records stay with their level.
+    number: 3,
+    name: 'First Steps',
+    category: 'easy',
+    difficulty: 'easy',
+    version: 1,
+    faceTouches: 'all',
+    descriptionKey: 'levels.E1.description',
+    objectiveKey: 'levels.E1.objective',
+    introKey: 'levels.E1.intro',
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: 45,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    },
+    fallPenaltyPercent: 10,
+    spawn: {x: 0, y: 2, z: 3},
+    // Deliberately minimal (Bill, 28 Dec 2026): start, three flat
+    // normal blocks, finish. No checkpoint, no rotation.
+    blocks: [
+        {id: 'start', x: 0,  z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'normal-1', x: 0,  z: -11, width: 7, depth: 7, top: 0, type: 'normal'},
+        {id: 'normal-2', x: 4,  z: -21, width: 6, depth: 6, top: 1, type: 'normal'},
+        {id: 'normal-3', x: -2, z: -31, width: 6, depth: 6, top: 2, type: 'normal'},
+        {id: 'finish', x: 0,  z: -42, width: 9, depth: 9, top: 2, type: 'finish'},
+    ],
+};
+
+const levelTwo = {
+    id: 'E2',
     // Legacy numeric identity: existing records are stored under
     // block.records.level1.v2 and must not be orphaned by the E1 id.
     number: 1,
-    name: 'First Steps',
+    name: 'Steeper Steps',
     category: 'easy',
     difficulty: 'easy',
     // Version 4: spaced ~12% wider, all-normal blocks, angles to 45
     // degrees (28 Dec 2026); earlier records load as old-version.
     version: 4,
     faceTouches: 'all',
-    descriptionKey: 'levels.E1.description',
-    objectiveKey: 'levels.E1.objective',
-    introKey: 'levels.E1.intro',
+    descriptionKey: 'levels.E2.description',
+    objectiveKey: 'levels.E2.objective',
+    introKey: 'levels.E2.intro',
     environment: 'arid',
     environmentFormat: 'png',
     timeLimitSeconds: 84,
@@ -68,16 +104,16 @@ const levelOne = {
     ],
 };
 
-const levelTwo = {
-    id: 'E2',
+const levelThree = {
+    id: 'E3',
     number: 2,
     name: 'Sideways',
     category: 'easy',
     difficulty: 'easy',
     version: 1,
-    descriptionKey: 'levels.E2.description',
-    objectiveKey: 'levels.E2.objective',
-    introKey: 'levels.E2.intro',
+    descriptionKey: 'levels.E3.description',
+    objectiveKey: 'levels.E3.objective',
+    introKey: 'levels.E3.intro',
     environment: 'wood',
     environmentFormat: 'jpg',
     timeLimitSeconds: 90,
@@ -106,7 +142,7 @@ const levelTwo = {
     ],
 };
 
-const catalogue = [levelOne, levelTwo];
+const catalogue = [levelOne, levelTwo, levelThree];
 
 function isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -387,6 +423,7 @@ export {
     levels,
     levelOne,
     levelTwo,
+    levelThree,
     catalogue,
     levelCategories,
     listLevels,

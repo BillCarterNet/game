@@ -14,6 +14,7 @@ import {
     listLevels,
     levelOne,
     levelTwo,
+    levelThree,
     validateCatalogue,
     validateLevelDefinition,
 } from '../public/js/levels.js';
@@ -63,22 +64,24 @@ function edgeGap(a, b) {
     return Math.hypot(dx, dz);
 }
 
-test('level one has one start, checkpoint and finish', () => {
-    const count = (type) => levelOne.blocks.filter((block) => block.type === type).length;
+test('new E1 is minimal and E2 keeps checkpoint and angles', () => {
+    // New E1: start, three flat normal blocks, finish, no checkpoint.
+    assert.deepEqual(levelOne.blocks.map((block) => block.type),
+        ['start', 'normal', 'normal', 'normal', 'finish']);
+    assert.ok(levelOne.blocks.every(
+        (block) => !block.rotationX && !block.rotationZ));
+    assert.equal(levelOne.environment, 'space');
 
+    const count = (type) => levelTwo.blocks.filter((block) => block.type === type).length;
     assert.equal(count('start'), 1);
     assert.equal(count('checkpoint'), 1);
     assert.equal(count('finish'), 1);
-    assert.equal(levelOne.blocks[0].type, 'start');
-    assert.equal(levelOne.blocks.at(-1).type, 'finish');
-    assert.ok(levelOne.timeLimitSeconds > 0);
-
-    const angled = levelOne.blocks.filter(
+    const angled = levelTwo.blocks.filter(
         (block) => block.rotationX || block.rotationZ
     );
     assert.ok(angled.length >= 5, 'expected several angled platform blocks');
     for (const type of ['start', 'checkpoint', 'finish']) {
-        const block = levelOne.blocks.find((candidate) => candidate.type === type);
+        const block = levelTwo.blocks.find((candidate) => candidate.type === type);
         assert.equal(block.rotationX || 0, 0);
         assert.equal(block.rotationZ || 0, 0);
     }
@@ -403,12 +406,14 @@ test('bundled Ammo.js settles, thrusts and tips over an edge', async () => {
 
 
 test('level blocks have stable unique IDs for gameplay events', () => {
-    const ids = levelOne.blocks.map((block) => block.id);
-    assert.ok(ids.every(Boolean));
-    assert.equal(new Set(ids).size, ids.length);
-    assert.equal(ids[0], 'start');
-    assert.ok(ids.includes('checkpoint-1'));
-    assert.equal(ids.at(-1), 'finish');
+    for (const level of catalogue) {
+        const ids = level.blocks.map((block) => block.id);
+        assert.ok(ids.every(Boolean), level.id);
+        assert.equal(new Set(ids).size, ids.length, level.id);
+        assert.equal(ids[0], 'start', level.id);
+        assert.equal(ids.at(-1), 'finish', level.id);
+    }
+    assert.ok(levelTwo.blocks.some((block) => block.id === 'checkpoint-1'));
 });
 
 test('face classification distinguishes top, side, bottom and ambiguity', () => {
@@ -628,8 +633,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 00:52 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.0052.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 00:59 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.0059.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -913,11 +918,11 @@ test('checkpoints are any-order, once-only and score bonuses', () => {
 });
 
 test('early final terminates with missing checkpoints', () => {
-    const tracker = createCheckpointTracker(levelOne, {
+    const tracker = createCheckpointTracker(levelTwo, {
         ...gameConfig.checkpoints,
         tileThickness: gameConfig.tile.thickness,
     });
-    const finish = levelOne.blocks.at(-1);
+    const finish = levelTwo.blocks.at(-1);
     const results = tracker.observeSegment(
         {x: finish.x, y: finish.top + 1, z: finish.z + 8},
         {x: finish.x, y: finish.top + 1, z: finish.z - 8},
@@ -941,11 +946,11 @@ test('level validation defaults mode version and fall penalty', () => {
     assert.equal(levelOne.mode, undefined);
     assert.equal(completionMode(levelOne), 'goal');
     assert.equal(validateLevel(levelOne).mode, 'goal');
-    assert.equal(levelOne.version, 4);
-    assert.equal(levelOne.faceTouches, 'all');
-    assert.ok(levelOne.blocks.every((block) =>
+    assert.equal(levelTwo.version, 4);
+    assert.equal(levelTwo.faceTouches, 'all');
+    assert.ok(levelTwo.blocks.every((block) =>
         ['start', 'checkpoint', 'finish', 'normal'].includes(block.type)));
-    assert.ok(levelOne.blocks.some((block) =>
+    assert.ok(levelTwo.blocks.some((block) =>
         Math.abs(block.rotationX || block.rotationZ || 0) >= 45));
     // A null timer (tutorial structure) must not gain a default timer.
     assert.equal(validateLevel({
@@ -958,11 +963,11 @@ test('level validation defaults mode version and fall penalty', () => {
     }).timeLimitSeconds, null);
 });
 
-test('level catalogue identifies First Steps as E1 with criteria', () => {
+test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.deepEqual(validateCatalogue(), []);
     assert.deepEqual(validateLevelDefinition(levelOne), []);
     assert.equal(levelOne.id, 'E1');
-    assert.equal(levelOne.number, 1);
+    assert.equal(levelOne.number, 3);
     assert.equal(levelOne.category, 'easy');
     assert.equal(levelOne.difficulty, 'easy');
     assert.deepEqual(levelOne.completion, {
@@ -974,18 +979,20 @@ test('level catalogue identifies First Steps as E1 with criteria', () => {
     assert.equal(derivedLevelLabel(levelOne), 'goal');
     assert.equal(getLevelById('E1'), levelOne);
     assert.equal(getLevelById('e1'), levelOne);
-    assert.equal(getLevelByNumber(1), levelOne);
+    assert.equal(getLevelByNumber(3), levelOne);
     assert.equal(getLevelById('E2'), levelTwo);
-    assert.equal(getLevelByNumber(2), levelTwo);
-    assert.equal(levelTwo.environment, 'wood');
+    assert.equal(getLevelByNumber(1), levelTwo);
+    assert.equal(getLevelById('E3'), levelThree);
+    assert.equal(getLevelByNumber(2), levelThree);
+    assert.equal(levelThree.environment, 'wood');
     assert.notEqual(levelTwo.environment, levelOne.environment);
-    assert.equal(getLevelById('E3'), null);
+    assert.equal(getLevelById('E4'), null);
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [], easy: [levelOne, levelTwo], medium: [], hard: [],
+        tutorial: [], easy: [levelOne, levelTwo, levelThree], medium: [], hard: [],
     });
-    assert.equal(levels.eMapNameForLevel('E1'), 'arid');
+    assert.equal(levels.eMapNameForLevel('E1'), 'space');
     assert.equal(levels.eMapNameForLevel(1), 'arid');
     assert.equal(levels.eMapFormatForLevel(levelOne), 'png');
     assert.equal(levels.eMapNameForLevel('M1'), null);
@@ -1135,10 +1142,10 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
     };
 
     for (let cycle = 0; cycle < 25; cycle++) {
-        skybox.loadForLevel(levelOne, scene);
-        ground.loadLevel(levelOne, scene, physicsWorld);
-        assert.equal(ground.getLoadedLevelId(), 'E1');
-        assert.equal(skybox.getLoadedLevelId(), 'E1');
+        skybox.loadForLevel(levelTwo, scene);
+        ground.loadLevel(levelTwo, scene, physicsWorld);
+        assert.equal(ground.getLoadedLevelId(), 'E2');
+        assert.equal(skybox.getLoadedLevelId(), 'E2');
         assert.equal(ground.getRuntimeBlocks().length, 12);
         assert.equal(bodies.size, 12);
         assert.equal(scene.children.length, 2);
@@ -1164,13 +1171,13 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
         assert.equal(object.destroyCount, 1);
     }
 
-    // Switching to E2 loads the wood skybox/environment and back.
-    skybox.loadForLevel(levelTwo, scene);
-    ground.loadLevel(levelTwo, scene, physicsWorld);
-    assert.equal(ground.getLoadedLevelId(), 'E2');
+    // Switching to E3 loads the wood skybox/environment and back.
+    skybox.loadForLevel(levelThree, scene);
+    ground.loadLevel(levelThree, scene, physicsWorld);
+    assert.equal(ground.getLoadedLevelId(), 'E3');
     assert.equal(skybox.getLoadedEnvironment(), 'wood');
-    assert.equal(ground.getRuntimeBlocks().length, levelTwo.blocks.length);
-    assert.equal(bodies.size, levelTwo.blocks.length);
+    assert.equal(ground.getRuntimeBlocks().length, levelThree.blocks.length);
+    assert.equal(bodies.size, levelThree.blocks.length);
     ground.unloadLevel(scene, physicsWorld);
     skybox.unload(scene);
     envCache.dispose();
