@@ -695,10 +695,8 @@ let htmlSetup = {
         // frame in updateNotificationsAndComboHud; hidden outside play.
         addDivToDiv('gameArea', 'thrustIndicator', 'thrustIndicator');
         const thrustIndicator = document.getElementById('thrustIndicator');
-        const thrustLabel = document.createElement('span');
-        thrustLabel.className = 'thrustIndicatorLabel';
-        thrustLabel.innerText = t('hud.thrust');
-        thrustIndicator.appendChild(thrustLabel);
+        // No "Thrust" word on the indicator (Bill, 28 Dec 2026): the
+        // segmented bar below the player reads clearly enough alone.
         const thrustBarContainer = document.createElement('div');
         thrustBarContainer.setAttribute('id', 'thrustBarContainer');
         const thrustBar = document.createElement('div');

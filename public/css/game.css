@@ -601,16 +601,10 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 6px;
     width: 180px;
-    color: #fff;
-    font-size: 11px;
-    font-weight: bold;
-    text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
     pointer-events: none;
 }
 .thrustIndicator[hidden] { display: none !important; }
-.thrustIndicatorLabel { white-space: nowrap; }
 .thrustIndicator #thrustBarContainer {
     flex: 1;
     height: 12px;

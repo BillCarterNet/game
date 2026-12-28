@@ -146,7 +146,12 @@ let cssSetup = {
         if (x <= 0) {x = 0};
         if (x >= 100) {x = 100};
         editElementCSS('thrustBar', 'width', `${x}%`);
-        // One tick segment per activation charge.
+        // One tick segment per tap from a full meter, all segments the
+        // same width: at cost 16 there are six taps, so six even
+        // segments of 100/6% rather than 16% segments plus a narrow
+        // 4% remainder notch at the right end (Bill, 28 Dec 2026).
+        const tapsFromFull = activationCost > 0 ?
+            Math.max(1, Math.floor(100 / activationCost)) : 1;
         editElementCSS(
             'thrustBarContainer',
             'background-image',
@@ -156,7 +161,7 @@ let cssSetup = {
         editElementCSS(
             'thrustBarContainer',
             'background-size',
-            `${activationCost}% 100%`
+            `${100 / tapsFromFull}% 100%`
         );
         // Below one activation the meter cannot thrust: show it red.
         editElementCSS(

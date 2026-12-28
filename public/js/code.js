@@ -200,8 +200,9 @@ function playerScreenPosition() {
     );
     return {
         x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
-        // Notifications start underneath the player and drop away below it.
-        y: Math.min(0.9, Math.max(0.12, projected.normalizedY + 0.08)),
+        // Notifications start underneath the player (below the thrust
+        // bar, clear of the slab itself) and drop away below it.
+        y: Math.min(0.9, Math.max(0.15, projected.normalizedY + 0.115)),
     };
 
 }
@@ -349,7 +350,8 @@ function updateNotificationsAndComboHud() {
 
         // Thrust meter below the player, immediately above where trick
         // notifications spawn (playerScreenPosition puts those about
-        // 8% of the height below centre). Only while playing.
+        // 11.5% of the height below centre). Offset enough that the bar
+        // never draws over the slab. Only while playing.
         const thrustIndicator = document.getElementById('thrustIndicator');
         if (thrustIndicator) {
             thrustIndicator.hidden = !gameState.gameRunning;
@@ -361,7 +363,7 @@ function updateNotificationsAndComboHud() {
                 )}px`;
                 thrustIndicator.style.top = `${Math.min(
                     gameArea.clientHeight - 24,
-                    Math.max(24, projected.y + 30)
+                    Math.max(24, projected.y + 46)
                 )}px`;
             }
         }

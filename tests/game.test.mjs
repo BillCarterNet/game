@@ -634,8 +634,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 10:40 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1040.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 11:00 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1100.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -1518,6 +1518,16 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     const code = read('public/js/code.js');
     assert.ok(code.includes("getElementById('thrustIndicator')"));
     assert.ok(code.includes('thrustIndicator.hidden = !gameState.gameRunning'));
+    // No "Thrust" word on the indicator, and both it and the trick
+    // notifications sit clear below the slab (Bill, 28 Dec 2026).
+    assert.ok(!htmlSetup.includes('thrustIndicatorLabel'));
+    assert.ok(code.includes('projected.y + 46'));
+    assert.ok(code.includes('projected.normalizedY + 0.115'));
+    // Tick segments are even: six taps at cost 16 means 100/6% each,
+    // not 16% segments plus a narrow remainder notch.
+    const cssSetup = read('public/js/cssSetup.js');
+    assert.ok(cssSetup.includes('Math.floor(100 / activationCost)'));
+    assert.ok(cssSetup.includes('100 / tapsFromFull'));
     const css = read('public/css/game.css');
     assert.ok(css.includes('.thrustIndicator'));
     assert.ok(!css.includes('.hudThrustMeter'));
