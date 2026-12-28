@@ -847,7 +847,7 @@ div#messageArea.titleScreen h1 {
     position: absolute;
     left: 8px;
     right: 8px;
-    bottom: 8px;
+    bottom: 150px;
     z-index: 95;
     padding: 8px;
     border: 2px solid #fff;
