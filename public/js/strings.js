@@ -118,6 +118,11 @@ export const strings = {
             objective: 'Reach the gold finish block before the timer runs out.',
             intro: 'Every block can score face touches. Mind the steep angles.',
         },
+        E4: {
+            description: 'Orange blocks slide and spin under an acid sunset.',
+            objective: 'Reach the gold finish block before the timer runs out.',
+            intro: 'Orange blocks move: ride the sliding ones, and mind the spinner.',
+        },
         E3: {
             description: 'A sideways route through the woodland skybox, with two checkpoints.',
             objective: 'Reach the gold finish block before the timer runs out.',

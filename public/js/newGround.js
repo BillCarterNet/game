@@ -24,6 +24,7 @@ const blockStyles = {
     checkpoint: {color: 0x1fa8c9, friction: 1.2, restitution: 0},
     slippery:   {color: 0xbfe8ff, friction: 0.05, restitution: 0},
     bouncy:     {color: 0xb04fd6, friction: 0.5, restitution: 0.8},
+    moving:     {color: 0xff7a1a, friction: 1.2, restitution: 0},
     finish:     {color: 0xf2c230, friction: 1.2, restitution: 0},
 };
 
@@ -229,6 +230,18 @@ function createNewGround(dependencies = {}) {
             body.setRollingFriction(0.4);
             body.setRestitution(style.restitution);
             body.setUserIndex(levelBlock.userIndex);
+            if (block.motion) {
+                // Kinematic: moved by updateMotion each frame; friction
+                // carries a standing player via the set velocities.
+                if (typeof body.setCollisionFlags === 'function') {
+                    const flags = typeof body.getCollisionFlags === 'function' ?
+                        body.getCollisionFlags() : 0;
+                    body.setCollisionFlags(flags | 2); // CF_KINEMATIC_OBJECT
+                }
+                if (typeof body.setActivationState === 'function') {
+                    body.setActivationState(4); // DISABLE_DEACTIVATION
+                }
+            }
 
             levelBlock.physicsBody = body;
             levelBlock.physicsResources = {
@@ -416,6 +429,78 @@ function createNewGround(dependencies = {}) {
             return match ? runtimeBlock(match) : null;
         },
 
+        // Advance moving blocks to elapsedSeconds (level clock). Motion
+        // is a pure function of time, so resets/respawns stay in phase.
+        // Lateral: motion {axis:'x'|'z', amplitude, periodSeconds, phase}
+        // Spin:    motion {spin:'y', periodSeconds, phase}
+        updateMotion: function(elapsedSeconds) {
+            const Ammo = ammo();
+            for (const levelBlock of levelBlocks) {
+                const block = levelBlock.definition;
+                if (!block.motion) continue;
+                const motion = block.motion;
+                const period = motion.periodSeconds || 6;
+                const phase = (motion.phase || 0) +
+                    (elapsedSeconds / period) * Math.PI * 2;
+                let x = block.x, z = block.z, yaw = 0;
+                let vx = 0, vz = 0, yawRate = 0;
+                if (motion.spin === 'y') {
+                    yaw = phase;
+                    yawRate = Math.PI * 2 / period;
+                } else {
+                    const offset = Math.sin(phase) * (motion.amplitude || 0);
+                    const speed = Math.cos(phase) * (motion.amplitude || 0) *
+                        Math.PI * 2 / period;
+                    if (motion.axis === 'z') { z += offset; vz = speed; }
+                    else { x += offset; vx = speed; }
+                }
+                const y = block.top - (config.tile.thickness / 2);
+                levelBlock.centre = {x, y, z};
+                if (levelBlock.mesh) {
+                    levelBlock.mesh.position.set(x, y, z);
+                    levelBlock.mesh.rotation.set(
+                        degreesToRadians(block.rotationX), yaw,
+                        degreesToRadians(block.rotationZ));
+                }
+                const body = levelBlock.physicsBody;
+                if (body && Ammo && typeof Ammo.btTransform === 'function') {
+                    const transform = new Ammo.btTransform();
+                    transform.setIdentity();
+                    const origin = new Ammo.btVector3(x, y, z);
+                    transform.setOrigin(origin);
+                    const rotation = new Ammo.btQuaternion(0, 0, 0, 1);
+                    if (typeof rotation.setEulerZYX === 'function') {
+                        rotation.setEulerZYX(
+                            degreesToRadians(block.rotationZ), yaw,
+                            degreesToRadians(block.rotationX));
+                    }
+                    transform.setRotation(rotation);
+                    const motionState = typeof body.getMotionState === 'function' ?
+                        body.getMotionState() : null;
+                    if (motionState &&
+                        typeof motionState.setWorldTransform === 'function') {
+                        motionState.setWorldTransform(transform);
+                    }
+                    if (typeof body.setWorldTransform === 'function') {
+                        body.setWorldTransform(transform);
+                    }
+                    if (typeof body.setLinearVelocity === 'function') {
+                        const velocity = new Ammo.btVector3(vx, 0, vz);
+                        body.setLinearVelocity(velocity);
+                        Ammo.destroy(velocity);
+                    }
+                    if (typeof body.setAngularVelocity === 'function') {
+                        const angular = new Ammo.btVector3(0, yawRate, 0);
+                        body.setAngularVelocity(angular);
+                        Ammo.destroy(angular);
+                    }
+                    Ammo.destroy(rotation);
+                    Ammo.destroy(origin);
+                    Ammo.destroy(transform);
+                }
+            }
+        },
+
         getBlockAtPosition: function(position, maxHeightAboveTop) {
             if (maxHeightAboveTop === undefined) {
                 maxHeightAboveTop = 1.6;
@@ -425,8 +510,9 @@ function createNewGround(dependencies = {}) {
             let bestMatch = null;
             levelBlocks.forEach(function(levelBlock) {
                 const block = levelBlock.definition;
-                const withinX = Math.abs(position.x - block.x) <= block.width / 2;
-                const withinZ = Math.abs(position.z - block.z) <= block.depth / 2;
+                const centre = levelBlock.centre || block;
+                const withinX = Math.abs(position.x - centre.x) <= block.width / 2;
+                const withinZ = Math.abs(position.z - centre.z) <= block.depth / 2;
                 const surfaceHeight = surfaceHeightAt(block, position);
                 const justAboveTop =
                     feetY >= surfaceHeight - 0.35 &&

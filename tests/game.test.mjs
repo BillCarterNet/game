@@ -15,6 +15,7 @@ import {
     levelOne,
     levelTwo,
     levelThree,
+    levelFour,
     validateCatalogue,
     validateLevelDefinition,
 } from '../public/js/levels.js';
@@ -633,8 +634,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 01:09 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.0109.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 01:15 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.0115.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -986,11 +987,17 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.equal(getLevelByNumber(2), levelThree);
     assert.equal(levelThree.environment, 'wood');
     assert.notEqual(levelTwo.environment, levelOne.environment);
-    assert.equal(getLevelById('E4'), null);
+    assert.equal(getLevelById('E4'), levelFour);
+    assert.equal(levelFour.environment, 'acid');
+    assert.equal(levelFour.blocks.filter((b) => b.motion).length, 3);
+    assert.ok(levelFour.blocks.some((b) => b.motion && b.motion.spin === 'y'));
+    assert.ok(validateLevelDefinition({...levelFour, blocks: levelFour.blocks.map(
+        (b) => b.motion ? {...b, motion: {axis: 'q'}} : b)}).length > 0);
+    assert.equal(getLevelById('E5'), null);
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [], easy: [levelOne, levelTwo, levelThree], medium: [], hard: [],
+        tutorial: [], easy: [levelOne, levelTwo, levelThree, levelFour], medium: [], hard: [],
     });
     assert.equal(levels.eMapNameForLevel('E1'), 'space');
     assert.equal(levels.eMapNameForLevel(1), 'arid');

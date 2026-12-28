@@ -142,7 +142,46 @@ const levelThree = {
     ],
 };
 
-const catalogue = [levelOne, levelTwo, levelThree];
+const levelFour = {
+    id: 'E4',
+    number: 4,
+    name: 'Acid Trip',
+    category: 'easy',
+    difficulty: 'easy',
+    version: 1,
+    faceTouches: 'all',
+    descriptionKey: 'levels.E4.description',
+    objectiveKey: 'levels.E4.objective',
+    introKey: 'levels.E4.intro',
+    environment: 'acid',
+    environmentFormat: 'jpg',
+    timeLimitSeconds: 75,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    },
+    fallPenaltyPercent: 10,
+    spawn: {x: 0, y: 2, z: 3},
+    // Moving blocks (Bill, 28 Dec 2026): orange blocks slide laterally
+    // or spin. Motion is a function of the level clock.
+    blocks: [
+        {id: 'start', x: 0,   z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'normal-1', x: 0,   z: -11, width: 7, depth: 7, top: 0, type: 'normal'},
+        {id: 'moving-1', x: 0,   z: -22, width: 6, depth: 6, top: 1, type: 'moving',
+            motion: {axis: 'x', amplitude: 4, periodSeconds: 6}},
+        {id: 'checkpoint-1', x: 0,   z: -34, width: 6, depth: 6, top: 2, type: 'checkpoint'},
+        {id: 'spinning-1', x: 0,   z: -46, width: 8, depth: 8, top: 2, type: 'moving',
+            motion: {spin: 'y', periodSeconds: 10}},
+        {id: 'moving-2', x: -4,  z: -58, width: 6, depth: 6, top: 3, type: 'moving',
+            motion: {axis: 'x', amplitude: 5, periodSeconds: 5, phase: 1.6}},
+        {id: 'normal-2', x: 4,   z: -69, width: 6, depth: 6, top: 4, type: 'normal', rotationZ: 15},
+        {id: 'finish', x: 0,   z: -81, width: 9, depth: 9, top: 4, type: 'finish'},
+    ],
+};
+
+const catalogue = [levelOne, levelTwo, levelThree, levelFour];
 
 function isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -225,6 +264,20 @@ function validateLevelDefinition(level) {
     if (level.faceTouches !== undefined &&
         !['normal', 'all'].includes(level.faceTouches)) {
         add("faceTouches must be 'normal' or 'all' when declared");
+    }
+    for (const block of level.blocks || []) {
+        if (!block.motion) continue;
+        const motion = block.motion;
+        const lateral = ['x', 'z'].includes(motion.axis) &&
+            isFiniteNumber(motion.amplitude) && motion.amplitude > 0;
+        const spinning = motion.spin === 'y';
+        if (!lateral && !spinning) {
+            add(`block ${block.id} motion needs axis+amplitude or spin 'y'`);
+        }
+        if (!isFiniteNumber(motion.periodSeconds) ||
+            motion.periodSeconds <= 0) {
+            add(`block ${block.id} motion needs a positive periodSeconds`);
+        }
     }
     if (!isFiniteNumber(level.fallPenaltyPercent) ||
         level.fallPenaltyPercent < 0) {
@@ -424,6 +477,7 @@ export {
     levelOne,
     levelTwo,
     levelThree,
+    levelFour,
     catalogue,
     levelCategories,
     listLevels,

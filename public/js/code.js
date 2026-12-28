@@ -1097,6 +1097,9 @@ let renderFrame = function () {
     }
 
     if (!gameState.pausePhysics) {
+        if (gameState.gameRunning) {
+            newGround.updateMotion(gameState.levelElapsedSeconds);
+        }
         capturePreStepPlayerState();
         updatePhysics(deltaTime);
         detectCollisions(deltaTime);
