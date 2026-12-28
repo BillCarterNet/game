@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261228-1620';
-import { gameConfig } from './gameConfig.js?v=20261228-1620';
-import { buildLabel } from './buildInfo.js?v=20261228-1620';
-import { createRecordStore } from './records.js?v=20261228-1620';
-import { t } from './strings.js?v=20261228-1620';
+import { gameState } from './gameState.js?v=20261228-1625';
+import { gameConfig } from './gameConfig.js?v=20261228-1625';
+import { buildLabel } from './buildInfo.js?v=20261228-1625';
+import { createRecordStore } from './records.js?v=20261228-1625';
+import { t } from './strings.js?v=20261228-1625';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -739,6 +739,26 @@ let htmlSetup = {
             });
             document.getElementById('gameArea')
                 .appendChild(teleportButton);
+            // Visible last-error readout for automated checks: an
+            // exception that would otherwise only reach the console
+            // (invisible to the browser agent) is shown on screen.
+            const errorBox = document.createElement('div');
+            errorBox.id = 'debugErrorBox';
+            errorBox.className = 'debugErrorBox';
+            errorBox.hidden = true;
+            document.getElementById('gameArea').appendChild(errorBox);
+            const showError = (message) => {
+                errorBox.hidden = false;
+                errorBox.innerText = `ERROR: ${message}`;
+            };
+            window.addEventListener('error', (event) => {
+                showError(event.message || 'unknown error');
+            });
+            window.addEventListener('unhandledrejection', (event) => {
+                const reason = event.reason;
+                showError(reason && reason.message ?
+                    reason.message : String(reason));
+            });
         }
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(

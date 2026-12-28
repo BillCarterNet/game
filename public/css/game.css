@@ -841,3 +841,19 @@ div#messageArea.titleScreen h1 {
     color: #fff;
     font-weight: 700;
 }
+
+/* Last-error readout, only in the DOM with ?teleport=1. */
+.debugErrorBox {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 95;
+    padding: 8px;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    background: rgba(180, 0, 0, 0.9);
+    color: #fff;
+    font-size: 13px;
+    word-break: break-word;
+}

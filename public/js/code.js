@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261228-1620';
-import { cssSetup } from './cssSetup.js?v=20261228-1620';
-import { keyPresses } from './keyPresses.js?v=20261228-1620';
-import { gameConfig } from './gameConfig.js?v=20261228-1620';
-import { levels } from './levels.js?v=20261228-1620';
-import { skybox } from './skybox.js?v=20261228-1620';
-import { newGround } from './newGround.js?v=20261228-1620';
-import { gameState } from './gameState.js?v=20261228-1620';
-import { debug } from './debug.js?v=20261228-1620';
-import { gameCamera } from './gameCamera.js?v=20261228-1620';
-import { hud } from './hud.js?v=20261228-1620';
-import { t } from './strings.js?v=20261228-1620';
-import { newPlayer } from './newPlayer.js?v=20261228-1620';
-import { eventHandlers } from './eventHandlers.js?v=20261228-1620';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1620';
-import { createScoringState } from './scoring.js?v=20261228-1620';
-import { createRotationTracker } from './rotation.js?v=20261228-1620';
+import { htmlSetup } from './htmlSetup.js?v=20261228-1625';
+import { cssSetup } from './cssSetup.js?v=20261228-1625';
+import { keyPresses } from './keyPresses.js?v=20261228-1625';
+import { gameConfig } from './gameConfig.js?v=20261228-1625';
+import { levels } from './levels.js?v=20261228-1625';
+import { skybox } from './skybox.js?v=20261228-1625';
+import { newGround } from './newGround.js?v=20261228-1625';
+import { gameState } from './gameState.js?v=20261228-1625';
+import { debug } from './debug.js?v=20261228-1625';
+import { gameCamera } from './gameCamera.js?v=20261228-1625';
+import { hud } from './hud.js?v=20261228-1625';
+import { t } from './strings.js?v=20261228-1625';
+import { newPlayer } from './newPlayer.js?v=20261228-1625';
+import { eventHandlers } from './eventHandlers.js?v=20261228-1625';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1625';
+import { createScoringState } from './scoring.js?v=20261228-1625';
+import { createRotationTracker } from './rotation.js?v=20261228-1625';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261228-1620';
-import { createAwardTracker } from './awards.js?v=20261228-1620';
-import { createCheckpointTracker } from './checkpoints.js?v=20261228-1620';
-import { createRecordStore, validateLevel } from './records.js?v=20261228-1620';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1620';
-import { frontend } from './frontend.js?v=20261228-1620';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1620';
-import { createProgressionStore } from './progression.js?v=20261228-1620';
-import { createAchievementStore } from './achievements.js?v=20261228-1620';
-import { createSettingsStore } from './settings.js?v=20261228-1620';
+} from './notifications.js?v=20261228-1625';
+import { createAwardTracker } from './awards.js?v=20261228-1625';
+import { createCheckpointTracker } from './checkpoints.js?v=20261228-1625';
+import { createRecordStore, validateLevel } from './records.js?v=20261228-1625';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1625';
+import { frontend } from './frontend.js?v=20261228-1625';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1625';
+import { createProgressionStore } from './progression.js?v=20261228-1625';
+import { createAchievementStore } from './achievements.js?v=20261228-1625';
+import { createSettingsStore } from './settings.js?v=20261228-1625';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261228-1620';
+} from './loadingScreen.js?v=20261228-1625';
 
 // Set up page
 htmlSetup.addHtml();
@@ -545,9 +545,16 @@ async function launchSelectedLevel() {
     const shownAt = performance.now();
     try {
         loadSelectedLevel();
-        await Promise.all([
-            skybox.whenReady(),
-            whenEnvironmentReady(),
+        // Never let a texture load that fails to settle block PLAY
+        // forever: after the timeout the level starts anyway and
+        // the skybox/environment pop in when they arrive.
+        await Promise.race([
+            Promise.all([
+                skybox.whenReady(),
+                whenEnvironmentReady(),
+            ]),
+            new Promise((resolve) =>
+                window.setTimeout(resolve, 3000)),
         ]);
         const elapsed = performance.now() - shownAt;
         if (elapsed < 400) {
@@ -1086,6 +1093,12 @@ function startRenderLoop() {
 // Render Frame
 let renderFrame = function () {
 
+    // Schedule the next frame first: an exception in one frame must
+    // not kill the loop (and with it PLAY, which is consumed in the
+    // frame) for the rest of the session.
+    if (renderLoopStarted) {
+        requestAnimationFrame(renderFrame);
+    }
     gameState.frame++;
 
     // Clamp long frames, such as returning from another browser tab, so
@@ -1354,10 +1367,6 @@ let renderFrame = function () {
     updateNotificationsAndComboHud();
     debug.write(gameplayEvents, scoring, rotation, awards);
     hud.write();
-
-    if (renderLoopStarted) {
-        requestAnimationFrame(renderFrame);
-    }
 
 };
 
