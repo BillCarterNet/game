@@ -10,7 +10,12 @@ let hud = {
     write: function() {
 
         htmlSetup.writeHudValue('playerLevel', gameState.selectedLevelId);
-        htmlSetup.writeHudValue('playerScore', gameState.score);
+        // Score can be fractional internally (impact points, fall
+        // penalty percentage); always display a whole number.
+        htmlSetup.writeHudValue(
+            'playerScore',
+            Math.round(gameState.score).toLocaleString('en-GB')
+        );
         const scoreLabel = document.getElementById('playerScoreLabel');
         if (scoreLabel) {
             scoreLabel.innerText = gameState.levelComplete &&

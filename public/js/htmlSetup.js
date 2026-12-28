@@ -36,19 +36,9 @@ function populatePlayerHud() {
 
     const playerHud = document.getElementById('playerHud');
 
-    let thrustLabel = document.createElement('p');
-    thrustLabel.className = 'hudLabel hudThrustLabel';
-    thrustLabel.innerText = t('hud.thrust');
-    playerHud.appendChild(thrustLabel);
-
-    let thrustBarContainer = document.createElement('div');
-    thrustBarContainer.setAttribute('id', 'thrustBarContainer');
-    thrustBarContainer.className = 'hudMeter hudThrustMeter';
-    playerHud.appendChild(thrustBarContainer);
-
-    let thrustBar = document.createElement('div');
-    thrustBar.setAttribute('id', 'thrustBar');
-    thrustBarContainer.appendChild(thrustBar);
+    // The thrust meter is not in this HUD: it tracks the player on
+    // screen (see addHtml / updateNotificationsAndComboHud), where it
+    // is harder to miss while playing (Bill, 28 Dec 2026).
 
     let scoreLabel = document.createElement('p');
     scoreLabel.className = 'hudLabel hudStatLabel';
@@ -627,7 +617,9 @@ function writePlayerArea(state) {
                 break;
             }
             h1.innerText = t('gameOver.outOfTime');
-            text = t('gameOver.sessionScore', {score: gameState.score});
+            text = t('gameOver.sessionScore', {
+                score: Math.round(gameState.score).toLocaleString('en-GB'),
+            });
             break;
     }
 
@@ -698,6 +690,22 @@ let htmlSetup = {
             '<div>' + t('hud.rotations') + '</div><div id="rotationSideCount">x0</div>' +
             '<div id="rotationSidePoints">0</div>';
         document.getElementById('rotationSide').hidden = true;
+        // Thrust meter tracking the player: below the player,
+        // immediately above the trick notifications. Positioned each
+        // frame in updateNotificationsAndComboHud; hidden outside play.
+        addDivToDiv('gameArea', 'thrustIndicator', 'thrustIndicator');
+        const thrustIndicator = document.getElementById('thrustIndicator');
+        const thrustLabel = document.createElement('span');
+        thrustLabel.className = 'thrustIndicatorLabel';
+        thrustLabel.innerText = t('hud.thrust');
+        thrustIndicator.appendChild(thrustLabel);
+        const thrustBarContainer = document.createElement('div');
+        thrustBarContainer.setAttribute('id', 'thrustBarContainer');
+        const thrustBar = document.createElement('div');
+        thrustBar.setAttribute('id', 'thrustBar');
+        thrustBarContainer.appendChild(thrustBar);
+        thrustIndicator.appendChild(thrustBarContainer);
+        thrustIndicator.hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = t('hud.respawn');

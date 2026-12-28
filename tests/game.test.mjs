@@ -634,8 +634,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 01:19 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.0119.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 10:40 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1040.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -990,7 +990,11 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.equal(getLevelById('E4'), levelFour);
     assert.equal(levelFour.environment, 'acid');
     assert.equal(levelFour.blocks.filter((b) => b.motion).length, 3);
-    assert.ok(levelFour.blocks.some((b) => b.motion && b.motion.spin === 'y'));
+    // Spinner turns on a horizontal axis across the level (Bill,
+    // 28 Dec 2026), not the original vertical turntable axis.
+    assert.ok(levelFour.blocks.some((b) => b.motion && b.motion.spin === 'x'));
+    assert.ok(!levelFour.blocks.some((b) => b.motion && b.motion.spin === 'y'));
+    assert.equal(levelFour.version, 2);
     assert.ok(validateLevelDefinition({...levelFour, blocks: levelFour.blocks.map(
         (b) => b.motion ? {...b, motion: {axis: 'q'}} : b)}).length > 0);
     assert.equal(getLevelById('E5'), null);
@@ -1495,4 +1499,30 @@ test('title screen waits for Enter or tap, then main menu', async () => {
     const css = await readFile(
         new URL('../public/css/game.css', import.meta.url), 'utf8');
     assert.ok(css.includes('.frontendScreen'));
+});
+
+
+test('HUD score is whole and thrust meter tracks the player', () => {
+    const read = (path) => readFileSync(
+        new URL(`../${path}`, import.meta.url), 'utf8');
+    const hud = read('public/js/hud.js');
+    // Fractional internal score must never reach the HUD raw.
+    assert.ok(hud.includes("Math.round(gameState.score)"));
+    assert.ok(!hud.includes("'playerScore', gameState.score"));
+    const htmlSetup = read('public/js/htmlSetup.js');
+    assert.ok(htmlSetup.includes('Math.round(gameState.score)'));
+    // Thrust meter lives in the player-tracking indicator, not the
+    // top HUD, and code.js positions it below the player in play.
+    assert.ok(htmlSetup.includes("'thrustIndicator'"));
+    assert.ok(!htmlSetup.includes('hudThrustMeter'));
+    const code = read('public/js/code.js');
+    assert.ok(code.includes("getElementById('thrustIndicator')"));
+    assert.ok(code.includes('thrustIndicator.hidden = !gameState.gameRunning'));
+    const css = read('public/css/game.css');
+    assert.ok(css.includes('.thrustIndicator'));
+    assert.ok(!css.includes('.hudThrustMeter'));
+    // Horizontal-axis spin is implemented in the motion update.
+    const ground = read('public/js/newGround.js');
+    assert.ok(ground.includes("motion.spin === 'x'"));
+    assert.ok(ground.includes('angularX = -spinRate'));
 });

@@ -111,19 +111,16 @@ function addDebugHud() {
 
 function addPlayerThrustBarContainer() {
 
-    addRule('#thrustBarContainer', 'margin-left: 10%;');
-    addRule('#thrustBarContainer', 'margin-right: 10%;');
-    addRule('#thrustBarContainer', 'border: 1px solid #d3d3d3;');
-    addRule('#thrustBarContainer', 'height: 20px;');
-    addRule('#thrustBarContainer', 'position: relative;');
-    // Activation ticks are set dynamically in displayThrust.
+    // Container layout lives in game.css (.thrustIndicator, tracking
+    // below the player). Activation ticks are set dynamically in
+    // displayThrust.
 
 }
-  
+
 function addPlayerThrustBar() {
 
-    addRule('#thrustBar', 'background-color: rgba(0, 200, 0, 0.5)');
-    addRule('#thrustBar', 'height: 20px;');
+    addRule('#thrustBar', 'background-color: rgba(0, 200, 0, 0.65)');
+    addRule('#thrustBar', 'height: 100%;');
     addRule('#thrustBar', 'width: 100%;');
 
 }

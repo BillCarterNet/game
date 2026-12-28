@@ -346,6 +346,25 @@ function updateNotificationsAndComboHud() {
             )}px`;
             rotationSide.style.top = `${centreY}px`;
         }
+
+        // Thrust meter below the player, immediately above where trick
+        // notifications spawn (playerScreenPosition puts those about
+        // 8% of the height below centre). Only while playing.
+        const thrustIndicator = document.getElementById('thrustIndicator');
+        if (thrustIndicator) {
+            thrustIndicator.hidden = !gameState.gameRunning;
+            if (gameState.gameRunning) {
+                const halfWidth = 90;
+                thrustIndicator.style.left = `${Math.min(
+                    gameArea.clientWidth - halfWidth,
+                    Math.max(halfWidth, centreX)
+                )}px`;
+                thrustIndicator.style.top = `${Math.min(
+                    gameArea.clientHeight - 24,
+                    Math.max(24, projected.y + 30)
+                )}px`;
+            }
+        }
     }
 
 }

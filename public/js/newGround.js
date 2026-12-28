@@ -432,7 +432,10 @@ function createNewGround(dependencies = {}) {
         // Advance moving blocks to elapsedSeconds (level clock). Motion
         // is a pure function of time, so resets/respawns stay in phase.
         // Lateral: motion {axis:'x'|'z', amplitude, periodSeconds, phase}
-        // Spin:    motion {spin:'y', periodSeconds, phase}
+        // Spin:    motion {spin:'x'|'y'|'z', periodSeconds, phase}
+        // Spin 'x' is a horizontal axis across the level: the angle is
+        // negated so the top of the block moves towards the finish
+        // (-z) and carries a rider forwards over the top.
         updateMotion: function(elapsedSeconds) {
             const Ammo = ammo();
             for (const levelBlock of levelBlocks) {
@@ -442,11 +445,20 @@ function createNewGround(dependencies = {}) {
                 const period = motion.periodSeconds || 6;
                 const phase = (motion.phase || 0) +
                     (elapsedSeconds / period) * Math.PI * 2;
-                let x = block.x, z = block.z, yaw = 0;
-                let vx = 0, vz = 0, yawRate = 0;
-                if (motion.spin === 'y') {
+                const spinRate = Math.PI * 2 / period;
+                let x = block.x, z = block.z;
+                let pitch = 0, yaw = 0, roll = 0;
+                let vx = 0, vz = 0;
+                let angularX = 0, angularY = 0, angularZ = 0;
+                if (motion.spin === 'x') {
+                    pitch = -phase;
+                    angularX = -spinRate;
+                } else if (motion.spin === 'y') {
                     yaw = phase;
-                    yawRate = Math.PI * 2 / period;
+                    angularY = spinRate;
+                } else if (motion.spin === 'z') {
+                    roll = phase;
+                    angularZ = spinRate;
                 } else {
                     const offset = Math.sin(phase) * (motion.amplitude || 0);
                     const speed = Math.cos(phase) * (motion.amplitude || 0) *
@@ -459,8 +471,8 @@ function createNewGround(dependencies = {}) {
                 if (levelBlock.mesh) {
                     levelBlock.mesh.position.set(x, y, z);
                     levelBlock.mesh.rotation.set(
-                        degreesToRadians(block.rotationX), yaw,
-                        degreesToRadians(block.rotationZ));
+                        degreesToRadians(block.rotationX) + pitch, yaw,
+                        degreesToRadians(block.rotationZ) + roll);
                 }
                 const body = levelBlock.physicsBody;
                 if (body && Ammo && typeof Ammo.btTransform === 'function') {
@@ -471,8 +483,8 @@ function createNewGround(dependencies = {}) {
                     const rotation = new Ammo.btQuaternion(0, 0, 0, 1);
                     if (typeof rotation.setEulerZYX === 'function') {
                         rotation.setEulerZYX(
-                            degreesToRadians(block.rotationZ), yaw,
-                            degreesToRadians(block.rotationX));
+                            degreesToRadians(block.rotationZ) + roll, yaw,
+                            degreesToRadians(block.rotationX) + pitch);
                     }
                     transform.setRotation(rotation);
                     const motionState = typeof body.getMotionState === 'function' ?
@@ -490,7 +502,8 @@ function createNewGround(dependencies = {}) {
                         Ammo.destroy(velocity);
                     }
                     if (typeof body.setAngularVelocity === 'function') {
-                        const angular = new Ammo.btVector3(0, yawRate, 0);
+                        const angular = new Ammo.btVector3(
+                            angularX, angularY, angularZ);
                         body.setAngularVelocity(angular);
                         Ammo.destroy(angular);
                     }

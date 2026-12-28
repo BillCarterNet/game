@@ -76,7 +76,12 @@ disposal).
 
 Current types (`public/js/newGround.js` styles): `start`, `normal`,
 `step`, `narrow`, `checkpoint`, `slippery` (friction 0.05), `bouncy`
-(restitution 0.8), `finish`. A new type needs:
+(restitution 0.8), `moving` (orange; per-block `motion` in the level
+definition — lateral `{axis, amplitude, periodSeconds, phase}` or spin
+`{spin: 'x'|'y'|'z', periodSeconds, phase}`, motion a pure function of
+the level clock, kinematic body with velocity set for friction
+carrying; E4's spinner uses `spin: 'x'`, a horizontal axis across the
+level with the top moving towards the finish), `finish`. A new type needs:
 
 1. A style entry: colour (reflective environment mapping is part of the
    game's character — keep it), friction, restitution.
@@ -85,7 +90,7 @@ Current types (`public/js/newGround.js` styles): `start`, `normal`,
    state reset on level load/respawn; kinematic bodies must carry the
    player plausibly (friction) rather than sliding out from under them.
 3. Gameplay interaction: does contact score (face awards are currently
-   per-level `faceTouches` eligibility — E1/E2 are 'all' except
+   per-level `faceTouches` eligibility — E2/E4 are 'all' except
    start/checkpoint/finish, default 'normal' — decide per type/level),
    does it emit events for
    achievements/tutorials, how does it interact with combos, checkpoints
@@ -98,7 +103,7 @@ Current types (`public/js/newGround.js` styles): `start`, `normal`,
    structural rules (like start/finish uniqueness), and add tests for
    the mechanic itself, not just its presence.
 
-Planned order (agreed direction, not yet implemented): moving blocks,
-then crumbling/falling, then sticky, plus shape variety (ramps, beams,
+Planned order: moving blocks landed as E4 (28 Dec 2026); next
+crumbling/falling, then sticky, plus shape variety (ramps, beams,
 walls, ceilings/gates to constrain thrust routes rather than nerfing
 thrust). Level editor deferred until the block vocabulary stabilises.

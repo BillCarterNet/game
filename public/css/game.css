@@ -329,28 +329,6 @@ body {
         min-width: 0;
     }
 
-    .hudThrustLabel,
-    .hudThrustMeter {
-        grid-column: 1 / span 4;
-    }
-
-    .hudThrustLabel {
-        grid-row: 1;
-    }
-
-    .hudThrustMeter {
-        grid-row: 2;
-    }
-
-    div#playerHud #thrustBarContainer {
-        margin: 0;
-        height: 12px;
-    }
-
-    div#playerHud #thrustBar {
-        height: 12px;
-    }
-
     .hudStatLabel {
         text-align: left;
         white-space: nowrap;
@@ -396,7 +374,7 @@ body {
 
     .buildBadge {
         /* Portrait: below the HUD, clear of joystick and THRUST. */
-        top: calc(max(8px, env(safe-area-inset-top)) + 118px);
+        top: calc(max(8px, env(safe-area-inset-top)) + 64px);
         bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
@@ -615,6 +593,33 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .comboSide.finishedBanked { color: #fff; }
 .comboSide.finishedLost { color: #ff5252; }
 .comboSide.finished .comboSideTimer { visibility: hidden; }
+
+/* Thrust meter tracking below the player, above trick notifications. */
+.thrustIndicator {
+    position: absolute;
+    z-index: 12;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 180px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
+    pointer-events: none;
+}
+.thrustIndicator[hidden] { display: none !important; }
+.thrustIndicatorLabel { white-space: nowrap; }
+.thrustIndicator #thrustBarContainer {
+    flex: 1;
+    height: 12px;
+    border: 1px solid rgba(255,255,255,0.85);
+    background-color: rgba(0,0,0,0.55);
+    position: relative;
+    overflow: hidden;
+}
+.thrustIndicator #thrustBar { height: 100%; }
 
 .recordRow {
     display: grid;

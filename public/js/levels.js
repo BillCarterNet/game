@@ -148,7 +148,9 @@ const levelFour = {
     name: 'Acid Trip',
     category: 'easy',
     difficulty: 'easy',
-    version: 1,
+    // Version 2: spinner axis changed from vertical (y) to horizontal
+    // across the level (x), so v1 records show as old-version.
+    version: 2,
     faceTouches: 'all',
     descriptionKey: 'levels.E4.description',
     objectiveKey: 'levels.E4.objective',
@@ -167,7 +169,9 @@ const levelFour = {
     fallPenaltyPercent: 10,
     spawn: {x: 0, y: 2, z: 3},
     // Moving blocks (Bill, 28 Dec 2026): orange blocks slide laterally
-    // or spin. Motion is a function of the level clock.
+    // or spin. The spinner turns on a horizontal axis across the level
+    // (x), top moving towards the finish. Motion is a function of the
+    // level clock.
     blocks: [
         {id: 'start', x: 0,   z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
         {id: 'normal-1', x: 0,   z: -11, width: 7, depth: 7, top: 0, type: 'normal'},
@@ -175,7 +179,7 @@ const levelFour = {
             motion: {axis: 'x', amplitude: 4, periodSeconds: 6}},
         {id: 'checkpoint-1', x: 0,   z: -34, width: 6, depth: 6, top: 2, type: 'checkpoint'},
         {id: 'spinning-1', x: 0,   z: -46, width: 8, depth: 8, top: 2, type: 'moving',
-            motion: {spin: 'y', periodSeconds: 10}},
+            motion: {spin: 'x', periodSeconds: 10}},
         {id: 'moving-2', x: -4,  z: -58, width: 6, depth: 6, top: 3, type: 'moving',
             motion: {axis: 'x', amplitude: 5, periodSeconds: 5, phase: 1.6}},
         {id: 'normal-2', x: 4,   z: -69, width: 6, depth: 6, top: 4, type: 'normal', rotationZ: 15},
@@ -272,9 +276,10 @@ function validateLevelDefinition(level) {
         const motion = block.motion;
         const lateral = ['x', 'z'].includes(motion.axis) &&
             isFiniteNumber(motion.amplitude) && motion.amplitude > 0;
-        const spinning = motion.spin === 'y';
+        const spinning = ['x', 'y', 'z'].includes(motion.spin);
         if (!lateral && !spinning) {
-            add(`block ${block.id} motion needs axis+amplitude or spin 'y'`);
+            add(`block ${block.id} motion needs axis+amplitude or ` +
+                `spin 'x'|'y'|'z'`);
         }
         if (!isFiniteNumber(motion.periodSeconds) ||
             motion.periodSeconds <= 0) {

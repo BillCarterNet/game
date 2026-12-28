@@ -3,12 +3,15 @@
 A browser platform game built with Three.js and Ammo.js.
 
 **Block v0.3** adds an arcade front end (title screen, main menu, level
-select, achievements and options). On `development` there are now three
+select, achievements and options). On `development` there are now four
 Easy levels: **E1 First Steps**, three flat normal blocks in a space
 skybox with no checkpoint (45 seconds); **E2 Steeper Steps**, twelve
 widely spaced all-normal blocks angled up to 45 degrees with one
-checkpoint (84 seconds); and **E3 Sideways**, a 90-second lateral route
-with two checkpoints, slippery and bouncy blocks in a woodland skybox.
+checkpoint (84 seconds); **E3 Sideways**, a 90-second lateral route
+with two checkpoints, slippery and bouncy blocks in a woodland skybox;
+and **E4 Acid Trip**, orange moving blocks under an acid-sunset skybox —
+two slide laterally and one spins on a horizontal axis across the level,
+top moving towards the finish (75 seconds, one checkpoint).
 Levels unlock sequentially. Level select is drawn from the level
 catalogue, progression and per-level records persist in the browser, and
 Options > Testing offers Unlock all levels and Reset progress for
@@ -26,7 +29,9 @@ costs a minimum activation charge (six taps from a full meter by default,
 shown by the ticks on the thrust bar), holding drains the meter, and
 thrust cannot engage at all below one activation charge. The meter
 regenerates slowly in the air and faster in contact with a block, so
-landing is also refuelling.
+landing is also refuelling. The thrust meter tracks below the player on
+screen, immediately above the trick notifications, rather than sitting
+in the top HUD.
 
 ## Loading screen
 
