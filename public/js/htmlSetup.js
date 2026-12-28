@@ -712,6 +712,10 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = t('hud.respawn');
         document.getElementById('respawnMessage').hidden = true;
+        // Level intro banner: handwritten per-level text (introKey),
+        // shown for a few seconds when play starts.
+        addDivToDiv('gameArea', 'levelIntro', 'levelIntro');
+        document.getElementById('levelIntro').hidden = true;
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(
             gameConfig.build,

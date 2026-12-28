@@ -258,6 +258,37 @@ body {
     display: none;
 }
 
+.levelIntro {
+    position: absolute;
+    top: 84px;
+    left: 50%;
+    z-index: 11;
+    transform: translateX(-50%);
+    width: min(520px, calc(100% - 32px));
+    box-sizing: border-box;
+    padding: 12px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.55);
+    color: white;
+    text-align: center;
+    pointer-events: none;
+    text-shadow: 0 1px 3px #000;
+}
+.levelIntro[hidden] { display: none; }
+.levelIntroTitle {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+}
+.levelIntroText { font-size: 15px; line-height: 1.45; }
+.levelIntroControls {
+    margin-top: 8px;
+    font-size: 13px;
+    opacity: 0.85;
+}
+
 .debugBuildInfo {
     margin: 4px 8px 8px;
     font-size: 11px;

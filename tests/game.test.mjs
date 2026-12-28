@@ -12,6 +12,8 @@ import {
     levels,
     levelsByCategory,
     listLevels,
+    tutorialOne,
+    tutorialTwo,
     levelOne,
     levelTwo,
     levelThree,
@@ -96,7 +98,11 @@ test('thrust can cross every consecutive gap and height gain', () => {
 
     assert.ok(duration > 2, `thrust only lasts ${duration} seconds`);
 
-    for (const level of catalogue)
+    // Tutorials are exempt: their whole point is a gap/height that
+    // needs repeated thrust taps (hover endurance), not one held
+    // thrust. Sized by simulation instead (see levels.js).
+    for (const level of catalogue.filter(
+        (item) => item.category !== 'tutorial'))
     for (let i = 1; i < level.blocks.length; i++) {
         const previous = level.blocks[i - 1];
         const next = level.blocks[i];
@@ -634,8 +640,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 11:55 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1155.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 15:35 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1535.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -1010,8 +1016,28 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [], easy: [levelOne, levelTwo, levelThree, levelFour], medium: [], hard: [],
+        tutorial: [tutorialOne, tutorialTwo],
+        easy: [levelOne, levelTwo, levelThree, levelFour],
+        medium: [], hard: [],
     });
+    // Tutorials: across first, then up; start and goal only, no timer,
+    // no fall penalty (Bill, 28 Dec 2026).
+    assert.equal(tutorialOne.id, 'T1');
+    assert.equal(tutorialOne.name, 'Thrusting Across');
+    assert.equal(tutorialTwo.id, 'T2');
+    assert.equal(tutorialTwo.name, 'Thrusting Up');
+    for (const tutorial of [tutorialOne, tutorialTwo]) {
+        assert.equal(tutorial.category, 'tutorial');
+        assert.equal(tutorial.timeLimitSeconds, null);
+        assert.equal(tutorial.fallPenaltyPercent, 0);
+        assert.deepEqual(
+            tutorial.blocks.map((block) => block.type),
+            ['start', 'finish']
+        );
+        assert.equal(derivedLevelLabel(tutorial), 'tutorial');
+    }
+    assert.equal(getLevelById('T1'), tutorialOne);
+    assert.equal(getLevelById('T2'), tutorialTwo);
     assert.equal(levels.eMapNameForLevel('E1'), 'space');
     assert.equal(levels.eMapNameForLevel(1), 'arid');
     assert.equal(levels.eMapFormatForLevel(levelOne), 'png');
@@ -1252,7 +1278,10 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
         setItem: (key, value) => data.set(key, value),
     };
     const store = createProgressionStore(storage, catalogue);
-    assert.equal(store.getState().selectedLevelId, 'E1');
+    // New players start on the first tutorial.
+    assert.equal(store.getState().selectedLevelId, 'T1');
+    assert.equal(store.isUnlocked(tutorialOne), true);
+    assert.equal(store.isUnlocked(tutorialTwo), true);
     assert.equal(store.selectLevel('E1'), true);
     assert.equal(store.completeLevel('E1'), true);
     assert.equal(store.completeLevel('E1'), false);

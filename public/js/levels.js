@@ -24,6 +24,68 @@ const categoryByPrefix = new Map(levelCategories.map((category) => [
     category.prefix, category,
 ]));
 
+// Tutorials (Bill, 28 Dec 2026): start and goal only, no timer, no fall
+// penalty. Across first (core move-and-thrust traversal), then up
+// (thrust rhythm and meter management). Sized by simulation: across is
+// a 27-unit edge-to-edge gap, about seven thrust taps with the meter
+// nearly spent; up is a goal 10 high, which tap-when-falling nearly
+// reaches and slightly earlier taps do. The up goal is offset forward
+// because the finish trigger needs the whole slab inside its volume —
+// a goal directly overhead could only be bonked from underneath.
+const tutorialOne = {
+    id: 'T1',
+    number: 5,
+    name: 'Thrusting Across',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T1.description',
+    objectiveKey: 'levels.T1.objective',
+    introKey: 'levels.T1.intro',
+    environment: 'arid',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    spawn: {x: 0, y: 2, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'finish', x: 0, z: -27, width: 9, depth: 9, top: 0, type: 'finish'},
+    ],
+};
+
+const tutorialTwo = {
+    id: 'T2',
+    number: 6,
+    name: 'Thrusting Up',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T2.description',
+    objectiveKey: 'levels.T2.objective',
+    introKey: 'levels.T2.intro',
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    spawn: {x: 0, y: 2, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 10, type: 'finish'},
+    ],
+};
+
 const levelOne = {
     id: 'E1',
     // Records identity is the legacy number, kept with each level when
@@ -187,7 +249,10 @@ const levelFour = {
     ],
 };
 
-const catalogue = [levelOne, levelTwo, levelThree, levelFour];
+const catalogue = [
+    tutorialOne, tutorialTwo,
+    levelOne, levelTwo, levelThree, levelFour,
+];
 
 function isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -481,6 +546,8 @@ let levels = {
 
 export {
     levels,
+    tutorialOne,
+    tutorialTwo,
     levelOne,
     levelTwo,
     levelThree,

@@ -25,7 +25,8 @@ Each level needs:
 - `environment` / `environmentFormat` — skybox and environment-map name
   and file extension. Assets are the six faces
   `public/images/environment_map/<name>_<ft|bk|up|dn|rt|lf>.<format>`.
-  Existing sets: `space` (png, E1), `arid` (png, E2), `wood` (jpg, E3).
+  Existing sets: `space` (png, T2/E1), `arid` (png, T1/E2), `wood`
+  (jpg, E3), `acid` (base64 jpg, E4).
 - `timeLimitSeconds` — or `null` for no timer (tutorials).
 - `completion` — compositional criteria, no level-type field:
   `{requiresGoal, minimumScore, minimumCombo, requiredEvents}`. Every

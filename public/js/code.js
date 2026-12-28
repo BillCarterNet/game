@@ -720,6 +720,26 @@ function resetLevel(startImmediately) {
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
     clock.getDelta();
 
+    // Handwritten level intro, shown briefly when play starts (the
+    // spawn drop gives a moment to read it). Controls line follows
+    // the layout so no string mixes desktop and mobile references.
+    gameState.levelIntroSeconds = startImmediately ? 6 : 0;
+    const intro = document.getElementById('levelIntro');
+    if (intro && startImmediately) {
+        intro.replaceChildren();
+        const title = document.createElement('div');
+        title.className = 'levelIntroTitle';
+        title.textContent = `${level.id} — ${level.name}`;
+        const text = document.createElement('div');
+        text.className = 'levelIntroText';
+        text.textContent = t(level.introKey);
+        const controls = document.createElement('div');
+        controls.className = 'levelIntroControls';
+        controls.textContent = t(window.matchMedia('(pointer: coarse)').matches ?
+            'title.mobileControls' : 'title.desktopControls');
+        intro.append(title, text, controls);
+    }
+
 }
 
 function respawnPlayer() {
@@ -743,6 +763,13 @@ function updateRespawnMessage() {
         element.hidden = !(
             gameState.gameRunning &&
             gameState.respawnLockoutSeconds > 0
+        );
+    }
+    const intro = document.getElementById('levelIntro');
+    if (intro) {
+        intro.hidden = !(
+            gameState.gameRunning &&
+            gameState.levelIntroSeconds > 0
         );
     }
 
@@ -1104,8 +1131,14 @@ let renderFrame = function () {
 
         const level = currentLevel();
         gameState.levelElapsedSeconds += deltaTime;
-        gameState.timeRemainingSeconds =
-            level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        // Tutorials have no timer: timeRemaining stays null and the
+        // timeout below never fires.
+        gameState.timeRemainingSeconds = level.timeLimitSeconds === null ?
+            null : level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        if (gameState.levelIntroSeconds > 0) {
+            gameState.levelIntroSeconds = Math.max(
+                0, gameState.levelIntroSeconds - deltaTime);
+        }
         gameState.resetGraceSeconds = Math.max(
             0,
             gameState.resetGraceSeconds - deltaTime
@@ -1122,7 +1155,8 @@ let renderFrame = function () {
         }
         newPlayer.regenThrust(deltaTime);
 
-        if (gameState.timeRemainingSeconds <= 0) {
+        if (gameState.timeRemainingSeconds !== null &&
+            gameState.timeRemainingSeconds <= 0) {
             timeOut();
         }
 

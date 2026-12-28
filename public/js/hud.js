@@ -24,7 +24,8 @@ let hud = {
         }
         htmlSetup.writeHudValue(
             'timeRemaining',
-            Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
+            gameState.timeRemainingSeconds === null ? '—' :
+                Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
         );
         cssSetup.displayThrust(
             newPlayer.getThrust(),

@@ -108,6 +108,16 @@ export const strings = {
         desktopStart: '<strong>Press Enter to start</strong>',
     },
     levels: {
+        T1: {
+            description: 'Tutorial: cross the gap to the gold finish block.',
+            objective: 'Reach the gold finish block. No timer — take your time.',
+            intro: 'Move towards the gold finish and tap thrust to maintain your height. Each tap costs thrust; landing refills it faster.',
+        },
+        T2: {
+            description: 'Tutorial: thrust up to the high gold finish block.',
+            objective: 'Reach the gold finish block. No timer — take your time.',
+            intro: 'Tap thrust to climb to the gold finish. Tapping before you start falling keeps your momentum; if the meter runs dry, land to refill it faster.',
+        },
         E1: {
             description: 'Three flat blocks in space. A gentle start.',
             objective: 'Reach the gold finish block before the timer runs out.',

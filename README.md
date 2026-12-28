@@ -3,8 +3,9 @@
 A browser platform game built with Three.js and Ammo.js.
 
 **Block v0.3** adds an arcade front end (title screen, main menu, level
-select, achievements and options). On `development` there are now four
-Easy levels: **E1 First Steps**, three flat normal blocks in a space
+select, achievements and options). On `development` there are two
+tutorial levels — **T1 Thrusting Across** and **T2 Thrusting Up**, start
+and goal only, no timer or fall penalty — and four Easy levels: **E1 First Steps**, three flat normal blocks in a space
 skybox with no checkpoint (45 seconds); **E2 Steeper Steps**, twelve
 widely spaced all-normal blocks angled up to 45 degrees with one
 checkpoint (84 seconds); **E3 Sideways**, a 90-second lateral route
