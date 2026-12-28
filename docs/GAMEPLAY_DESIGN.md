@@ -83,10 +83,12 @@ red below one activation charge.
 ### Spawn drop
 
 **Agreed direction (Bill, 28 Dec 2026):** the odd drop on spawn is a
-feature. The player spawns a little above the start block with a
-downward velocity (playtest default 8, `gameConfig.player.spawn.
-downwardVelocity`, debug-tunable) so landing is an impact that starts a
-combo — get moving to keep it alive before stable landing banks it.
+feature. The player spawns above the start block (`gameConfig.player.
+spawn.heightOffset`, playtest default +3 for ~0.87s of airtime after
+0.17s felt too quick; optional `downwardVelocity`, default 0, gravity
+alone reaches impact speed; both debug-tunable) so landing is an
+impact that starts a combo — get moving to keep it alive before stable
+landing banks it.
 Level start/restart only, not fall respawn. Impact awards use total
 impulse across contact points (a flat landing spreads impulse, so the
 per-point maximum almost never reached the 750 threshold); a gentle

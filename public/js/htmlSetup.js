@@ -254,6 +254,7 @@ function populateTuningControls(container) {
         ['Fall penalty %', () => gameConfig.scoring.fallPenaltyPercent, v => gameConfig.scoring.fallPenaltyPercent = v, 0, 50, 1],
         ['Fall penalty minimum', () => gameConfig.scoring.fallPenaltyMinimum, v => gameConfig.scoring.fallPenaltyMinimum = v, 0, 5000, 100],
         ['Respawn lockout (s)', () => gameConfig.respawn.lockoutSeconds, v => gameConfig.respawn.lockoutSeconds = v, 0, 3, 0.1],
+        ['Spawn drop height (next start)', () => gameConfig.player.spawn.heightOffset, v => gameConfig.player.spawn.heightOffset = v, 0, 10, 0.5],
         ['Spawn drop velocity (next start)', () => gameConfig.player.spawn.downwardVelocity, v => gameConfig.player.spawn.downwardVelocity = v, 0, 20, 0.5],
         ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
         ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],

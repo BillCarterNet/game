@@ -699,7 +699,10 @@ function resetLevel(startImmediately) {
     // title/menu, and not on fall respawn): landing impact starts
     // the combo, so get moving to keep it alive.
     newPlayer.reset(
-        level.spawn,
+        startImmediately ? {
+            ...level.spawn,
+            y: level.spawn.y + gameConfig.player.spawn.heightOffset,
+        } : level.spawn,
         true,
         startImmediately ? gameConfig.player.spawn.downwardVelocity : 0
     );

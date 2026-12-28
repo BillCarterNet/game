@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '28 Dec',
-        timeLabel: '11:45',
+        timeLabel: '11:55',
         dateCompact: '20261228',
-        timeCompact: '1145',
+        timeCompact: '1155',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -143,11 +143,14 @@ let gameConfig = {
         spawn: {
 
             // Deliberate spawn drop (Bill, 28 Dec 2026): the player
-            // spawns a little above the start block with this downward
-            // velocity, so landing is an impact that starts a combo.
-            // Level start/restart only, not fall respawn. Playtest
-            // default, debug-tunable; 0 restores a gentle drop.
-            downwardVelocity: 8,
+            // spawns this far above the level spawn point, so landing
+            // is an impact that starts a combo. Height gives airtime
+            // to react (0.17s at the old height felt too quick);
+            // gravity alone reaches impact speed, so downwardVelocity
+            // defaults to 0. Level start/restart only, not fall
+            // respawn. Playtest defaults, debug-tunable.
+            heightOffset: 3,
+            downwardVelocity: 0,
 
         },
 
