@@ -72,6 +72,7 @@ resizeRenderer();
 
 // Physics
 let physicsWorld;
+let physicsTickCallback;
 let rigidBodies = [];
 let tmpTrans = null;
 let collisionConfiguration;
@@ -1129,8 +1130,9 @@ let renderFrame = function () {
             newGround.updateMotion(gameState.levelElapsedSeconds);
         }
         capturePreStepPlayerState();
+        // detectCollisions runs per physics substep via the internal
+        // tick callback registered in setupPhysicsWorld.
         updatePhysics(deltaTime);
-        detectCollisions(deltaTime);
         if (gameState.gameRunning) {
             const rotationState = rotation.observe(
                 newPlayer.getRotQuaternion(),
@@ -1303,6 +1305,16 @@ function setupPhysicsWorld() {
         collisionConfiguration
     );
     physicsWorld.setGravity(new Ammo.btVector3(0, gameConfig.physics.gravity, 0));
+
+    // Read contacts after every physics substep, not once per rendered
+    // frame: stepSimulation runs up to 10 substeps, and a landing
+    // impulse in an early substep is overwritten by resting contact
+    // before the frame ends (this ate the spawn-drop impact on slower
+    // frames). The callback must stay referenced for Ammo.
+    physicsTickCallback = Ammo.addFunction(function() {
+        detectCollisions(1 / 60);
+    }, 'vif');
+    physicsWorld.setInternalTickCallback(physicsTickCallback, null, false);
 
 };
 
