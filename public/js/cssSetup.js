@@ -1,9 +1,10 @@
-import {gameConfig} from './gameConfig.js?v=20261228-1555';
+import {gameConfig} from './gameConfig.js?v=20261228-1605';
 
 function addRule(selector, rule) {
 
-    // https://stackoverflow.com/questions/1679577/get-document-stylesheets-by-name-instead-of-index
-    let stylesheet = document.querySelector(`link[href$="/css/game.css"]`);
+    // The stylesheet link carries a cache-busting ?v= stamp, so find
+    // it by id, not by href suffix.
+    let stylesheet = document.getElementById('gameCss');
   
     if (stylesheet) {
         stylesheet = stylesheet.sheet;
