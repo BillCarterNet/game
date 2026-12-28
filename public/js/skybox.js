@@ -3,7 +3,7 @@
 // by unload(), so switching levels (or reloading the same level) does not
 // leak geometries, materials or textures.
 
-import { levels } from './levels.js?v=20261228-1630';
+import { levels } from './levels.js?v=20261228-1645';
 
 const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
 
@@ -78,18 +78,24 @@ function createSkybox(dependencies = {}) {
                     await new Promise((resolve) => {
                         texture = new (three().TextureLoader)().load(
                             url,
-                            () => resolve(true),
+                            () => {
+                                // Bind the map only once the image
+                                // exists: a frame rendered with an
+                                // imageless texture bound throws inside
+                                // Three.js reading image.width, which
+                                // killed the frame loop and left a dead
+                                // menu on level change (28 Dec 2026).
+                                if (materialRef) {
+                                    materialRef.map = texture;
+                                    // Map was null at first render;
+                                    // force the shader to rebuild.
+                                    materialRef.needsUpdate = true;
+                                }
+                                resolve(true);
+                            },
                             undefined,
                             () => resolve(false)
                         );
-                        // Material is created below before this runs;
-                        // point it at the loaded texture when ready.
-                        if (materialRef) {
-                            materialRef.map = texture;
-                            // Map was null at first render; force the
-                            // shader to rebuild with the texture.
-                            materialRef.needsUpdate = true;
-                        }
                     });
                     return true;
                 } catch {
