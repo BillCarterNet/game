@@ -678,6 +678,7 @@ function resetLevel(startImmediately) {
     lastScoringOutcome = null;
     comboFinishedDisplay = null;
     notifications.clear();
+    awards.updateOptions({faceTouchMode: level.faceTouches || 'normal'});
     awards.reset();
     rotation.reset();
     gameplayEvents.reset(

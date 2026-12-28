@@ -278,9 +278,12 @@ Design requirements:
   variety when those faces have not already scored.
 - The all-six-faces bonus is awarded once per block per level, when the
   sixth distinct face is first touched.
-- For now, six-face scoring is limited to **normal blocks**. Start, finish
-  and checkpoint blocks are excluded. Block type is ultimately expected to
-  be indicated by colour.
+- Six-face eligibility is per level (`faceTouches: 'normal' | 'all'`).
+  Default is normal blocks only; E1 experiments with **all blocks except
+  start, checkpoint and finish** (Bill, 28 Dec 2026 — high combo counts
+  were hard to reach with only two face-scoring blocks, and most E1/E2
+  blocks did nothing). E1 block angles were also steepened and its level
+  version bumped to 3, so v2 records show as old-version.
 - Face contact should be lenient: if the player thinks they touched the
   face, it should normally count. No high minimum impact speed or long
   contact duration is intended.

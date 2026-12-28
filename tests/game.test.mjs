@@ -628,8 +628,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 00:28 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.0028.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 00:44 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.0044.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 });
 
@@ -724,6 +724,28 @@ test('face awards are normal-block only, once per face, all-six recorded', () =>
     assert.equal(awards.getState().facesTouched, 6);
     assert.equal(awards.getState().allSixFacesBonusTotal, 1000);
     assert.equal(awards.getState().allSixBlocks, 1);
+});
+
+test('all-blocks face mode excludes only start checkpoint finish', () => {
+    const awards = createAwardTracker({faceTouchMode: 'all'});
+    for (const blockType of ['normal', 'step', 'narrow', 'slippery', 'bouncy']) {
+        const award = awards.recordFaceContact({
+            blockId: `${blockType}-1`, blockType, face: 'top', clear: true,
+        });
+        assert.equal(award.basePoints, 100, blockType);
+    }
+    for (const blockType of ['start', 'checkpoint', 'finish']) {
+        assert.equal(awards.recordFaceContact({
+            blockId: blockType, blockType, face: 'top', clear: true,
+        }), null, blockType);
+    }
+    assert.equal(awards.getState().facesTouched, 5);
+
+    // Switching back to normal mode restores the old eligibility.
+    awards.updateOptions({faceTouchMode: 'normal'});
+    assert.equal(awards.recordFaceContact({
+        blockId: 'step-9', blockType: 'step', face: 'side+x', clear: true,
+    }), null);
 });
 
 test('impact awards are uncapped above threshold and stable landing waits', () => {
@@ -919,7 +941,8 @@ test('level validation defaults mode version and fall penalty', () => {
     assert.equal(levelOne.mode, undefined);
     assert.equal(completionMode(levelOne), 'goal');
     assert.equal(validateLevel(levelOne).mode, 'goal');
-    assert.equal(levelOne.version, 2);
+    assert.equal(levelOne.version, 3);
+    assert.equal(levelOne.faceTouches, 'all');
     // A null timer (tutorial structure) must not gain a default timer.
     assert.equal(validateLevel({
         category: 'tutorial',

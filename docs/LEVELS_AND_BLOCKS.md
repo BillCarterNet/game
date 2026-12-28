@@ -86,7 +86,9 @@ Current types (`public/js/newGround.js` styles): `start`, `normal`,
    state reset on level load/respawn; kinematic bodies must carry the
    player plausibly (friction) rather than sliding out from under them.
 3. Gameplay interaction: does contact score (face awards are currently
-   normal-block only — decide per type), does it emit events for
+   per-level `faceTouches` eligibility — E1 is 'all' except
+   start/checkpoint/finish, default 'normal' — decide per type/level),
+   does it emit events for
    achievements/tutorials, how does it interact with combos, checkpoints
    and respawn?
 4. Disposal: every geometry/material/texture/Ammo object created must be
