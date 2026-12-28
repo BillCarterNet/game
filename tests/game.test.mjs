@@ -649,9 +649,33 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 15:45 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1545.v03');
+    assert.equal(label.badgeText, 'DEV · 28 Dec 15:50 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261228.1550.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
+
+    // Every module import carries the build stamp as a cache-busting
+    // query, so a deploy cannot be served as a mix of old and new
+    // modules (new badge, old logic). Bump the stamp with the badge.
+    const stamp = `?v=${gameConfig.build.dateCompact}-` +
+        `${gameConfig.build.timeCompact}`;
+    const jsFiles = [
+        'code.js', 'cssSetup.js', 'debug.js', 'environmentMap.js',
+        'eventHandlers.js', 'frontend.js', 'gameCamera.js',
+        'htmlSetup.js', 'hud.js', 'keyPresses.js', 'loadingScreen.js',
+        'newGround.js', 'newPlayer.js', 'records.js', 'skybox.js',
+    ];
+    for (const file of jsFiles) {
+        const source = readFileSync(
+            new URL(`../public/js/${file}`, import.meta.url), 'utf8');
+        for (const match of source.matchAll(/from '(\.\/[^']+)'/g)) {
+            assert.ok(match[1].endsWith(stamp),
+                `${file} import ${match[1]} lacks build stamp ${stamp}`);
+        }
+    }
+    const index = readFileSync(
+        new URL('../public/index.html', import.meta.url), 'utf8');
+    assert.ok(index.includes(`./js/code.js${stamp}`));
+    assert.ok(index.includes(`/css/game.css${stamp}`));
 });
 
 

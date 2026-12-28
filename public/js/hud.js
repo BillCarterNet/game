@@ -1,9 +1,9 @@
-import { htmlSetup } from './htmlSetup.js';
-import { cssSetup } from './cssSetup.js';
-import { newPlayer } from './newPlayer.js';
-import { gameState } from './gameState.js';
-import { gameConfig } from './gameConfig.js';
-import { t } from './strings.js';
+import { htmlSetup } from './htmlSetup.js?v=20261228-1550';
+import { cssSetup } from './cssSetup.js?v=20261228-1550';
+import { newPlayer } from './newPlayer.js?v=20261228-1550';
+import { gameState } from './gameState.js?v=20261228-1550';
+import { gameConfig } from './gameConfig.js?v=20261228-1550';
+import { t } from './strings.js?v=20261228-1550';
 
 let hud = {
 
