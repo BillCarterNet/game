@@ -1096,6 +1096,7 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
         LineBasicMaterial: FakeMaterial,
         MeshFaceMaterial: class { constructor(materials) { this.materials = materials; } },
         CanvasTexture: FakeTexture,
+        CubeTexture: FakeTexture,
         TextureLoader: class { load(url, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },
         ImageUtils: {loadTextureCube() { return new FakeTexture(); }},
         CubeTextureLoader: class { load(urls, onLoad) { const tex = new FakeTexture(); if (onLoad) onLoad(tex); return tex; } },

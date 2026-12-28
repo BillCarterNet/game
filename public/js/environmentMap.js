@@ -5,6 +5,7 @@
 // caller (see newPlayer.setEnvironmentForLevel) before rendering again.
 
 import { levels } from './levels.js';
+import { resolveFaceUrl } from './skybox.js';
 
 function environmentKey(level) {
     const name = levels.eMapNameForLevel(level);
@@ -37,24 +38,38 @@ function createEnvironmentMapCache(dependencies = {}) {
         }
         dispose();
         const [name, format] = key.split('.');
-        const urls = [
-            `../images/environment_map/${name}_ft.${format}`,
-            `../images/environment_map/${name}_bk.${format}`,
-            `../images/environment_map/${name}_up.${format}`,
-            `../images/environment_map/${name}_dn.${format}`,
-            `../images/environment_map/${name}_rt.${format}`,
-            `../images/environment_map/${name}_lf.${format}`,
-        ];
+        const faces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
         if (three().CubeTextureLoader) {
-            loadPromise = new Promise((resolve) => {
-                cachedCubemap = new (three().CubeTextureLoader)().load(
-                    urls,
-                    () => resolve(true),
-                    undefined,
-                    () => resolve(false)
-                );
-            });
+            loadPromise = (async () => {
+                try {
+                    const urls = await Promise.all(faces.map(
+                        (face) => resolveFaceUrl(name, face, format)));
+                    await new Promise((resolve) => {
+                        const loaded = new (three().CubeTextureLoader)().load(
+                            urls,
+                            () => resolve(true),
+                            undefined,
+                            () => resolve(false)
+                        );
+                        // Materials may already reference cachedCubemap;
+                        // copy the loaded images into it.
+                        if (cachedCubemap && loaded !== cachedCubemap) {
+                            cachedCubemap.images = loaded.images;
+                            cachedCubemap.needsUpdate = true;
+                        }
+                    });
+                    return true;
+                } catch {
+                    return false;
+                }
+            })();
+            // Placeholder cubemap so materials can bind immediately.
+            cachedCubemap = three().CubeTexture ?
+                new (three().CubeTexture)() :
+                {images: [], dispose() {}};
         } else {
+            const urls = faces.map(
+                (face) => `../images/environment_map/${name}_${face}.${format}`);
             cachedCubemap = three().ImageUtils.loadTextureCube(urls);
             loadPromise = Promise.resolve(true);
         }

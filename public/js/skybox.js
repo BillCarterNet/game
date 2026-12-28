@@ -7,6 +7,18 @@ import { levels } from './levels.js';
 
 const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
 
+// Face URL, resolving base64-stored faces (format 'b64', file
+// <name>_<face>.jpg.b64) to a data URL.
+async function resolveFaceUrl(name, face, format) {
+    if (format !== 'b64') {
+        return `../images/environment_map/${name}_${face}.${format}`;
+    }
+    const response = await fetch(
+        `../images/environment_map/${name}_${face}.jpg.b64`);
+    const text = await response.text();
+    return `data:image/jpeg;base64,${text.trim()}`;
+}
+
 function disposeResources(object) {
     const seenGeometries = new Set();
     const seenMaterials = new Set();
@@ -59,18 +71,31 @@ function createSkybox(dependencies = {}) {
         const loads = [];
         const materials = skyboxFaces.map((face) => {
             let texture = null;
-            loads.push(new Promise((resolve) => {
-                texture = new (three().TextureLoader)().load(
-                    `../images/environment_map/${name}_${face}.${format}`,
-                    () => resolve(true),
-                    undefined,
-                    () => resolve(false)
-                );
-            }));
-            return new (three().MeshBasicMaterial)({
+            let materialRef = null;
+            loads.push((async () => {
+                try {
+                    const url = await resolveFaceUrl(name, face, format);
+                    await new Promise((resolve) => {
+                        texture = new (three().TextureLoader)().load(
+                            url,
+                            () => resolve(true),
+                            undefined,
+                            () => resolve(false)
+                        );
+                        // Material is created below before this runs;
+                        // point it at the loaded texture when ready.
+                        if (materialRef) materialRef.map = texture;
+                    });
+                    return true;
+                } catch {
+                    return false;
+                }
+            })());
+            materialRef = new (three().MeshBasicMaterial)({
                 map: texture,
                 side: three().DoubleSide,
             });
+            return materialRef;
         });
         // Resolves when every face has loaded (or failed, so a missing
         // texture cannot hang a level switch forever).
@@ -135,4 +160,4 @@ function createSkybox(dependencies = {}) {
 
 const skybox = createSkybox();
 
-export {createSkybox, disposeResources, skybox};
+export {createSkybox, disposeResources, resolveFaceUrl, skybox};

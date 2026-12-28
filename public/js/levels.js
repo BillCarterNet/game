@@ -154,7 +154,9 @@ const levelFour = {
     objectiveKey: 'levels.E4.objective',
     introKey: 'levels.E4.intro',
     environment: 'acid',
-    environmentFormat: 'jpg',
+    // Faces stored base64 (.jpg.b64) and decoded by the loaders:
+    // the GitHub connector route here cannot push binary files.
+    environmentFormat: 'b64',
     timeLimitSeconds: 75,
     completion: {
         requiresGoal: true,
