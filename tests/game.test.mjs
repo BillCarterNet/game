@@ -650,8 +650,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 11:55 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1155.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 12:08 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1208.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1085,16 +1085,17 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
 });
 
 test('intro screens gate the start, T1 staged controls/thrust/objective', () => {
-    // T1: three screens, device-specific controls/thrust wording so
+    // T1: four screens, device-specific controls/thrust wording so
     // no string mixes desktop and mobile references (Bill, 29 Dec).
     // First card is Controls: one movement sentence, one thrust
-    // sentence. Second card ends with Bill's split pair of sentences
-    // about watching the meter and regen.
+    // sentence. The thrust material is split across two cards
+    // (tap/hold, then the meter) — combined it was too much
+    // information (Bill, 29 Dec 2026).
     const mobile = introScreensForLevel(tutorialOne, true);
     const desktop = introScreensForLevel(tutorialOne, false);
-    assert.equal(mobile.length, 3);
+    assert.equal(mobile.length, 4);
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
-        ['Controls', 'Thrust', 'Objective']);
+        ['Controls', 'Thrust', 'Thrust meter', 'Objective']);
     const sentences = (text) => text.split(/(?<=[.!?])\s+/);
     assert.equal(sentences(t(mobile[0].bodyKey)).length, 2);
     assert.equal(sentences(t(desktop[0].bodyKey)).length, 2);
@@ -1106,11 +1107,14 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     assert.ok(t(mobile[1].bodyKey).includes('Hold THRUST'));
     assert.ok(t(desktop[1].bodyKey).includes('Tap Space'));
     assert.ok(t(desktop[1].bodyKey).includes('Hold Space'));
+    assert.equal(sentences(t(mobile[1].bodyKey)).length, 2);
+    assert.equal(sentences(t(desktop[1].bodyKey)).length, 2);
     for (const screens of [mobile, desktop]) {
-        const thrustSentences = sentences(t(screens[1].bodyKey));
-        assert.ok(thrustSentences.at(-2).startsWith(
+        const meterSentences = sentences(t(screens[2].bodyKey));
+        assert.equal(meterSentences.length, 2);
+        assert.ok(meterSentences[0].startsWith(
             'Make sure to keep an eye on how much thrust you have'));
-        assert.equal(thrustSentences.at(-1),
+        assert.equal(meterSentences[1],
             'Thrust always regens but is faster when you are landed.');
     }
     // Goal moved back the same distance again (Bill, 29 Dec 2026):
@@ -1121,7 +1125,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
         (t1Start.z - t1Start.depth / 2) -
             (t1Finish.z + t1Finish.depth / 2),
         42);
-    assert.equal(mobile[2].bodyKey, desktop[2].bodyKey);
+    assert.equal(mobile[3].bodyKey, desktop[3].bodyKey);
     for (const screen of [...mobile, ...desktop]) {
         assert.notEqual(t(screen.bodyKey), screen.bodyKey);
         assert.equal(screen.includeControls, false);
@@ -1166,6 +1170,13 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // One sentence per line on intro screens (Bill, 29 Dec 2026).
     assert.ok(htmlSetup.includes('levelIntroSentence'));
     assert.ok(htmlSetup.includes('.split(/(?<=[.!?])\\s+/)'));
+    // Lesson id/title/page count renders after the body, at the
+    // bottom of the box (Bill, 29 Dec 2026).
+    assert.ok(htmlSetup.indexOf('levelIntroBody') <
+        htmlSetup.indexOf('levelIntroMeta'));
+    const css = read('public/css/game.css');
+    assert.ok(css.includes('.levelIntroMeta'));
+    assert.ok(css.includes('margin-top: 24px;'));
 });
 
 test('catalogue validation rejects contradictory completion criteria', () => {

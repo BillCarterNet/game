@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261229-1155';
-import { gameConfig } from './gameConfig.js?v=20261229-1155';
-import { buildLabel } from './buildInfo.js?v=20261229-1155';
-import { createRecordStore } from './records.js?v=20261229-1155';
-import { t } from './strings.js?v=20261229-1155';
+import { gameState } from './gameState.js?v=20261229-1208';
+import { gameConfig } from './gameConfig.js?v=20261229-1208';
+import { buildLabel } from './buildInfo.js?v=20261229-1208';
+import { createRecordStore } from './records.js?v=20261229-1208';
+import { t } from './strings.js?v=20261229-1208';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -647,13 +647,6 @@ function writePlayerArea(state) {
                 Math.max(0, screens.length - 1));
             const screen = screens[index] || {heading: '', body: ''};
             h1.innerText = screen.heading;
-            if (screens.length > 1) {
-                text += '<div class="levelIntroMeta">' +
-                    escapeHtml(gameState.introLevelLabel) + ' · ' +
-                    escapeHtml(t('levelIntro.progress', {
-                        current: index + 1, total: screens.length,
-                    })) + '</div>';
-            }
             // One sentence per line (Bill, 29 Dec 2026): intro
             // screens read better with a carriage return after each
             // sentence, on every level's screens.
@@ -669,6 +662,15 @@ function writePlayerArea(state) {
             if (screen.controls) {
                 text += '<div class="levelIntroControls">' +
                     escapeHtml(screen.controls) + '</div>';
+            }
+            // Lesson id/title/page count at the bottom of the box,
+            // spaced clear of the last sentence (Bill, 29 Dec 2026).
+            if (screens.length > 1) {
+                text += '<div class="levelIntroMeta">' +
+                    escapeHtml(gameState.introLevelLabel) + ' · ' +
+                    escapeHtml(t('levelIntro.progress', {
+                        current: index + 1, total: screens.length,
+                    })) + '</div>';
             }
             const back = document.getElementById('introBackButton');
             const next = document.getElementById('introNextButton');

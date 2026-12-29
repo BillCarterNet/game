@@ -872,7 +872,7 @@ These are Bill's directions for the plan, not new implementation.
   screens — Back/Next input to clear, potentially several screens,
   game frozen until all are cleared — replacing the timed intro
   banner. T1 is staged Controls → Thrust (tap versus hold) →
-  Objective with device-specific wording; every other level shows its
+  Thrust meter → Objective with device-specific wording; every other level shows its
   existing intro text as one screen pending Bill's content review.
   Back on the first screen returns to the main menu; R quick-restart
   skips the screens. Intro body text renders one sentence per line

@@ -43,11 +43,12 @@ const tutorialOne = {
     objectiveKey: 'levels.T1.objective',
     introKey: 'levels.T1.intro',
     // Staged intro screens (Bill, 29 Dec 2026): controls (one
-    // movement sentence, one thrust sentence), then thrust tap
-    // versus hold and the meter, then the objective. The game stays
-    // frozen until every screen is cleared. Controls/thrust wording
-    // is device-specific so no string mixes desktop and mobile
-    // references.
+    // movement sentence, one thrust sentence), thrust tap versus
+    // hold, the thrust meter (split onto its own screen — the
+    // combined thrust screen was too much information), then the
+    // objective. The game stays frozen until every screen is
+    // cleared. Controls/thrust wording is device-specific so no
+    // string mixes desktop and mobile references.
     introScreens: [
         {
             headingKey: 'levels.T1.introControlsHeading',
@@ -58,6 +59,10 @@ const tutorialOne = {
             headingKey: 'levels.T1.introThrustHeading',
             mobileBodyKey: 'levels.T1.introThrustMobile',
             desktopBodyKey: 'levels.T1.introThrustDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introThrustMeterHeading',
+            bodyKey: 'levels.T1.introThrustMeter',
         },
         {
             headingKey: 'levels.T1.introObjectiveHeading',

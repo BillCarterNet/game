@@ -263,7 +263,9 @@ body {
 .levelIntroMeta {
     font-size: 14px;
     opacity: 0.8;
-    margin-bottom: 8px;
+    /* Bottom of the box, spaced clear of the last sentence so it
+       reads as a footer, not another line of the lesson. */
+    margin-top: 24px;
 }
 .levelIntroBody { font-size: 17px; line-height: 1.5; }
 /* One sentence per line on intro screens (Bill, 29 Dec 2026). */
