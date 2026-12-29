@@ -1,6 +1,6 @@
-import {newPlayer} from './newPlayer.js';
-import { gameState } from './gameState.js';
-import { isFrontendScreen, menuActions, moveFocus } from './frontendState.js';
+import {newPlayer} from './newPlayer.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { isFrontendScreen, menuActions, moveFocus } from './frontendState.js?v=20261229-2341';
 
 const movementKeys = {
     KeyW: 'forward',
@@ -63,6 +63,23 @@ function handleKeyDown(event) {
         if (!event.repeat) {
             gameState.completionNav =
                 ['Escape', 'Backspace'].includes(event.code) ? 'back' : 'next';
+        }
+        return;
+    }
+
+    // Intro screens own the keyboard like the post-level screens:
+    // Enter/Space clears the screen, Escape/Backspace goes back.
+    // Movement/thrust keys do nothing here, so a held key cannot
+    // skip a screen or start the run already thrusting.
+    if (gameState.screen === 'levelIntro') {
+        if (['Enter', 'Space', 'Escape', 'Backspace']
+            .includes(event.code)) {
+            event.preventDefault();
+            if (!event.repeat) {
+                gameState.introNav =
+                    ['Escape', 'Backspace'].includes(event.code) ?
+                        'back' : 'next';
+            }
         }
         return;
     }
@@ -146,7 +163,10 @@ function handleKeyDown(event) {
     const direction = movementKeys[event.code];
     if (direction) {
         event.preventDefault();
-        if (gameState.gameRunning) {
+        // Ignore key repeats: a key pressed before play started
+        // (menu/intro) and held into the run must not engage until
+        // it is released and pressed again.
+        if (!event.repeat && gameState.gameRunning) {
             setDirection(direction, 1);
         }
     }

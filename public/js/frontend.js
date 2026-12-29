@@ -3,7 +3,7 @@
 // change only, never per frame. All player-facing text comes from
 // strings.js; actions are reported to code.js, which owns transitions.
 
-import { t } from './strings.js';
+import { t } from './strings.js?v=20261229-2341';
 
 let root = null;
 let onAction = null;
@@ -43,12 +43,12 @@ function button(action, label, options = {}) {
 }
 
 function titleHtml(context) {
+    // Very minimal (Bill, 29 Dec 2026): BLOCK and the start prompt
+    // only, no controls text on this screen.
     return '<div class="frontendPanel frontendTitle">' +
         `<h1 class="frontendLogo">${escapeHtml(t('title.logo'))}</h1>` +
         `<div class="titleStart">${escapeHtml(context.coarse ?
             t('title.mobileStart') : t('title.desktopStart'))}</div>` +
-        `<div class="titleControls">${escapeHtml(context.coarse ?
-            t('title.mobileControls') : t('title.desktopControls'))}</div>` +
         '</div>';
 }
 
@@ -150,6 +150,9 @@ function optionsHtml(context) {
         button('unlockAll', context.allUnlocked ?
             t('options.allUnlocked') : t('options.unlockAll'),
             {disabled: context.allUnlocked}) +
+        button('thrustMode', context.thrustMode === 'impulse' ?
+            t('options.thrustModeImpulse') :
+            t('options.thrustModeVelocity')) +
         button('resetProgress', context.confirmResetProgress ?
             t('options.resetProgressConfirm') :
             t('options.resetProgress')) +

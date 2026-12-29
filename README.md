@@ -2,15 +2,23 @@
 
 A browser platform game built with Three.js and Ammo.js.
 
-**Block v0.3** adds an arcade front end (title screen, main menu, level
-select, achievements and options) and a second level. **E1 First Steps** is a
-course of twelve blocks; reach the gold finish block before the 75-second
-timer runs out. Completing E1 unlocks **E2 Sideways**, a 90-second lateral
-route with two checkpoints in a woodland skybox. Level select is drawn from
-the level catalogue, progression and per-level records persist in the
-browser, and Options > Testing offers Unlock all levels and Reset progress
-for playtesting. The blue blocks are checkpoints; pale-blue blocks are
-slippery and purple blocks are bouncy.
+**Block v0.4** adds two tutorial levels, gated level intro screens,
+real shadows, a reworked thrust meter and a fourth Easy level to the
+v0.3 arcade front end (title screen, main menu, level select,
+achievements and options). The tutorials are **T1 Thrusting Across**
+and **T2 Thrusting Up**, start
+and goal only, no timer or fall penalty — and four Easy levels: **E1 First Steps**, three flat normal blocks in a space
+skybox with no checkpoint (45 seconds); **E2 Steeper Steps**, twelve
+widely spaced all-normal blocks angled up to 45 degrees with one
+checkpoint (84 seconds); **E3 Sideways**, a 90-second lateral route
+with two checkpoints, slippery and bouncy blocks in a woodland skybox;
+and **E4 Acid Trip**, orange moving blocks under an acid-sunset skybox —
+two slide laterally and one spins on a horizontal axis across the level,
+top moving towards the finish (75 seconds, one checkpoint).
+Levels unlock sequentially. Level select is drawn from the level
+catalogue, progression and per-level records persist in the browser, and
+Options > Testing offers Unlock all levels and Reset progress for
+playtesting. The blue blocks are checkpoints.
 Several platforms are angled, the coloured blocks use reflective
 environment mapping, and the player slab can tip when its centre of
 gravity moves beyond an edge.
@@ -18,6 +26,15 @@ The player is indestructible: impacts do not cause damage. Falling breaks
 your combo, deducts the larger of 10% of banked score and 1000 points
 (score can go negative), and respawns you at the start or most recent
 checkpoint with thrust restored. The timer keeps running during respawn.
+Thrust gives a stacking impulse by default (Options > Testing can toggle
+it to velocity-set for comparison): each press
+costs a minimum activation charge (six taps from a full meter by default,
+shown by the ticks on the thrust bar), holding drains the meter, and
+thrust cannot engage at all below one activation charge. The meter
+regenerates slowly in the air and faster in contact with a block, so
+landing is also refuelling. The thrust meter tracks below the player on
+screen, immediately above the trick notifications, rather than sitting
+in the top HUD.
 
 ## Loading screen
 
@@ -96,8 +113,11 @@ the combo, an edge landing scores 2500, and a stable landing banks the combo.
 Mid checkpoints trigger when any part of the player enters their volume, are
 all required in any order, score once into the combo with height/speed
 bonuses, and turn green when visited. The finish block has chequered front
-and side faces; the whole player must be inside its trigger volume, and
-reaching it early ends the run with score not counted. Physics pauses at
+and side faces; completion requires the whole slab inside the finish
+block's four edges, landed and stationary — flying or sliding through
+does not count — and settling on it before the checkpoints ends the run
+with score not counted. The bonus rewards landing close to the goal
+centre and square to it (whichever face is down). Physics pauses at
 level end.
 
 Completion shows three screens: session-score breakdown by category (all
@@ -107,3 +127,12 @@ and Next/End bottom-right. Per-level local records are stored in the browser.
 
 Player-facing text lives in `public/js/strings.js` for easy editing and
 future localisation. Debug text remains en-GB in code.
+
+## Documentation
+
+- `docs/GAMEPLAY_DESIGN.md` — agreed gameplay/scoring direction.
+- `docs/GAMEPLAY_IMPLEMENTATION_PLAN.md` — implementation steps and tracker.
+- `docs/GAMEPLAY_OUTSTANDING_QUESTIONS.md` — unresolved decisions.
+- `docs/FRONTEND_IMPLEMENTATION_PLAN.md` — front-end plan and status.
+- `docs/LEVELS_AND_BLOCKS.md` — how to add levels and block types.
+- `docs/archive/` — historical snapshots, not current guidance.

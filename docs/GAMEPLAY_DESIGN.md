@@ -57,6 +57,43 @@ opportunities to score, not mistakes that damage the player.
 
 The health system was removed in Step 4.
 
+### Thrust
+
+**Agreed direction (Bill, 27-28 Dec 2026):** thrust is a stacking
+impulse by default — Bill liked the feel and four taps did not raise the
+player a stupidly high distance — with a velocity/impulse toggle for
+comparison (Options > Testing and desktop debug; impulse adds 5.2 per
+activation, velocity mode sets a 5.2 floor, and a continued hold sustains
+the floor while draining in both modes). Each engagement costs a minimum
+activation charge (playtest default 16 of 100, six taps from full —
+raised from four taps because six-face touches while keeping a combo
+going were tricky), whether tapped or held. The charge includes the
+first activationCost / usageRate seconds of a hold; holding beyond that
+drains at usageRate (42/sec), so a full meter held continuously lasts
+the same ~2.4s as before. Releasing forfeits unused paid burn. Thrust
+cannot engage below the activation cost — the empty lockout comes free —
+and in velocity mode pressing while already rising at or above the thrust
+velocity neither engages nor charges. Regeneration is slow in the air
+(10/sec) and faster in contact with a block (25/sec), so blocks matter as
+refuelling points; later collectibles passed through may restore full
+thrust. All values are debug-tunable playtest defaults. The HUD thrust
+bar has activation ticks (one segment per activation charge) and turns
+red below one activation charge.
+
+### Spawn drop
+
+**Agreed direction (Bill, 28 Dec 2026):** the odd drop on spawn is a
+feature. The player spawns above the start block (`gameConfig.player.
+spawn.heightOffset`, playtest default +3 for ~0.87s of airtime after
+0.17s felt too quick; optional `downwardVelocity`, default 0, gravity
+alone reaches impact speed; both debug-tunable) so landing is an
+impact that starts a combo — get moving to keep it alive before stable
+landing banks it.
+Level start/restart only, not fall respawn. Impact awards use total
+impulse across contact points (a flat landing spreads impulse, so the
+per-point maximum almost never reached the 750 threshold); a gentle
+drop stays below threshold, the spawn slam scores modestly.
+
 ### Falling out of the world
 
 **Agreed decisions:**
@@ -140,8 +177,23 @@ falls/respawns. See docs/FRONTEND_IMPLEMENTATION_PLAN.md §3.2/§10.
 - Completing the level awards a time bonus.
 - Falling applies the level's percentage/fixed-minimum score penalty, breaks the combo, respawns the
   player and does not automatically invalidate the run.
-- Checkpoints, including the final checkpoint, can be reached by flying
-  through them. The player must not be required to land on a checkpoint.
+- Ordinary checkpoints can be reached by flying through them; the
+  player must not be required to land on one. The final goal is the
+  exception (Bill, 29 Dec 2026, superseding fly-through completion):
+  the level completes only when the whole slab is inside the goal
+  block's four edges, landed on it, and stationary (linear and
+  angular speed under the `gameConfig.checkpoints` final thresholds).
+  Settling on the goal with checkpoints missing still terminates the
+  go; passing through it does not. The goal speed bonus was
+  removed the same day (near-zero by construction under the
+  stationary rule), replaced by goal centre and goal alignment
+  bonuses: up to 1000 each, falling linearly to 0 at 4.5 units
+  from the goal centre / 45 degrees off straight. Alignment
+  ignores which face is down (Bill, 29 Dec 2026): deviation from
+  the nearest axis-aligned orientation, so flat upside-down or
+  square on a side both read 0 degrees. The older goal height
+  bonus was removed the same day — it rewarded distance from
+  centre, fighting the centre bonus.
 
 Additional checkpoints may be placed at opposite sides of a level to create
 exploration or challenge: the player chooses the route and order, but must
@@ -255,9 +307,14 @@ Design requirements:
   variety when those faces have not already scored.
 - The all-six-faces bonus is awarded once per block per level, when the
   sixth distinct face is first touched.
-- For now, six-face scoring is limited to **normal blocks**. Start, finish
-  and checkpoint blocks are excluded. Block type is ultimately expected to
-  be indicated by colour.
+- Six-face eligibility is per level (`faceTouches: 'normal' | 'all'`).
+  Default is normal blocks only; E1 experiments with **all blocks except
+  start, checkpoint and finish** (Bill, 28 Dec 2026 — high combo counts
+  were hard to reach with only two face-scoring blocks, and most E1/E2
+  blocks did nothing). Bill liked it, so E1 was then spaced ~12% wider,
+  every non-special block made normal type, angles raised to 18-45
+  degrees, timer scaled to 84s and level version bumped to 4, so earlier
+  records show as old-version.
 - Face contact should be lenient: if the player thinks they touched the
   face, it should normally count. No high minimum impact speed or long
   contact duration is intended.
@@ -743,14 +800,12 @@ For goal-based levels, records include:
 - Highest final score.
 - Fastest completion time.
 - Best combo by multiplied banked points.
-- Highest combo by number of scoring actions.
 - Highest banked multiplier.
 
 For trick levels, equivalent records reflect the fixed time limit:
 
 - Highest final score.
 - Best combo by multiplied banked points.
-- Highest combo by number of scoring actions.
 - Highest banked multiplier.
 - Fastest completion time does not apply because the level cannot be ended
   early and always runs to timer expiry.
@@ -807,7 +862,7 @@ removed.
 **Proposal:** a controls area for adjustable physics and gameplay values,
 such as:
 
-- Existing thrust upward velocity, usage, regeneration and cut-off.
+- Existing thrust upward velocity, activation cost, usage and air/contact regeneration.
 - Stable-landing duration and velocity/angular-velocity thresholds.
 - Top-surface contact duration for pending rotations, including instant.
 - Whether thrust is restored after respawning.

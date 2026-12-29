@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js';
-import { cssSetup } from './cssSetup.js';
-import { keyPresses } from './keyPresses.js';
-import { gameConfig } from './gameConfig.js';
-import { levels } from './levels.js';
-import { skybox } from './skybox.js';
-import { newGround } from './newGround.js';
-import { gameState } from './gameState.js';
-import { debug } from './debug.js';
-import { gameCamera } from './gameCamera.js';
-import { hud } from './hud.js';
-import { t } from './strings.js';
-import { newPlayer } from './newPlayer.js';
-import { eventHandlers } from './eventHandlers.js';
-import { createGameplayEventTracker } from './gameplayEvents.js';
-import { createScoringState } from './scoring.js';
-import { createRotationTracker } from './rotation.js';
+import { htmlSetup } from './htmlSetup.js?v=20261229-2341';
+import { cssSetup } from './cssSetup.js?v=20261229-2341';
+import { keyPresses } from './keyPresses.js?v=20261229-2341';
+import { gameConfig } from './gameConfig.js?v=20261229-2341';
+import { levels } from './levels.js?v=20261229-2341';
+import { skybox } from './skybox.js?v=20261229-2341';
+import { newGround } from './newGround.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { debug } from './debug.js?v=20261229-2341';
+import { gameCamera } from './gameCamera.js?v=20261229-2341';
+import { hud } from './hud.js?v=20261229-2341';
+import { t } from './strings.js?v=20261229-2341';
+import { newPlayer } from './newPlayer.js?v=20261229-2341';
+import { eventHandlers } from './eventHandlers.js?v=20261229-2341';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-2341';
+import { createScoringState } from './scoring.js?v=20261229-2341';
+import { createRotationTracker } from './rotation.js?v=20261229-2341';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js';
-import { createAwardTracker } from './awards.js';
-import { createCheckpointTracker } from './checkpoints.js';
-import { createRecordStore, validateLevel } from './records.js';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js';
-import { frontend } from './frontend.js';
-import { isFrontendScreen, transition } from './frontendState.js';
-import { createProgressionStore } from './progression.js';
-import { createAchievementStore } from './achievements.js';
-import { createSettingsStore } from './settings.js';
+} from './notifications.js?v=20261229-2341';
+import { createAwardTracker } from './awards.js?v=20261229-2341';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-2341';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-2341';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-2341';
+import { frontend } from './frontend.js?v=20261229-2341';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-2341';
+import { createProgressionStore } from './progression.js?v=20261229-2341';
+import { createAchievementStore } from './achievements.js?v=20261229-2341';
+import { createSettingsStore } from './settings.js?v=20261229-2341';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js';
+} from './loadingScreen.js?v=20261229-2341';
 
 // Set up page
 htmlSetup.addHtml();
@@ -52,9 +52,27 @@ let scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 0.95));
 let sunlight = new THREE.DirectionalLight(0xffffff, 0.75);
 sunlight.position.set(20, 40, 15);
+// Real shadows (Bill, 29 Dec 2026 — judging height and whether the
+// slab is over a platform, e.g. T2's goal). Blocks already cast and
+// receive; the shadow camera follows the player (see renderFrame)
+// so the map stays crisp anywhere in a level instead of covering
+// the whole level at low resolution.
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(2048, 2048);
+sunlight.shadow.camera.left = -30;
+sunlight.shadow.camera.right = 30;
+sunlight.shadow.camera.top = 30;
+sunlight.shadow.camera.bottom = -30;
+sunlight.shadow.camera.near = 5;
+sunlight.shadow.camera.far = 110;
+sunlight.shadow.bias = -0.001;
+sunlight.shadow.normalBias = 0.05;
 scene.add(sunlight);
+scene.add(sunlight.target);
 
 let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('gameArea').appendChild(renderer.domElement);
 
 function resizeRenderer() {
@@ -72,6 +90,7 @@ resizeRenderer();
 
 // Physics
 let physicsWorld;
+let physicsTickCallback;
 let rigidBodies = [];
 let tmpTrans = null;
 let collisionConfiguration;
@@ -83,6 +102,10 @@ let respawnPosition = null;
 let preStepPlayerState = null;
 
 let scoring = createScoringState(gameConfig.scoring);
+// Per-level fall penalty, reapplied every frame alongside the global
+// scoring config so live debug tuning cannot overwrite it (tutorials
+// declare zero percent and zero minimum).
+let levelFallPenalty = {percent: null, minimum: null};
 const recordStore = createRecordStore(window.localStorage);
 const progressionStore = createProgressionStore(
     window.localStorage, levels.listLevels());
@@ -200,8 +223,9 @@ function playerScreenPosition() {
     );
     return {
         x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
-        // Notifications start underneath the player and drop away below it.
-        y: Math.min(0.9, Math.max(0.12, projected.normalizedY + 0.08)),
+        // Notifications start underneath the player (below the thrust
+        // bar, clear of the slab itself) and drop away below it.
+        y: Math.min(0.9, Math.max(0.15, projected.normalizedY + 0.115)),
     };
 
 }
@@ -245,7 +269,7 @@ function processScoringOutcomes() {
                 untilGameTime: gameState.gameTime +
                     gameConfig.notifications.comboFinishedSeconds,
             };
-        } else if (outcome.type === 'fallPenalty') {
+        } else if (outcome.type === 'fallPenalty' && outcome.penalty > 0) {
             notify(t('notifications.fallPenalty'), 'penalty', -outcome.penalty,
                 `fall:${outcome.timeSeconds}`);
         }
@@ -346,6 +370,26 @@ function updateNotificationsAndComboHud() {
             )}px`;
             rotationSide.style.top = `${centreY}px`;
         }
+
+        // Thrust meter below the player, immediately above where trick
+        // notifications spawn (playerScreenPosition puts those about
+        // 11.5% of the height below centre). Offset enough that the bar
+        // never draws over the slab. Only while playing.
+        const thrustIndicator = document.getElementById('thrustIndicator');
+        if (thrustIndicator) {
+            thrustIndicator.hidden = !gameState.gameRunning;
+            if (gameState.gameRunning) {
+                const halfWidth = 90;
+                thrustIndicator.style.left = `${Math.min(
+                    gameArea.clientWidth - halfWidth,
+                    Math.max(halfWidth, centreX)
+                )}px`;
+                thrustIndicator.style.top = `${Math.min(
+                    gameArea.clientHeight - 24,
+                    Math.max(24, projected.y + 46)
+                )}px`;
+            }
+        }
     }
 
 }
@@ -427,16 +471,34 @@ function loadSelectedLevel() {
 window.addEventListener('block:reload-level', function() {
     if (!physicsWorld) return;
     const wasRunning = gameState.gameRunning;
+    const wasIntro = gameState.screen === 'levelIntro';
     newGround.unloadLevel(scene, physicsWorld);
     skybox.unload(scene);
     disposeEnvironmentMap();
     gameState.loadedLevelId = null;
-    resetLevel(wasRunning);
+    resetLevel(wasRunning || wasIntro, {skipIntro: wasRunning});
     const button = document.getElementById('debugReloadLevel');
     if (button) {
         button.innerText =
             `Level reloaded (${gameState.loadedLevelId}, load ${gameState.levelLoadCount})`;
     }
+});
+
+// Debug teleport to the goal (Bill, 28 Dec 2026): browser checks
+// cannot thrust reliably enough to finish levels, so drop the slab
+// onto the finish block and let the normal finish trigger complete
+// the level. Wired to the desktop debug Tuning tab and, for
+// touch-viewport checks, an in-game button shown only with
+// ?teleport=1 in the URL. Input scripts that play levels properly
+// are the long-term replacement.
+window.addEventListener('block:teleport-goal', function() {
+    if (!gameState.gameRunning) return;
+    const finish = currentLevel().blocks.find(
+        (block) => block.type === 'finish');
+    if (!finish) return;
+    newPlayer.reset(
+        {x: finish.x, y: finish.top + 2, z: finish.z}, false);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
 });
 
 function frontendContext() {
@@ -466,6 +528,7 @@ function frontendContext() {
         settings: settingsStore.get(),
         allUnlocked: progressionStore.getState().allUnlocked,
         confirmResetProgress: Boolean(gameState.confirmResetProgress),
+        thrustMode: gameConfig.player.thrust.mode,
     };
 
 }
@@ -501,9 +564,16 @@ async function launchSelectedLevel() {
     const shownAt = performance.now();
     try {
         loadSelectedLevel();
-        await Promise.all([
-            skybox.whenReady(),
-            whenEnvironmentReady(),
+        // Never let a texture load that fails to settle block PLAY
+        // forever: after the timeout the level starts anyway and
+        // the skybox/environment pop in when they arrive.
+        await Promise.race([
+            Promise.all([
+                skybox.whenReady(),
+                whenEnvironmentReady(),
+            ]),
+            new Promise((resolve) =>
+                window.setTimeout(resolve, 3000)),
         ]);
         const elapsed = performance.now() - shownAt;
         if (elapsed < 400) {
@@ -554,6 +624,14 @@ function handleFrontendAction(action, dataset = {}) {
     }
     if (action === 'unlockAll') {
         progressionStore.unlockAll();
+        gameState.confirmResetProgress = false;
+        gameState.frontendVersion++;
+        return;
+    }
+    if (action === 'thrustMode') {
+        gameConfig.player.thrust.mode =
+            gameConfig.player.thrust.mode === 'impulse' ?
+                'velocity' : 'impulse';
         gameState.confirmResetProgress = false;
         gameState.frontendVersion++;
         return;
@@ -618,14 +696,19 @@ function recordCountedCompletion(level, result) {
 
 }
 
-function resetLevel(startImmediately) {
+function resetLevel(startImmediately, options = {}) {
 
     loadSelectedLevel();
     const level = currentLevel();
     respawnPosition = Object.assign({}, level.spawn);
 
+    // Intro screens gate the start (Bill, 29 Dec 2026): like the
+    // post-level screens, each takes input to clear, and the game —
+    // physics, timer, moving blocks and the spawn drop — stays frozen
+    // until the last one is cleared. Quick restart (R) skips them.
+    const showIntro = startImmediately && !options.skipIntro;
     gameState.preGame = !startImmediately;
-    gameState.gameRunning = startImmediately;
+    gameState.gameRunning = startImmediately && !showIntro;
     gameState.levelComplete = false;
     gameState.gameOver = false;
     gameState.score = 0;
@@ -634,11 +717,26 @@ function resetLevel(startImmediately) {
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
-    gameState.phase = startImmediately ? 'playing' : 'preGame';
-    gameState.screen = startImmediately ? 'playing' : 'title';
+    gameState.phase = showIntro ? 'levelIntro' :
+        startImmediately ? 'playing' : 'preGame';
+    gameState.screen = showIntro ? 'levelIntro' :
+        startImmediately ? 'playing' : 'title';
     gameState.titleIdleSeconds = 0;
     gameState.paused = false;
-    gameState.pausePhysics = false;
+    gameState.pausePhysics = showIntro;
+    gameState.introNav = null;
+    gameState.introScreenIndex = 0;
+    gameState.introNavReadyAt = performance.now() + 350;
+    gameState.introLevelLabel = `${level.id} — ${level.name}`;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    gameState.introScreens = showIntro ?
+        levels.introScreensForLevel(level, coarse).map((screen) => ({
+            heading: screen.headingKey ? t(screen.headingKey) :
+                gameState.introLevelLabel,
+            body: t(screen.bodyKey),
+            controls: screen.includeControls ? t(coarse ?
+                'title.mobileControls' : 'title.desktopControls') : null,
+        })) : [];
     gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
@@ -649,9 +747,15 @@ function resetLevel(startImmediately) {
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
     gameState.newRecordFields = [];
+    levelFallPenalty = {
+        percent: level.fallPenaltyPercent,
+        minimum: level.fallPenaltyMinimum ??
+            gameConfig.scoring.fallPenaltyMinimum,
+    };
     scoring = createScoringState({
         ...gameConfig.scoring,
-        fallPenaltyPercent: level.fallPenaltyPercent,
+        fallPenaltyPercent: levelFallPenalty.percent,
+        fallPenaltyMinimum: levelFallPenalty.minimum,
     });
     checkpoints = createCheckpointTracker(level, {
         ...gameConfig.checkpoints,
@@ -664,11 +768,29 @@ function resetLevel(startImmediately) {
     gameState.collisionImpulseMax = 0;
     displayedMessageState = null;
 
-    newPlayer.reset(level.spawn, true);
+    // Spawn drop only when play actually starts (not behind the
+    // title/menu, and not on fall respawn): landing impact starts
+    // the combo, so get moving to keep it alive. Behind the intro
+    // screens the slab hangs at spawn height, physics frozen, and
+    // the drop begins when the last screen is cleared. Per-level
+    // setting (Bill, 29 Dec 2026): tutorials declare
+    // spawnDrop: false for a gentle spawn; other levels use the
+    // gameConfig defaults unless they override them.
+    const spawnDrop = levels.spawnDropForLevel(
+        level, gameConfig.player.spawn);
+    newPlayer.reset(
+        startImmediately ? {
+            ...level.spawn,
+            y: level.spawn.y + spawnDrop.heightOffset,
+        } : level.spawn,
+        true,
+        startImmediately ? spawnDrop.downwardVelocity : 0
+    );
     scoring.reset();
     lastScoringOutcome = null;
     comboFinishedDisplay = null;
     notifications.clear();
+    awards.updateOptions({faceTouchMode: level.faceTouches || 'normal'});
     awards.reset();
     rotation.reset();
     gameplayEvents.reset(
@@ -677,6 +799,47 @@ function resetLevel(startImmediately) {
     );
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
     clock.getDelta();
+
+}
+
+// Last intro screen cleared: unfreeze and start the run. The spawn
+// drop, timer and moving blocks all begin from here.
+function startLevelAfterIntro() {
+
+    gameState.introScreens = [];
+    gameState.introScreenIndex = 0;
+    gameState.screen = 'playing';
+    gameState.phase = 'playing';
+    gameState.pausePhysics = false;
+    gameState.gameRunning = true;
+    gameState.resetGraceSeconds = 0.3;
+    clock.getDelta();
+
+}
+
+// Back/Next through the intro screens, mirroring the post-level
+// screens: Back on the first screen returns to the main menu, Next
+// on the last starts the level. A short guard after each change
+// stops a held or double input skipping a screen unseen.
+function handleIntroNav(nav) {
+
+    if (gameState.screen !== 'levelIntro' ||
+        performance.now() < (gameState.introNavReadyAt || 0)) {
+        return;
+    }
+    gameState.introNavReadyAt = performance.now() + 350;
+    if (nav === 'back') {
+        if (gameState.introScreenIndex > 0) {
+            gameState.introScreenIndex--;
+        } else {
+            showMainMenu();
+        }
+    } else if (gameState.introScreenIndex <
+        gameState.introScreens.length - 1) {
+        gameState.introScreenIndex++;
+    } else {
+        startLevelAfterIntro();
+    }
 
 }
 
@@ -703,7 +866,6 @@ function updateRespawnMessage() {
             gameState.respawnLockoutSeconds > 0
         );
     }
-
 }
 
 function buildFinalBreakdown(result, awardState, mode) {
@@ -717,19 +879,26 @@ function buildFinalBreakdown(result, awardState, mode) {
         ) : 0,
         allSixBlocks: awardState.allSixBlocks,
         allSixFacesBonus: awardState.allSixFacesBonusTotal,
-        goalHeight: mode === 'goal' ? (crossing.centreSeparation || 0) : 0,
-        goalHeightBonus: mode === 'goal' ? Math.round(
-            (crossing.centreSeparation || 0) *
-            gameConfig.checkpoints.goalHeightPointsPerUnit
+        goalCentreDistance: mode === 'goal' ?
+            (crossing.centreDistance ?? null) : null,
+        goalCentreBonus: mode === 'goal' &&
+                crossing.centreDistance != null ? Math.round(
+            gameConfig.checkpoints.goalCentreMaxPoints * Math.max(0,
+                1 - crossing.centreDistance /
+                    gameConfig.checkpoints.goalCentreFalloffDistance)
         ) : 0,
-        goalSpeed: mode === 'goal' ? (crossing.overallSpeed || 0) : 0,
-        goalSpeedBonus: mode === 'goal' ? Math.round(
-            (crossing.overallSpeed || 0) *
-            gameConfig.checkpoints.goalSpeedPointsPerUnit
+        goalRotationDegrees: mode === 'goal' ?
+            (crossing.rotationDegrees ?? null) : null,
+        goalAlignmentBonus: mode === 'goal' &&
+                crossing.rotationDegrees != null ? Math.round(
+            gameConfig.checkpoints.goalAlignmentMaxPoints * Math.max(0,
+                1 - crossing.rotationDegrees /
+                    gameConfig.checkpoints.goalAlignmentFalloffDegrees)
         ) : 0,
     };
     bonus.totalBonus = bonus.timeBonus + bonus.allSixFacesBonus +
-        bonus.goalHeightBonus + bonus.goalSpeedBonus;
+        bonus.goalCentreBonus +
+        bonus.goalAlignmentBonus;
     return {
         mode,
         bankedScore: result.bankedScore,
@@ -859,17 +1028,26 @@ function updateMessageArea() {
         messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
+    } else if (gameState.screen === 'levelIntro') {
+        messageState = `levelIntro:${gameState.introScreenIndex}:` +
+            `${gameState.introScreens.length}`;
     }
 
     const messageArea = document.getElementById('messageArea');
     messageArea.hidden = messageState === null;
-    // Completion buttons must never linger into gameplay (e.g. over the
-    // mobile THRUST button after End -> start).
+    // Completion/intro buttons must never linger into gameplay (e.g.
+    // over the mobile THRUST button after End -> start).
     const showCompletionButtons = Boolean(gameState.levelComplete);
     for (const id of ['completionBackButton', 'completionNextButton']) {
         const button = document.getElementById(id);
         if (button && !showCompletionButtons) {
             button.hidden = true;
+        }
+    }
+    if (gameState.screen !== 'levelIntro') {
+        for (const id of ['introBackButton', 'introNextButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
         }
     }
     if (!gameState.gameOver) {
@@ -881,7 +1059,8 @@ function updateMessageArea() {
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
         touchControls.style.visibility = (showCompletionButtons ||
-            gameState.gameOver || isFrontendScreen(gameState.screen)) ?
+            gameState.gameOver || gameState.screen === 'levelIntro' ||
+            isFrontendScreen(gameState.screen)) ?
             'hidden' : '';
     }
 
@@ -990,6 +1169,12 @@ function startRenderLoop() {
 // Render Frame
 let renderFrame = function () {
 
+    // Schedule the next frame first: an exception in one frame must
+    // not kill the loop (and with it PLAY, which is consumed in the
+    // frame) for the rest of the session.
+    if (renderLoopStarted) {
+        requestAnimationFrame(renderFrame);
+    }
     gameState.frame++;
 
     // Clamp long frames, such as returning from another browser tab, so
@@ -1003,7 +1188,13 @@ let renderFrame = function () {
             deltaTime = 0;
         }
     }
-    scoring.updateConfig(gameConfig.scoring);
+    scoring.updateConfig({
+        ...gameConfig.scoring,
+        fallPenaltyPercent: levelFallPenalty.percent ??
+            gameConfig.scoring.fallPenaltyPercent,
+        fallPenaltyMinimum: levelFallPenalty.minimum ??
+            gameConfig.scoring.fallPenaltyMinimum,
+    });
     awards.updateOptions(gameConfig.awards);
     gameState.gameTimeDelta = deltaTime;
     gameState.gameTime += deltaTime;
@@ -1052,9 +1243,18 @@ let renderFrame = function () {
         deltaTime = 0;
     }
 
+    if (gameState.introNav) {
+        const nav = gameState.introNav;
+        gameState.introNav = null;
+        handleIntroNav(nav);
+        deltaTime = 0;
+    }
+
     if (gameState.startRequested) {
         gameState.startRequested = false;
-        resetLevel(true);
+        // R is a quick restart: straight back into the level, no
+        // intro screens to clear again.
+        resetLevel(true, {skipIntro: true});
         deltaTime = 0;
     }
 
@@ -1062,8 +1262,10 @@ let renderFrame = function () {
 
         const level = currentLevel();
         gameState.levelElapsedSeconds += deltaTime;
-        gameState.timeRemainingSeconds =
-            level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        // Tutorials have no timer: timeRemaining stays null and the
+        // timeout below never fires.
+        gameState.timeRemainingSeconds = level.timeLimitSeconds === null ?
+            null : level.timeLimitSeconds - gameState.levelElapsedSeconds;
         gameState.resetGraceSeconds = Math.max(
             0,
             gameState.resetGraceSeconds - deltaTime
@@ -1080,16 +1282,21 @@ let renderFrame = function () {
         }
         newPlayer.regenThrust(deltaTime);
 
-        if (gameState.timeRemainingSeconds <= 0) {
+        if (gameState.timeRemainingSeconds !== null &&
+            gameState.timeRemainingSeconds <= 0) {
             timeOut();
         }
 
     }
 
     if (!gameState.pausePhysics) {
+        if (gameState.gameRunning) {
+            newGround.updateMotion(gameState.levelElapsedSeconds);
+        }
         capturePreStepPlayerState();
+        // detectCollisions runs per physics substep via the internal
+        // tick callback registered in setupPhysicsWorld.
         updatePhysics(deltaTime);
-        detectCollisions(deltaTime);
         if (gameState.gameRunning) {
             const rotationState = rotation.observe(
                 newPlayer.getRotQuaternion(),
@@ -1114,6 +1321,11 @@ let renderFrame = function () {
             playerPosition,
             {
                 overallSpeed: newPlayer.getSpeed(),
+                angularSpeed: (() => {
+                    const angular = newPlayer.getAngularVelocity();
+                    return Math.hypot(angular.x, angular.y, angular.z);
+                })(),
+                hasContact: !gameplayEvents.isAirborne(),
                 playerHalfExtents: {
                     x: gameConfig.player.dimensions.width / 2,
                     y: gameConfig.player.dimensions.height / 2,
@@ -1195,6 +1407,12 @@ let renderFrame = function () {
     }
 
     updateMessageArea();
+    // Keep the sun (and its shadow camera) centred on the player.
+    const sunTarget = newPlayer.getPosVector();
+    sunlight.position.set(
+        sunTarget.x + 20, sunTarget.y + 40, sunTarget.z + 15);
+    sunlight.target.position.set(sunTarget.x, sunTarget.y, sunTarget.z);
+    sunlight.target.updateMatrixWorld();
     gameCamera.render(renderer, scene);
     if (gameState.gameRunning) {
         const angularVelocity = newPlayer.getAngularVelocity();
@@ -1242,10 +1460,6 @@ let renderFrame = function () {
     debug.write(gameplayEvents, scoring, rotation, awards);
     hud.write();
 
-    if (renderLoopStarted) {
-        requestAnimationFrame(renderFrame);
-    }
-
 };
 
 function setupPhysicsWorld() {
@@ -1262,6 +1476,16 @@ function setupPhysicsWorld() {
         collisionConfiguration
     );
     physicsWorld.setGravity(new Ammo.btVector3(0, gameConfig.physics.gravity, 0));
+
+    // Read contacts after every physics substep, not once per rendered
+    // frame: stepSimulation runs up to 10 substeps, and a landing
+    // impulse in an early substep is overwritten by resting contact
+    // before the frame ends (this ate the spawn-drop impact on slower
+    // frames). The callback must stay referenced for Ammo.
+    physicsTickCallback = Ammo.addFunction(function() {
+        detectCollisions(1 / 60);
+    }, 'vif');
+    physicsWorld.setInternalTickCallback(physicsTickCallback, null, false);
 
 };
 

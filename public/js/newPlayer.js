@@ -1,10 +1,15 @@
 // Imports
-import { levels } from './levels.js';
-import { gameState } from './gameState.js';
-import { gameConfig } from './gameConfig.js';
-import { newGround } from './newGround.js';
-import { horizontalVelocity } from './playerMovement.js';
-import { getEnvironmentMap } from './environmentMap.js';
+import { levels } from './levels.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { gameConfig } from './gameConfig.js?v=20261229-2341';
+import { newGround } from './newGround.js?v=20261229-2341';
+import {
+    createThrustState,
+    horizontalVelocity,
+    regenerateThrust,
+    updateThrust,
+} from './playerMovement.js?v=20261229-2341';
+import { getEnvironmentMap } from './environmentMap.js?v=20261229-2341';
 
 // Private properties
 let playerGraphics = {};
@@ -22,6 +27,7 @@ let moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
 const PLAYER_ID = 'player';
 const PLAYER_USER_INDEX = 0;
 let groundedTimer = 0;
+let thrustState = createThrustState(gameConfig.player.thrust.initial);
 
 const STATE = {
 
@@ -89,9 +95,12 @@ let newPlayer = {
         reflectionMaterial = getPlayerMaterial();
 
         playerGraphics = new THREE.Mesh(geometry, reflectionMaterial);
+        playerGraphics.castShadow = true;
+        playerGraphics.receiveShadow = true;
         playerGraphics.userData.id = PLAYER_ID;
         playerGraphics.userData.userIndex = PLAYER_USER_INDEX;
-        playerGraphics.thrust = gameConfig.player.thrust.initial;
+        thrustState = createThrustState(gameConfig.player.thrust.initial);
+        playerGraphics.thrust = thrustState.meter;
         playerGraphics.position.set(pos.x, pos.y, pos.z);
 
         const edges = new THREE.LineSegments(
@@ -273,23 +282,20 @@ let newPlayer = {
         }
         let nextY = current.y;
 
-        if (
-            moveDirection.up &&
-            playerGraphics.thrust > gameConfig.player.thrust.cutOff
-        ) {
-            nextY = Math.max(nextY, gameConfig.player.thrust.upwardVelocity);
-            playerGraphics.thrust = Math.max(
-                0,
-                playerGraphics.thrust -
-                    (gameConfig.player.thrust.usageRate * deltaTime)
-            );
-        }
+        const thrustResult = updateThrust(
+            thrustState,
+            {held: moveDirection.up, upwardVelocity: current.y},
+            deltaTime,
+            gameConfig.player.thrust
+        );
+        nextY = thrustResult.upwardVelocity;
+        playerGraphics.thrust = thrustState.meter;
 
         setVelocity(nextX, nextY, nextZ);
 
     },
 
-    reset: function(position, resetThrust) {
+    reset: function(position, resetThrust, downwardVelocity = 0) {
 
         const pos = position || spawnPosition();
         const transform = new Ammo.btTransform();
@@ -305,7 +311,7 @@ let newPlayer = {
         Ammo.destroy(transform);
 
         playerPhysics.clearForces();
-        setVelocity(0, 0, 0);
+        setVelocity(0, -Math.max(0, downwardVelocity || 0), 0);
         const angularVelocity = new Ammo.btVector3(0, 0, 0);
         playerPhysics.setAngularVelocity(angularVelocity);
         Ammo.destroy(angularVelocity);
@@ -315,16 +321,23 @@ let newPlayer = {
         playerGraphics.quaternion.set(0, 0, 0, 1);
         groundedTimer = 0;
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+        thrustState.held = false;
+        thrustState.engaged = false;
+        thrustState.paidBurnSeconds = 0;
 
         if (resetThrust) {
-                playerGraphics.thrust = gameConfig.player.thrust.initial;
+            thrustState.meter = gameConfig.player.thrust.initial;
         }
+        playerGraphics.thrust = thrustState.meter;
 
     },
 
     stop: function() {
 
         moveDirection = {left: 0, right: 0, forward: 0, back: 0, up: 0};
+        thrustState.held = false;
+        thrustState.engaged = false;
+        thrustState.paidBurnSeconds = 0;
         const currentVelocity = playerPhysics.getLinearVelocity();
         setVelocity(0, Math.min(0, currentVelocity.y()), 0);
 
@@ -338,12 +351,12 @@ let newPlayer = {
 
     regenThrust: function (deltaTime) {
 
-        if (moveDirection.up) {
-            return;
-        }
-
-        playerGraphics.thrust += gameConfig.player.thrust.regenRate * deltaTime;
-        if (playerGraphics.thrust >= gameConfig.player.thrust.max) {playerGraphics.thrust = gameConfig.player.thrust.max;}
+        playerGraphics.thrust = regenerateThrust(
+            thrustState,
+            {grounded: groundedTimer > 0},
+            deltaTime,
+            gameConfig.player.thrust
+        );
 
     },
 

@@ -142,6 +142,6 @@ contained the expected page title.
 
 - `package.json` — Express declaration updated to `5.3.0`.
 - `package-lock.json` — regenerated as lockfile version 3.
-- `docs/DEPENDENCY_UPDATE.md` — this document.
+- `docs/archive/DEPENDENCY_UPDATE.md` — this document.
 
 No browser game code was changed.

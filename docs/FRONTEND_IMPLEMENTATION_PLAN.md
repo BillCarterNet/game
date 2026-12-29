@@ -225,7 +225,7 @@ exactly as it is.
   caused title-screen sizing surprises; front-end CSS should live in
   `game.css` with specific selectors, and `cssSetup.js` should not gain new
   front-end rules.
-- `div.gameArea` is `min(1280px, 100vw)` × `min(720px, 100vh)`, centred,
+- `div.gameArea` is `min(1920px, 100vw)` × `min(1080px, 100vh)`, centred,
   `overflow: hidden`. The title screen escapes it with `position: fixed;
   inset: 0`.
 - Existing breakpoints are essentially: default/desktop, `pointer: coarse`
@@ -592,7 +592,7 @@ Define layout targets explicitly in `game.css`:
   states, no touch controls.
 - Use `100dvh`, safe-area insets, `clamp()` type, and test orientations.
   Front-end screens are `position: fixed; inset: 0` like the title so they
-  are not constrained by the 1280x720 `gameArea`, but content max-widths
+  are not constrained by the 1920x1080-capped `gameArea`, but content max-widths
   keep them arcade-like rather than stretched website pages.
 - Accessibility basics: real `<button>` elements, visible focus, aria
   labels where icon/lock only, sufficient contrast, reduced-motion respect
@@ -724,15 +724,18 @@ unasked.
    records-seeded completion, selection persistence, achievement
    evaluation on counted completion, settings defaults/clamping — all
    unit-tested. Gamepad later.
-3. **Level select detail + selection persistence.**
-   Groups, locked/future preview with SELECT greyed out when locked,
-   detail panel with records/completion/criteria, SELECT returning to main
-   menu, selection persisted and reflected in PLAY label. Still one
-   playable level; number of future placeholder slots still to agree.
-4. **Achievements + options completion.**
-   Achievement evaluation on finalisation/migration, progress display;
-   options applied live (camera follow, badge if agreed, audio settings
-   stored). Reset flows if agreed.
+3. **Level select detail + selection persistence — mostly DONE.**
+   Groups drawn only from catalogue levels that exist (no placeholder
+   slots — settled 24 Dec 2026), locked preview with SELECT greyed out,
+   completion/record status and description shown, SELECT returning to
+   main menu, selection persisted and reflected in PLAY label. Remaining
+   polish: a fuller detail panel (criteria/objective/best time).
+4. **Achievements + options completion — partly DONE.**
+   Achievements evaluate on counted completion with progress display;
+   live in-gameplay unlocking (e.g. Combo x5 toast) still to do. Options
+   has persisted camera-follow toggle plus Testing Unlock all / Reset
+   progress (27 Dec 2026, touch-accessible for mobile playtesting);
+   audio settings arrive with the audio.
 5. **Repeatable level load/unload — DONE 24 Dec 2026.**
    `newGround.loadLevel/unloadLevel`, `skybox.loadForLevel/unload` and the
    single-entry `environmentMap` cache dispose geometries, materials,
@@ -759,10 +762,11 @@ unasked.
    deferred to PLAY. A level intro screen can replace/augment this
    cover later.
 
-6. **Progression in anger.**
-   Unlock flow end-to-end (E1 open, sequential within difficulty, M1 after
-   all Easy, H1 after all Medium) with at least two real levels in a
-   difficulty, compositional completion criteria, unlock messaging on
+6. **Progression in anger — DONE for E1 -> E2 (24-27 Dec 2026).**
+   Unlock flow proven end-to-end with two real Easy levels, in the
+   browser via Testing Unlock all and on Bill's phone by completing E1.
+   Still open: compositional criteria beyond goal-only (semantics in
+   GAMEPLAY_OUTSTANDING_QUESTIONS.md) and unlock messaging on the
    completion screen if wanted.
 7. **Responsive polish pass.**
    Phone portrait/landscape, tablet portrait/landscape, desktop;
@@ -864,6 +868,15 @@ These are Bill's directions for the plan, not new implementation.
 - Intro text is per-level metadata (`intro` text/strings key on the level
   definition, §3.2), not generated from block data. Tutorial intros may
   need staged instructions later; keep the first version one screen.
+- Implemented 29 Dec 2026 (Bill): intro screens like the post-level
+  screens — Back/Next input to clear, potentially several screens,
+  game frozen until all are cleared — replacing the timed intro
+  banner. T1 is staged Controls → Thrust (tap versus hold) →
+  Thrust meter → Objective with device-specific wording; every other level shows its
+  existing intro text as one screen pending Bill's content review.
+  Back on the first screen returns to the main menu; R quick-restart
+  skips the screens. Intro body text renders one sentence per line
+  (Bill, 29 Dec 2026).
 - The intro is also the natural place to finish loading the selected
   level (geometry/physics/skybox) before the timer starts, and to show a
   brief loading state if a level/skybox is not ready. Timer and physics

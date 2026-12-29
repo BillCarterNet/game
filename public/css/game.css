@@ -258,6 +258,27 @@ body {
     display: none;
 }
 
+/* Level intro screens share the post-level message panel; these
+   styles cover the meta line, body and controls line inside it. */
+.levelIntroMeta {
+    font-size: 14px;
+    opacity: 0.8;
+    /* Bottom of the box, spaced clear of the last sentence so it
+       reads as a footer, not another line of the lesson. */
+    margin-top: 24px;
+}
+.levelIntroBody { font-size: 17px; line-height: 1.5; }
+/* One sentence per line on intro screens (Bill, 29 Dec 2026). */
+.levelIntroSentence { margin-bottom: 0.45em; }
+.levelIntroSentence:last-child { margin-bottom: 0; }
+.levelIntroControls {
+    margin-top: 10px;
+    font-size: 14px;
+    opacity: 0.85;
+}
+#introBackButton { left: max(16px, env(safe-area-inset-left)); }
+#introNextButton { right: max(16px, env(safe-area-inset-right)); }
+
 .debugBuildInfo {
     margin: 4px 8px 8px;
     font-size: 11px;
@@ -329,28 +350,6 @@ body {
         min-width: 0;
     }
 
-    .hudThrustLabel,
-    .hudThrustMeter {
-        grid-column: 1 / span 4;
-    }
-
-    .hudThrustLabel {
-        grid-row: 1;
-    }
-
-    .hudThrustMeter {
-        grid-row: 2;
-    }
-
-    div#playerHud #thrustBarContainer {
-        margin: 0;
-        height: 12px;
-    }
-
-    div#playerHud #thrustBar {
-        height: 12px;
-    }
-
     .hudStatLabel {
         text-align: left;
         white-space: nowrap;
@@ -396,7 +395,7 @@ body {
 
     .buildBadge {
         /* Portrait: below the HUD, clear of joystick and THRUST. */
-        top: calc(max(8px, env(safe-area-inset-top)) + 118px);
+        top: calc(max(8px, env(safe-area-inset-top)) + 64px);
         bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
@@ -616,6 +615,28 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .comboSide.finishedLost { color: #ff5252; }
 .comboSide.finished .comboSideTimer { visibility: hidden; }
 
+/* Thrust meter tracking below the player, above trick notifications. */
+.thrustIndicator {
+    position: absolute;
+    z-index: 12;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    width: 180px;
+    pointer-events: none;
+}
+.thrustIndicator[hidden] { display: none !important; }
+.thrustIndicator #thrustBarContainer {
+    flex: 1;
+    /* Same height as the combo timer bar (.comboSideTimer). */
+    height: 7px;
+    border: 1px solid rgba(255,255,255,0.85);
+    background-color: rgba(0,0,0,0.55);
+    position: relative;
+    overflow: hidden;
+}
+.thrustIndicator #thrustBar { height: 100%; }
+
 .recordRow {
     display: grid;
     grid-template-columns: 1fr 6em 8em;
@@ -687,11 +708,18 @@ div#messageArea.titleScreen h1 {
     margin: auto;
 }
 .frontendPanel.is-wide { width: min(640px, 100%); text-align: left; }
+/* Title panel must be wider than the logo at desktop size: at the
+   440px menu width BLOCK overflowed to one side and sat off-centre
+   (Bill, 29 Dec 2026). */
+.frontendPanel.frontendTitle { width: min(960px, 100%); }
 .frontendLogo {
     margin: 0;
     font-size: clamp(64px, 18vw, 160px);
     line-height: 1;
     letter-spacing: 0.08em;
+    /* Letter-spacing also applies after the final K; indent by the
+       same amount so the word itself centres optically. */
+    text-indent: 0.08em;
     font-weight: 800;
     text-align: center;
 }
@@ -786,3 +814,43 @@ div#messageArea.titleScreen h1 {
 /* Level-switch cover: boot loading styles without the logo. */
 .levelLoadingScreen { z-index: 90; }
 .levelLoadingScreen[hidden] { display: none !important; }
+
+/* Portrait phones are taller than the 720px desktop cap cssSetup
+   applies to the game area, which left a dead strip under the game
+   view; use the full height. Higher specificity than the runtime
+   div.gameArea rule so it wins regardless of rule order. */
+@media (orientation: portrait) {
+    body div.gameArea {
+        height: 100dvh;
+    }
+}
+
+/* Debug teleport button, only in the DOM with ?teleport=1. */
+.teleportGoalButton {
+    position: absolute;
+    top: 96px;
+    right: 8px;
+    z-index: 60;
+    padding: 10px 12px;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    background: rgba(180, 0, 0, 0.75);
+    color: #fff;
+    font-weight: 700;
+}
+
+/* Last-error readout, only in the DOM with ?teleport=1. */
+.debugErrorBox {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 150px;
+    z-index: 95;
+    padding: 8px;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    background: rgba(180, 0, 0, 0.9);
+    color: #fff;
+    font-size: 13px;
+    word-break: break-word;
+}

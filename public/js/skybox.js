@@ -3,9 +3,28 @@
 // by unload(), so switching levels (or reloading the same level) does not
 // leak geometries, materials or textures.
 
-import { levels } from './levels.js';
+import { levels } from './levels.js?v=20261229-2341';
 
+// Material slots are BoxGeometry [px, nx, py, ny, pz, nz], so the
+// face names map ft=px, bk=nx, up=py, dn=ny, rt=pz, lf=nz — the
+// convention the arid/space/wood packs were authored in. The acid
+// faces were originally converted in standard cubemap naming and
+// seamed as a mirrored cube (Bill spotted the mismatch 29 Dec
+// 2026); they were regenerated from the equirect panorama for
+// these slot directions. New skyboxes must follow this mapping.
 const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
+
+// Face URL, resolving base64-stored faces (format 'b64', file
+// <name>_<face>.jpg.b64) to a data URL.
+async function resolveFaceUrl(name, face, format) {
+    if (format !== 'b64') {
+        return `../images/environment_map/${name}_${face}.${format}`;
+    }
+    const response = await fetch(
+        `../images/environment_map/${name}_${face}.jpg.b64`);
+    const text = await response.text();
+    return `data:image/jpeg;base64,${text.trim()}`;
+}
 
 function disposeResources(object) {
     const seenGeometries = new Set();
@@ -59,18 +78,42 @@ function createSkybox(dependencies = {}) {
         const loads = [];
         const materials = skyboxFaces.map((face) => {
             let texture = null;
-            loads.push(new Promise((resolve) => {
-                texture = new (three().TextureLoader)().load(
-                    `../images/environment_map/${name}_${face}.${format}`,
-                    () => resolve(true),
-                    undefined,
-                    () => resolve(false)
-                );
-            }));
-            return new (three().MeshBasicMaterial)({
+            let materialRef = null;
+            loads.push((async () => {
+                try {
+                    const url = await resolveFaceUrl(name, face, format);
+                    await new Promise((resolve) => {
+                        texture = new (three().TextureLoader)().load(
+                            url,
+                            () => {
+                                // Bind the map only once the image
+                                // exists: a frame rendered with an
+                                // imageless texture bound throws inside
+                                // Three.js reading image.width, which
+                                // killed the frame loop and left a dead
+                                // menu on level change (28 Dec 2026).
+                                if (materialRef) {
+                                    materialRef.map = texture;
+                                    // Map was null at first render;
+                                    // force the shader to rebuild.
+                                    materialRef.needsUpdate = true;
+                                }
+                                resolve(true);
+                            },
+                            undefined,
+                            () => resolve(false)
+                        );
+                    });
+                    return true;
+                } catch {
+                    return false;
+                }
+            })());
+            materialRef = new (three().MeshBasicMaterial)({
                 map: texture,
                 side: three().DoubleSide,
             });
+            return materialRef;
         });
         // Resolves when every face has loaded (or failed, so a missing
         // texture cannot hang a level switch forever).
@@ -135,4 +178,4 @@ function createSkybox(dependencies = {}) {
 
 const skybox = createSkybox();
 
-export {createSkybox, disposeResources, skybox};
+export {createSkybox, disposeResources, resolveFaceUrl, skybox};

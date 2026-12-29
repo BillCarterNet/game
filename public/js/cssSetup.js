@@ -1,9 +1,10 @@
-import {gameConfig} from './gameConfig.js';
+import {gameConfig} from './gameConfig.js?v=20261229-2341';
 
 function addRule(selector, rule) {
 
-    // https://stackoverflow.com/questions/1679577/get-document-stylesheets-by-name-instead-of-index
-    let stylesheet = document.querySelector(`link[href$="/css/game.css"]`);
+    // The stylesheet link carries a cache-busting ?v= stamp, so find
+    // it by id, not by href suffix.
+    let stylesheet = document.getElementById('gameCss');
   
     if (stylesheet) {
         stylesheet = stylesheet.sheet;
@@ -111,17 +112,16 @@ function addDebugHud() {
 
 function addPlayerThrustBarContainer() {
 
-    addRule('#thrustBarContainer', 'margin-left: 10%;');
-    addRule('#thrustBarContainer', 'margin-right: 10%;');
-    addRule('#thrustBarContainer', 'border: 1px solid #d3d3d3;');
-    addRule('#thrustBarContainer', 'height: 20px;');
+    // Container layout lives in game.css (.thrustIndicator, tracking
+    // below the player). Activation ticks are set dynamically in
+    // displayThrust.
 
 }
-  
+
 function addPlayerThrustBar() {
 
-    addRule('#thrustBar', 'background-color: rgba(0, 200, 0, 0.5)');
-    addRule('#thrustBar', 'height: 20px;');
+    addRule('#thrustBar', 'background-color: rgba(0, 200, 0, 0.65)');
+    addRule('#thrustBar', 'height: 100%;');
     addRule('#thrustBar', 'width: 100%;');
 
 }
@@ -142,11 +142,35 @@ let cssSetup = {
 
     },
 
-    displayThrust: function (x) {
+    displayThrust: function (x, activationCost) {
 
         if (x <= 0) {x = 0};
-        if (x >= 100) {x = 100};  
-        editElementCSS('thrustBar', 'width', `${x}%`); 
+        if (x >= 100) {x = 100};
+        editElementCSS('thrustBar', 'width', `${x}%`);
+        // One tick segment per tap from a full meter, all segments the
+        // same width: at cost 16 there are six taps, so six even
+        // segments of 100/6% rather than 16% segments plus a narrow
+        // 4% remainder notch at the right end (Bill, 28 Dec 2026).
+        const tapsFromFull = activationCost > 0 ?
+            Math.max(1, Math.floor(100 / activationCost)) : 1;
+        editElementCSS(
+            'thrustBarContainer',
+            'background-image',
+            'linear-gradient(to right, transparent calc(100% - 1px), ' +
+                'rgba(255,255,255,0.65) calc(100% - 1px))'
+        );
+        editElementCSS(
+            'thrustBarContainer',
+            'background-size',
+            `${100 / tapsFromFull}% 100%`
+        );
+        // Below one activation the meter cannot thrust: show it red.
+        editElementCSS(
+            'thrustBar',
+            'background-color',
+            x < activationCost ?
+                'rgba(220, 40, 40, 0.65)' : 'rgba(0, 200, 0, 0.5)'
+        );
 
     },
 

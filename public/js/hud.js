@@ -1,15 +1,21 @@
-import { htmlSetup } from './htmlSetup.js';
-import { cssSetup } from './cssSetup.js';
-import { newPlayer } from './newPlayer.js';
-import { gameState } from './gameState.js';
-import { t } from './strings.js';
+import { htmlSetup } from './htmlSetup.js?v=20261229-2341';
+import { cssSetup } from './cssSetup.js?v=20261229-2341';
+import { newPlayer } from './newPlayer.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { gameConfig } from './gameConfig.js?v=20261229-2341';
+import { t } from './strings.js?v=20261229-2341';
 
 let hud = {
 
     write: function() {
 
         htmlSetup.writeHudValue('playerLevel', gameState.selectedLevelId);
-        htmlSetup.writeHudValue('playerScore', gameState.score);
+        // Score can be fractional internally (impact points, fall
+        // penalty percentage); always display a whole number.
+        htmlSetup.writeHudValue(
+            'playerScore',
+            Math.round(gameState.score).toLocaleString('en-GB')
+        );
         const scoreLabel = document.getElementById('playerScoreLabel');
         if (scoreLabel) {
             scoreLabel.innerText = gameState.levelComplete &&
@@ -18,9 +24,13 @@ let hud = {
         }
         htmlSetup.writeHudValue(
             'timeRemaining',
-            Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
+            gameState.timeRemainingSeconds === null ? '—' :
+                Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
         );
-        cssSetup.displayThrust(newPlayer.getThrust());
+        cssSetup.displayThrust(
+            newPlayer.getThrust(),
+            gameConfig.player.thrust.activationCost
+        );
 
     },
 }

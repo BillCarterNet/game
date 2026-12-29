@@ -35,6 +35,9 @@ function createAwardTracker(options = {}) {
     let edgeMaxUpDot = options.edgeMaxUpDot ?? 0.9;
     let edgeMaxLinearSpeed = options.edgeMaxLinearSpeed ?? 1.5;
     let edgeMaxAngularSpeed = options.edgeMaxAngularSpeed ?? 1.5;
+    // 'normal': face touches on normal blocks only. 'all': every block
+    // except start/checkpoint/finish (E1 experiment, 28 Dec 2026).
+    let faceTouchMode = options.faceTouchMode ?? 'normal';
 
     const faceMasks = new Map();
     const completedBlocks = new Set();
@@ -55,7 +58,10 @@ function createAwardTracker(options = {}) {
     }
 
     function recordFaceContact(event = {}) {
-        if (event.blockType !== 'normal' || !event.clear) {
+        const eligible = faceTouchMode === 'all' ?
+            !['start', 'checkpoint', 'finish'].includes(event.blockType) :
+            event.blockType === 'normal';
+        if (!eligible || !event.clear) {
             return null;
         }
         const bit = FACE_BITS[event.face];
@@ -89,7 +95,11 @@ function createAwardTracker(options = {}) {
     }
 
     function impactAward(event = {}) {
-        const impulse = event.maxImpulse || 0;
+        // Total impulse across contact points is the physical impact;
+        // the per-point maximum depends on how the contact patch
+        // splits, so a flat hard landing (e.g. the spawn drop) would
+        // almost never reach the threshold on max alone.
+        const impulse = event.totalImpulse || event.maxImpulse || 0;
         if (impulse < impactMinImpulse) {
             return null;
         }
@@ -174,6 +184,7 @@ function createAwardTracker(options = {}) {
             if (values.stableMaxLinearSpeed !== undefined) stableMaxLinearSpeed = values.stableMaxLinearSpeed;
             if (values.stableMaxAngularSpeed !== undefined) stableMaxAngularSpeed = values.stableMaxAngularSpeed;
             if (values.edgeLandingPoints !== undefined) edgeLandingPoints = values.edgeLandingPoints;
+            if (values.faceTouchMode !== undefined) faceTouchMode = values.faceTouchMode;
         },
         recordFaceContact,
         impactAward,

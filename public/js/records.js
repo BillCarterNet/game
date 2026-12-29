@@ -1,6 +1,6 @@
 // Per-level/per-version records (Step 9), local storage only for now.
 
-import {completionCriteria, completionMode} from './levels.js';
+import {completionCriteria, completionMode} from './levels.js?v=20261229-2341';
 
 function recordKey(levelNumber, levelVersion) {
     return `block.records.level${levelNumber}.v${levelVersion}`;
@@ -57,9 +57,9 @@ function createRecordStore(storage) {
         }
         improve('bestBankedComboPoints', result.bestBankedComboPoints,
             (a, b) => a > b, 'Best combo');
-        improve('highestBankedComboActions',
-            result.highestBankedComboActions, (a, b) => a > b,
-            'Most combo actions');
+        // Most combo actions is not recorded: multiplier starts at x1
+        // and rises +1 per counting action, so it duplicates Highest
+        // multiplier (Bill, 28 Dec 2026).
         improve('highestBankedMultiplier', result.highestBankedMultiplier,
             (a, b) => a > b, 'Highest multiplier');
         record.levelNumber = level.number;

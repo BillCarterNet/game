@@ -5,22 +5,25 @@ let gameConfig = {
         // Build identification, not a release version. Update date/time
         // (Europe/London) and step for each meaningful push so what is on
         // screen can be tracked against GitHub. Base release is the
-        // v0.3 release prepared 27 Dec 2026.
-        baseVersion: '0.3.0',
-        baseRelease: 'v0.3',
-        dateLabel: '27 Dec',
-        timeLabel: '18:37',
-        dateCompact: '20261227',
-        timeCompact: '1837',
-        stepLabel: 'v0.3',
-        stepCompact: 'v03',
+        // v0.4 release prepared 29 Dec 2026.
+        baseVersion: '0.4.0',
+        baseRelease: 'v0.4',
+        dateLabel: '29 Dec',
+        timeLabel: '23:41',
+        dateCompact: '20261229',
+        timeCompact: '2341',
+        stepLabel: 'v0.4',
+        stepCompact: 'v04',
 
     },
 
+    // Maximum game-area size on desktop (the layout itself is
+    // responsive below this cap; portrait phones use full height).
+    // Raised from 1280x720 to 1920x1080 for now (Bill, 29 Dec 2026).
     window: {
 
-        height: 720,
-        width: 1280,
+        height: 1080,
+        width: 1920,
 
     },
 
@@ -101,9 +104,21 @@ let gameConfig = {
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
         triggerHeight: 5,
+        // Goal completion (Bill, 29 Dec 2026): whole slab inside
+        // the goal's four edges, landed on it, and stationary —
+        // flying/sliding through no longer completes a level.
+        finalMaxSpeed: 0.5,
+        finalMaxAngularSpeed: 0.5,
+        finalLandingTolerance: 0.3,
         timeBonusPointsPerSecond: 500,
-        goalHeightPointsPerUnit: 40,
-        goalSpeedPointsPerUnit: 100,
+        // Goal centre/alignment bonuses (Bill, 29 Dec 2026),
+        // replacing the goal speed bonus now completion requires
+        // stationary: up to 1000 each, falling linearly to 0 at
+        // 4.5 units from the goal centre / 45 degrees from square.
+        goalCentreMaxPoints: 1000,
+        goalCentreFalloffDistance: 4.5,
+        goalAlignmentMaxPoints: 1000,
+        goalAlignmentFalloffDegrees: 45,
 
     },
 
@@ -140,14 +155,38 @@ let gameConfig = {
 
     player: {
 
+        spawn: {
+
+            // Deliberate spawn drop (Bill, 28 Dec 2026): the player
+            // spawns this far above the level spawn point, so landing
+            // is an impact that starts a combo. Height gives airtime
+            // to react (0.17s at the old height felt too quick);
+            // gravity alone reaches impact speed, so downwardVelocity
+            // defaults to 0. Level start/restart only, not fall
+            // respawn. Playtest defaults, debug-tunable.
+            heightOffset: 3,
+            downwardVelocity: 0,
+
+        },
 
         thrust: {
 
             initial: 100,
             max: 100,
-            regenRate: 16, // per sec
-            usageRate: 42, // per sec while thrusting
-            cutOff: 0,
+            // Playtest defaults (27 Dec 2026): each engagement costs at
+            // least activationCost, including the first part of a hold;
+            // thrust cannot engage below that cost. Regen is slow in
+            // the air and faster in contact with a block.
+            // 'velocity' sets an upward velocity floor; 'impulse' adds
+            // upwardVelocity on each activation and stacks. Toggle in
+            // Options > Testing or the desktop debug THRUST section.
+            mode: 'impulse',
+            // 16 gives six taps from a full meter (Bill, 28 Dec 2026:
+            // impulse feel preferred; extra taps help six-face combos).
+            activationCost: 16,
+            usageRate: 42, // per sec while thrusting beyond activation
+            airRegenRate: 10, // per sec
+            contactRegenRate: 25, // per sec
             upwardVelocity: 5.2,
 
         },

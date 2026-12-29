@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js';
-import { gameState } from './gameState.js';
-import { gameConfig } from './gameConfig.js';
-import { getEnvironmentMap } from './environmentMap.js';
-import { disposeResources } from './skybox.js';
+import { levels } from './levels.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { gameConfig } from './gameConfig.js?v=20261229-2341';
+import { getEnvironmentMap } from './environmentMap.js?v=20261229-2341';
+import { disposeResources } from './skybox.js?v=20261229-2341';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
@@ -24,6 +24,7 @@ const blockStyles = {
     checkpoint: {color: 0x1fa8c9, friction: 1.2, restitution: 0},
     slippery:   {color: 0xbfe8ff, friction: 0.05, restitution: 0},
     bouncy:     {color: 0xb04fd6, friction: 0.5, restitution: 0.8},
+    moving:     {color: 0xff7a1a, friction: 1.2, restitution: 0},
     finish:     {color: 0xf2c230, friction: 1.2, restitution: 0},
 };
 
@@ -112,7 +113,9 @@ function createNewGround(dependencies = {}) {
             depthWrite: false,
         });
         const beacon = new THREE.Mesh(geometry, material);
-        beacon.position.set(block.x, block.top + 6, block.z);
+        // Bottom face lifted just clear of the block top: coplanar
+        // faces stripe (seen on the gold goal top, 29 Dec 2026).
+        beacon.position.set(block.x, block.top + 6.02, block.z);
         return beacon;
     }
 
@@ -229,6 +232,18 @@ function createNewGround(dependencies = {}) {
             body.setRollingFriction(0.4);
             body.setRestitution(style.restitution);
             body.setUserIndex(levelBlock.userIndex);
+            if (block.motion) {
+                // Kinematic: moved by updateMotion each frame; friction
+                // carries a standing player via the set velocities.
+                if (typeof body.setCollisionFlags === 'function') {
+                    const flags = typeof body.getCollisionFlags === 'function' ?
+                        body.getCollisionFlags() : 0;
+                    body.setCollisionFlags(flags | 2); // CF_KINEMATIC_OBJECT
+                }
+                if (typeof body.setActivationState === 'function') {
+                    body.setActivationState(4); // DISABLE_DEACTIVATION
+                }
+            }
 
             levelBlock.physicsBody = body;
             levelBlock.physicsResources = {
@@ -416,6 +431,91 @@ function createNewGround(dependencies = {}) {
             return match ? runtimeBlock(match) : null;
         },
 
+        // Advance moving blocks to elapsedSeconds (level clock). Motion
+        // is a pure function of time, so resets/respawns stay in phase.
+        // Lateral: motion {axis:'x'|'z', amplitude, periodSeconds, phase}
+        // Spin:    motion {spin:'x'|'y'|'z', periodSeconds, phase}
+        // Spin 'x' is a horizontal axis across the level: the angle is
+        // negated so the top of the block moves towards the finish
+        // (-z) and carries a rider forwards over the top.
+        updateMotion: function(elapsedSeconds) {
+            const Ammo = ammo();
+            for (const levelBlock of levelBlocks) {
+                const block = levelBlock.definition;
+                if (!block.motion) continue;
+                const motion = block.motion;
+                const period = motion.periodSeconds || 6;
+                const phase = (motion.phase || 0) +
+                    (elapsedSeconds / period) * Math.PI * 2;
+                const spinRate = Math.PI * 2 / period;
+                let x = block.x, z = block.z;
+                let pitch = 0, yaw = 0, roll = 0;
+                let vx = 0, vz = 0;
+                let angularX = 0, angularY = 0, angularZ = 0;
+                if (motion.spin === 'x') {
+                    pitch = -phase;
+                    angularX = -spinRate;
+                } else if (motion.spin === 'y') {
+                    yaw = phase;
+                    angularY = spinRate;
+                } else if (motion.spin === 'z') {
+                    roll = phase;
+                    angularZ = spinRate;
+                } else {
+                    const offset = Math.sin(phase) * (motion.amplitude || 0);
+                    const speed = Math.cos(phase) * (motion.amplitude || 0) *
+                        Math.PI * 2 / period;
+                    if (motion.axis === 'z') { z += offset; vz = speed; }
+                    else { x += offset; vx = speed; }
+                }
+                const y = block.top - (config.tile.thickness / 2);
+                levelBlock.centre = {x, y, z};
+                if (levelBlock.mesh) {
+                    levelBlock.mesh.position.set(x, y, z);
+                    levelBlock.mesh.rotation.set(
+                        degreesToRadians(block.rotationX) + pitch, yaw,
+                        degreesToRadians(block.rotationZ) + roll);
+                }
+                const body = levelBlock.physicsBody;
+                if (body && Ammo && typeof Ammo.btTransform === 'function') {
+                    const transform = new Ammo.btTransform();
+                    transform.setIdentity();
+                    const origin = new Ammo.btVector3(x, y, z);
+                    transform.setOrigin(origin);
+                    const rotation = new Ammo.btQuaternion(0, 0, 0, 1);
+                    if (typeof rotation.setEulerZYX === 'function') {
+                        rotation.setEulerZYX(
+                            degreesToRadians(block.rotationZ) + roll, yaw,
+                            degreesToRadians(block.rotationX) + pitch);
+                    }
+                    transform.setRotation(rotation);
+                    const motionState = typeof body.getMotionState === 'function' ?
+                        body.getMotionState() : null;
+                    if (motionState &&
+                        typeof motionState.setWorldTransform === 'function') {
+                        motionState.setWorldTransform(transform);
+                    }
+                    if (typeof body.setWorldTransform === 'function') {
+                        body.setWorldTransform(transform);
+                    }
+                    if (typeof body.setLinearVelocity === 'function') {
+                        const velocity = new Ammo.btVector3(vx, 0, vz);
+                        body.setLinearVelocity(velocity);
+                        Ammo.destroy(velocity);
+                    }
+                    if (typeof body.setAngularVelocity === 'function') {
+                        const angular = new Ammo.btVector3(
+                            angularX, angularY, angularZ);
+                        body.setAngularVelocity(angular);
+                        Ammo.destroy(angular);
+                    }
+                    Ammo.destroy(rotation);
+                    Ammo.destroy(origin);
+                    Ammo.destroy(transform);
+                }
+            }
+        },
+
         getBlockAtPosition: function(position, maxHeightAboveTop) {
             if (maxHeightAboveTop === undefined) {
                 maxHeightAboveTop = 1.6;
@@ -425,8 +525,9 @@ function createNewGround(dependencies = {}) {
             let bestMatch = null;
             levelBlocks.forEach(function(levelBlock) {
                 const block = levelBlock.definition;
-                const withinX = Math.abs(position.x - block.x) <= block.width / 2;
-                const withinZ = Math.abs(position.z - block.z) <= block.depth / 2;
+                const centre = levelBlock.centre || block;
+                const withinX = Math.abs(position.x - centre.x) <= block.width / 2;
+                const withinZ = Math.abs(position.z - centre.z) <= block.depth / 2;
                 const surfaceHeight = surfaceHeightAt(block, position);
                 const justAboveTop =
                     feetY >= surfaceHeight - 0.35 &&

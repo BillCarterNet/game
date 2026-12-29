@@ -24,21 +24,173 @@ const categoryByPrefix = new Map(levelCategories.map((category) => [
     category.prefix, category,
 ]));
 
+// Tutorials (Bill, 28 Dec 2026): start and goal only, no timer, no fall
+// penalty. Across first (core move-and-thrust traversal), then up
+// (thrust rhythm and meter management). Sized by simulation: across is
+// a 27-unit edge-to-edge gap, about seven thrust taps with the meter
+// nearly spent; up is a goal 10 high, which tap-when-falling nearly
+// reaches and slightly earlier taps do. The up goal is offset forward
+// because the finish trigger needs the whole slab inside its volume —
+// a goal directly overhead could only be bonked from underneath.
+const tutorialOne = {
+    id: 'T1',
+    number: 5,
+    name: 'Thrusting Across',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T1.description',
+    objectiveKey: 'levels.T1.objective',
+    introKey: 'levels.T1.intro',
+    // Staged intro screens (Bill, 29 Dec 2026): controls (one
+    // movement sentence, one thrust sentence), thrust tap versus
+    // hold, the thrust meter (split onto its own screen — the
+    // combined thrust screen was too much information), then the
+    // objective. The game stays frozen until every screen is
+    // cleared. Controls/thrust wording is device-specific so no
+    // string mixes desktop and mobile references.
+    introScreens: [
+        {
+            headingKey: 'levels.T1.introControlsHeading',
+            mobileBodyKey: 'levels.T1.introControlsMobile',
+            desktopBodyKey: 'levels.T1.introControlsDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introThrustHeading',
+            mobileBodyKey: 'levels.T1.introThrustMobile',
+            desktopBodyKey: 'levels.T1.introThrustDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introThrustMeterHeading',
+            bodyKey: 'levels.T1.introThrustMeter',
+        },
+        {
+            headingKey: 'levels.T1.introObjectiveHeading',
+            bodyKey: 'levels.T1.introObjective',
+        },
+    ],
+    environment: 'arid',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    // No spawn drop on tutorials: the impact/combo is confusing
+    // before combos are taught (Bill, 29 Dec 2026). Per-level
+    // setting — a combo tutorial can declare spawnDrop true or
+    // {heightOffset, downwardVelocity} instead.
+    spawnDrop: false,
+    spawn: {x: 0, y: 0.5, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
+        // Goal moved back the same distance again (Bill, 29 Dec
+        // 2026: "way too close"): edge-to-edge gap doubled from 21
+        // to 42 units.
+        {id: 'finish', x: 0, z: -48, width: 9, depth: 9, top: 0, type: 'finish'},
+    ],
+};
+
+const tutorialTwo = {
+    id: 'T2',
+    number: 6,
+    name: 'Thrusting Up',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T2.description',
+    objectiveKey: 'levels.T2.objective',
+    introKey: 'levels.T2.intro',
+    // One intro screen, heading is the lesson name alone (no "T2 —"
+    // prefix) and no controls line (Bill, 29 Dec 2026).
+    introScreens: [
+        {
+            headingKey: 'levels.T2.introHeading',
+            bodyKey: 'levels.T2.intro',
+        },
+    ],
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    // No spawn drop on tutorials: the impact/combo is confusing
+    // before combos are taught (Bill, 29 Dec 2026). Per-level
+    // setting — a combo tutorial can declare spawnDrop true or
+    // {heightOffset, downwardVelocity} instead.
+    spawnDrop: false,
+    spawn: {x: 0, y: 0.5, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
+        // Raised 50% again (Bill, 29 Dec 2026): top 10 -> 15.
+        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 15, type: 'finish'},
+    ],
+};
+
 const levelOne = {
     id: 'E1',
-    // Legacy numeric identity: existing records are stored under
-    // block.records.level1.v2 and must not be orphaned by the E1 id.
-    number: 1,
+    // Records identity is the legacy number, kept with each level when
+    // ids shift: new E1 takes number 3, old E1 (now E2) keeps 1 and
+    // old E2 (now E3) keeps 2, so existing records stay with their level.
+    number: 3,
     name: 'First Steps',
     category: 'easy',
     difficulty: 'easy',
-    version: 2,
+    version: 1,
+    faceTouches: 'all',
     descriptionKey: 'levels.E1.description',
     objectiveKey: 'levels.E1.objective',
     introKey: 'levels.E1.intro',
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: 45,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    },
+    fallPenaltyPercent: 10,
+    spawn: {x: 0, y: 2, z: 3},
+    // Deliberately minimal (Bill, 28 Dec 2026): start, three flat
+    // normal blocks, finish. No checkpoint, no rotation.
+    blocks: [
+        {id: 'start', x: 0,  z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'normal-1', x: 0,  z: -11, width: 7, depth: 7, top: 0, type: 'normal'},
+        {id: 'normal-2', x: 4,  z: -21, width: 6, depth: 6, top: 1, type: 'normal'},
+        {id: 'normal-3', x: -2, z: -31, width: 6, depth: 6, top: 2, type: 'normal'},
+        {id: 'finish', x: 0,  z: -42, width: 9, depth: 9, top: 2, type: 'finish'},
+    ],
+};
+
+const levelTwo = {
+    id: 'E2',
+    // Legacy numeric identity: existing records are stored under
+    // block.records.level1.v2 and must not be orphaned by the E1 id.
+    number: 1,
+    name: 'Steeper Steps',
+    category: 'easy',
+    difficulty: 'easy',
+    // Version 4: spaced ~12% wider, all-normal blocks, angles to 45
+    // degrees (28 Dec 2026); earlier records load as old-version.
+    version: 4,
+    faceTouches: 'all',
+    descriptionKey: 'levels.E2.description',
+    objectiveKey: 'levels.E2.objective',
+    introKey: 'levels.E2.intro',
     environment: 'arid',
     environmentFormat: 'png',
-    timeLimitSeconds: 75,
+    timeLimitSeconds: 84,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -49,30 +201,32 @@ const levelOne = {
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0,   z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
-        {id: 'normal-1', x: 0,   z: -11, width: 7, depth: 7, top: 0, type: 'normal', rotationX: -5},
-        {id: 'step-1', x: 5,   z: -20, width: 6, depth: 6, top: 1, type: 'step', rotationZ: -7},
-        {id: 'step-2', x: 10,  z: -28, width: 6, depth: 6, top: 2, type: 'step'},
-        {id: 'narrow-1', x: 5,   z: -37, width: 5, depth: 5, top: 2, type: 'narrow', rotationX: 8},
-        {id: 'checkpoint-1', x: -2,  z: -45, width: 6, depth: 6, top: 3, type: 'checkpoint'},
-        {id: 'slippery-1', x: -8,  z: -53, width: 5, depth: 5, top: 3, type: 'slippery', rotationZ: 9},
-        {id: 'step-3', x: -3,  z: -62, width: 6, depth: 6, top: 4, type: 'step', rotationX: -6},
-        {id: 'narrow-2', x: 4,   z: -70, width: 5, depth: 5, top: 4, type: 'narrow', rotationZ: -8},
-        {id: 'bouncy-1', x: 9,   z: -78, width: 6, depth: 6, top: 5, type: 'bouncy', rotationX: 7},
-        {id: 'normal-2', x: 4,   z: -87, width: 6, depth: 6, top: 5, type: 'normal', rotationZ: 5},
-        {id: 'finish', x: 0,   z: -99, width: 9, depth: 9, top: 6, type: 'finish'},
+        // Positions spaced ~12% wider than the original layout; every
+        // non-special block is normal type (ids kept stable).
+        {id: 'normal-1', x: 0,    z: -12.7,  width: 7, depth: 7, top: 0, type: 'normal', rotationX: -18},
+        {id: 'step-1', x: 5.6,  z: -22.8,  width: 6, depth: 6, top: 1, type: 'normal', rotationZ: -25},
+        {id: 'step-2', x: 11.2, z: -31.7,  width: 6, depth: 6, top: 2, type: 'normal', rotationX: 20},
+        {id: 'narrow-1', x: 5.6,  z: -41.8,  width: 5, depth: 5, top: 2, type: 'normal', rotationX: 35},
+        {id: 'checkpoint-1', x: -2.2, z: -50.8,  width: 6, depth: 6, top: 3, type: 'checkpoint'},
+        {id: 'slippery-1', x: -9,   z: -59.7,  width: 5, depth: 5, top: 3, type: 'normal', rotationZ: 45},
+        {id: 'step-3', x: -3.4, z: -69.8,  width: 6, depth: 6, top: 4, type: 'normal', rotationX: -30},
+        {id: 'narrow-2', x: 4.5,  z: -78.8,  width: 5, depth: 5, top: 4, type: 'normal', rotationZ: -45},
+        {id: 'bouncy-1', x: 10.1, z: -87.7,  width: 6, depth: 6, top: 5, type: 'normal', rotationX: 30},
+        {id: 'normal-2', x: 4.5,  z: -97.8,  width: 6, depth: 6, top: 5, type: 'normal', rotationZ: 18},
+        {id: 'finish', x: 0,    z: -111.2, width: 9, depth: 9, top: 6, type: 'finish'},
     ],
 };
 
-const levelTwo = {
-    id: 'E2',
+const levelThree = {
+    id: 'E3',
     number: 2,
     name: 'Sideways',
     category: 'easy',
     difficulty: 'easy',
     version: 1,
-    descriptionKey: 'levels.E2.description',
-    objectiveKey: 'levels.E2.objective',
-    introKey: 'levels.E2.intro',
+    descriptionKey: 'levels.E3.description',
+    objectiveKey: 'levels.E3.objective',
+    introKey: 'levels.E3.intro',
     environment: 'wood',
     environmentFormat: 'jpg',
     timeLimitSeconds: 90,
@@ -101,7 +255,55 @@ const levelTwo = {
     ],
 };
 
-const catalogue = [levelOne, levelTwo];
+const levelFour = {
+    id: 'E4',
+    number: 4,
+    name: 'Acid Trip',
+    category: 'easy',
+    difficulty: 'easy',
+    // Version 2: spinner axis changed from vertical (y) to horizontal
+    // across the level (x), so v1 records show as old-version.
+    version: 2,
+    faceTouches: 'all',
+    descriptionKey: 'levels.E4.description',
+    objectiveKey: 'levels.E4.objective',
+    introKey: 'levels.E4.intro',
+    environment: 'acid',
+    // Faces stored base64 (.jpg.b64) and decoded by the loaders:
+    // the GitHub connector route here cannot push binary files.
+    environmentFormat: 'b64',
+    timeLimitSeconds: 75,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: [],
+    },
+    fallPenaltyPercent: 10,
+    spawn: {x: 0, y: 2, z: 3},
+    // Moving blocks (Bill, 28 Dec 2026): orange blocks slide laterally
+    // or spin. The spinner turns on a horizontal axis across the level
+    // (x), top moving towards the finish. Motion is a function of the
+    // level clock.
+    blocks: [
+        {id: 'start', x: 0,   z: 3,   width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'normal-1', x: 0,   z: -11, width: 7, depth: 7, top: 0, type: 'normal'},
+        {id: 'moving-1', x: 0,   z: -22, width: 6, depth: 6, top: 1, type: 'moving',
+            motion: {axis: 'x', amplitude: 4, periodSeconds: 6}},
+        {id: 'checkpoint-1', x: 0,   z: -34, width: 6, depth: 6, top: 2, type: 'checkpoint'},
+        {id: 'spinning-1', x: 0,   z: -46, width: 8, depth: 8, top: 2, type: 'moving',
+            motion: {spin: 'x', periodSeconds: 10}},
+        {id: 'moving-2', x: -4,  z: -58, width: 6, depth: 6, top: 3, type: 'moving',
+            motion: {axis: 'x', amplitude: 5, periodSeconds: 5, phase: 1.6}},
+        {id: 'normal-2', x: 4,   z: -69, width: 6, depth: 6, top: 4, type: 'normal', rotationZ: 15},
+        {id: 'finish', x: 0,   z: -81, width: 9, depth: 9, top: 4, type: 'finish'},
+    ],
+};
+
+const catalogue = [
+    tutorialOne, tutorialTwo,
+    levelOne, levelTwo, levelThree, levelFour,
+];
 
 function isFiniteNumber(value) {
     return typeof value === 'number' && Number.isFinite(value);
@@ -138,6 +340,56 @@ function completionMode(level) {
 function derivedLevelLabel(level) {
     if (level && level.category === 'tutorial') return 'tutorial';
     return completionCriteria(level).requiresGoal ? 'goal' : 'trick';
+}
+
+// Intro screens shown before a level starts, with the game frozen
+// until they are all cleared (Bill, 29 Dec 2026). A level may declare
+// staged introScreens (headingKey plus bodyKey, or mobile/desktop body
+// keys); otherwise its handwritten introKey text is the single screen,
+// with the device controls line underneath. Returns string keys only;
+// code.js translates them.
+function introScreensForLevel(level, coarsePointer) {
+    if (Array.isArray(level.introScreens) && level.introScreens.length) {
+        return level.introScreens.map((screen) => ({
+            headingKey: screen.headingKey,
+            bodyKey: coarsePointer ?
+                (screen.mobileBodyKey || screen.bodyKey) :
+                (screen.desktopBodyKey || screen.bodyKey),
+            includeControls: false,
+        }));
+    }
+    return [{
+        headingKey: null,
+        bodyKey: level.introKey,
+        includeControls: true,
+    }];
+}
+
+// Spawn drop (Bill, 28-29 Dec 2026): by default the player spawns
+// above the start block so the landing is an Impact that starts a
+// combo. That is confusing on the tutorial levels, so a level may
+// declare spawnDrop: false and set spawn at resting height on the
+// start block (T1/T2 spawn y 0.5 = start top 0 + slab half-height,
+// so there is no drop at all, including fall respawns), or an object
+// overriding heightOffset/downwardVelocity — e.g. a future combo
+// tutorial can keep or tune the drop. Defaults come from
+// gameConfig.player.spawn (debug-tunable).
+function spawnDropForLevel(level, defaults) {
+    if (level.spawnDrop === false) {
+        return {heightOffset: 0, downwardVelocity: 0};
+    }
+    if (level.spawnDrop && typeof level.spawnDrop === 'object') {
+        return {
+            heightOffset: level.spawnDrop.heightOffset ??
+                defaults.heightOffset,
+            downwardVelocity: level.spawnDrop.downwardVelocity ??
+                defaults.downwardVelocity,
+        };
+    }
+    return {
+        heightOffset: defaults.heightOffset,
+        downwardVelocity: defaults.downwardVelocity,
+    };
 }
 
 function validateLevelDefinition(level) {
@@ -181,13 +433,68 @@ function validateLevelDefinition(level) {
             level.timeLimitSeconds > 0))) {
         add('timeLimitSeconds must be null (no timer) or a positive number');
     }
+    if (level.faceTouches !== undefined &&
+        !['normal', 'all'].includes(level.faceTouches)) {
+        add("faceTouches must be 'normal' or 'all' when declared");
+    }
+    if (level.introScreens !== undefined) {
+        const validScreen = (screen) => screen &&
+            typeof screen.headingKey === 'string' &&
+            screen.headingKey.trim() &&
+            ((typeof screen.bodyKey === 'string' &&
+                screen.bodyKey.trim()) ||
+            (typeof screen.mobileBodyKey === 'string' &&
+                screen.mobileBodyKey.trim() &&
+                typeof screen.desktopBodyKey === 'string' &&
+                screen.desktopBodyKey.trim()));
+        if (!Array.isArray(level.introScreens) ||
+            level.introScreens.length === 0 ||
+            level.introScreens.some((screen) => !validScreen(screen))) {
+            add('introScreens must be a non-empty array of ' +
+                '{headingKey, bodyKey} or {headingKey, mobileBodyKey, ' +
+                'desktopBodyKey} when declared');
+        }
+    }
+    for (const block of level.blocks || []) {
+        if (!block.motion) continue;
+        const motion = block.motion;
+        const lateral = ['x', 'z'].includes(motion.axis) &&
+            isFiniteNumber(motion.amplitude) && motion.amplitude > 0;
+        const spinning = ['x', 'y', 'z'].includes(motion.spin);
+        if (!lateral && !spinning) {
+            add(`block ${block.id} motion needs axis+amplitude or ` +
+                `spin 'x'|'y'|'z'`);
+        }
+        if (!isFiniteNumber(motion.periodSeconds) ||
+            motion.periodSeconds <= 0) {
+            add(`block ${block.id} motion needs a positive periodSeconds`);
+        }
+    }
     if (!isFiniteNumber(level.fallPenaltyPercent) ||
         level.fallPenaltyPercent < 0) {
         add('fallPenaltyPercent must be a non-negative number');
     }
+    if (level.fallPenaltyMinimum !== undefined &&
+        (!isFiniteNumber(level.fallPenaltyMinimum) ||
+            level.fallPenaltyMinimum < 0)) {
+        add('fallPenaltyMinimum must be a non-negative number when declared');
+    }
     if (!level.spawn || !['x', 'y', 'z'].every(
         (axis) => isFiniteNumber(level.spawn[axis]))) {
         add('spawn must have finite x, y and z');
+    }
+    if (level.spawnDrop !== undefined &&
+        level.spawnDrop !== false && level.spawnDrop !== true) {
+        const drop = level.spawnDrop;
+        const validField = (value) => value === undefined ||
+            (isFiniteNumber(value) && value >= 0);
+        if (!drop || typeof drop !== 'object' ||
+            !validField(drop.heightOffset) ||
+            !validField(drop.downwardVelocity)) {
+            add('spawnDrop must be false, true, or ' +
+                '{heightOffset, downwardVelocity} with non-negative ' +
+                'numbers when declared');
+        }
     }
 
     const completion = level.completion;
@@ -356,6 +663,8 @@ let levels = {
     completionCriteria,
     completionMode,
     derivedLevelLabel,
+    introScreensForLevel,
+    spawnDropForLevel,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -376,8 +685,12 @@ let levels = {
 
 export {
     levels,
+    tutorialOne,
+    tutorialTwo,
     levelOne,
     levelTwo,
+    levelThree,
+    levelFour,
     catalogue,
     levelCategories,
     listLevels,
@@ -389,4 +702,6 @@ export {
     completionCriteria,
     completionMode,
     derivedLevelLabel,
+    introScreensForLevel,
+    spawnDropForLevel,
 };

@@ -1,11 +1,12 @@
-import { gameState } from './gameState.js';
-import { gameConfig } from './gameConfig.js';
-import { buildLabel } from './buildInfo.js';
-import { createRecordStore } from './records.js';
-import { t } from './strings.js';
+import { gameState } from './gameState.js?v=20261229-2341';
+import { gameConfig } from './gameConfig.js?v=20261229-2341';
+import { buildLabel } from './buildInfo.js?v=20261229-2341';
+import { createRecordStore } from './records.js?v=20261229-2341';
+import { t } from './strings.js?v=20261229-2341';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
+    spawn: gameConfig.player.spawn,
     scoring: gameConfig.scoring,
     awards: gameConfig.awards,
     notifications: gameConfig.notifications,
@@ -36,19 +37,9 @@ function populatePlayerHud() {
 
     const playerHud = document.getElementById('playerHud');
 
-    let thrustLabel = document.createElement('p');
-    thrustLabel.className = 'hudLabel hudThrustLabel';
-    thrustLabel.innerText = t('hud.thrust');
-    playerHud.appendChild(thrustLabel);
-
-    let thrustBarContainer = document.createElement('div');
-    thrustBarContainer.setAttribute('id', 'thrustBarContainer');
-    thrustBarContainer.className = 'hudMeter hudThrustMeter';
-    playerHud.appendChild(thrustBarContainer);
-
-    let thrustBar = document.createElement('div');
-    thrustBar.setAttribute('id', 'thrustBar');
-    thrustBarContainer.appendChild(thrustBar);
+    // The thrust meter is not in this HUD: it tracks the player on
+    // screen (see addHtml / updateNotificationsAndComboHud), where it
+    // is harder to miss while playing (Bill, 28 Dec 2026).
 
     let scoreLabel = document.createElement('p');
     scoreLabel.className = 'hudLabel hudStatLabel';
@@ -131,6 +122,8 @@ function populateMessageArea() {
   for (const [id, label, nav] of [
       ['completionBackButton', t('controls.back'), 'back'],
       ['completionNextButton', t('controls.next'), 'next'],
+      ['introBackButton', t('controls.back'), 'introBack'],
+      ['introNextButton', t('controls.next'), 'introNext'],
       ['gameOverRetryButton', t('gameOverMenu.retry'), 'retry'],
       ['gameOverMenuButton', t('gameOverMenu.mainMenu'), 'mainMenu'],
   ]) {
@@ -144,6 +137,8 @@ function populateMessageArea() {
           event.stopPropagation();
           if (nav === 'retry' || nav === 'mainMenu') {
               gameState.frontendAction = {action: nav};
+          } else if (nav === 'introBack' || nav === 'introNext') {
+              gameState.introNav = nav === 'introBack' ? 'back' : 'next';
           } else {
               gameState.completionNav = nav;
           }
@@ -163,6 +158,20 @@ function populateThrustControls(debugArea) {
     heading.innerText = 'THRUST';
     section.appendChild(heading);
 
+    const modeButton = document.createElement('button');
+    modeButton.type = 'button';
+    modeButton.id = 'thrustModeButton';
+    const modeLabel = () => 'Thrust mode: ' +
+        gameConfig.player.thrust.mode + ' (click to toggle)';
+    modeButton.innerText = modeLabel();
+    modeButton.addEventListener('click', function() {
+        gameConfig.player.thrust.mode =
+            gameConfig.player.thrust.mode === 'impulse' ?
+                'velocity' : 'impulse';
+        modeButton.innerText = modeLabel();
+    });
+    section.appendChild(modeButton);
+
     const controls = [
         {
             key: 'upwardVelocity',
@@ -179,15 +188,22 @@ function populateThrustControls(debugArea) {
             step: 1,
         },
         {
-            key: 'regenRate',
-            label: 'Regen / sec',
+            key: 'activationCost',
+            label: 'Activation cost',
+            min: 0,
+            max: 100,
+            step: 1,
+        },
+        {
+            key: 'airRegenRate',
+            label: 'Air regen / sec',
             min: 0,
             max: 50,
             step: 1,
         },
         {
-            key: 'cutOff',
-            label: 'Cut-off',
+            key: 'contactRegenRate',
+            label: 'Contact regen / sec',
             min: 0,
             max: 80,
             step: 1,
@@ -242,6 +258,8 @@ function populateTuningControls(container) {
         ['Fall penalty %', () => gameConfig.scoring.fallPenaltyPercent, v => gameConfig.scoring.fallPenaltyPercent = v, 0, 50, 1],
         ['Fall penalty minimum', () => gameConfig.scoring.fallPenaltyMinimum, v => gameConfig.scoring.fallPenaltyMinimum = v, 0, 5000, 100],
         ['Respawn lockout (s)', () => gameConfig.respawn.lockoutSeconds, v => gameConfig.respawn.lockoutSeconds = v, 0, 3, 0.1],
+        ['Spawn drop height (next start)', () => gameConfig.player.spawn.heightOffset, v => gameConfig.player.spawn.heightOffset = v, 0, 10, 0.5],
+        ['Spawn drop velocity (next start)', () => gameConfig.player.spawn.downwardVelocity, v => gameConfig.player.spawn.downwardVelocity = v, 0, 20, 0.5],
         ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
         ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
         ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
@@ -283,11 +301,17 @@ function populateTuningControls(container) {
     resetTuning.innerText = 'Reset tuning to defaults';
     resetTuning.addEventListener('click', function() {
         Object.assign(gameConfig.player.thrust, tuningDefaults.thrust);
+        Object.assign(gameConfig.player.spawn, tuningDefaults.spawn);
         Object.assign(gameConfig.scoring, tuningDefaults.scoring);
         Object.assign(gameConfig.awards, tuningDefaults.awards);
         Object.assign(gameConfig.notifications, tuningDefaults.notifications);
         Object.assign(gameConfig.respawn, tuningDefaults.respawn);
         Object.assign(gameConfig.checkpoints, tuningDefaults.checkpoints);
+        const modeButton = document.getElementById('thrustModeButton');
+        if (modeButton) {
+            modeButton.innerText = 'Thrust mode: ' +
+                gameConfig.player.thrust.mode + ' (click to toggle)';
+        }
         document.querySelectorAll('[data-thrust-key]').forEach((input) => {
             const key = input.getAttribute('data-thrust-key');
             input.value = gameConfig.player.thrust[key];
@@ -363,6 +387,13 @@ function populateTuningControls(container) {
         window.dispatchEvent(new CustomEvent('block:reload-level'));
     });
     section.appendChild(reloadLevel);
+    const teleportGoal = document.createElement('button');
+    teleportGoal.type = 'button';
+    teleportGoal.innerText = 'Teleport to goal';
+    teleportGoal.addEventListener('click', function() {
+        window.dispatchEvent(new CustomEvent('block:teleport-goal'));
+    });
+    section.appendChild(teleportGoal);
     container.appendChild(section);
 }
 
@@ -488,6 +519,13 @@ function createTable(title, id, rows, cols, headings) {
     return tableContainer;
 }
 
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+        "'": '&#39;',
+    }[character]));
+}
+
 function writePlayerArea(state) {
 
     let h1 = document.getElementById('messageAreaH1');
@@ -497,6 +535,12 @@ function writePlayerArea(state) {
     if (state !== 'levelComplete') {
         for (const id of ['completionBackButton', 'completionNextButton',
             'gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
+    if (state !== 'levelIntro') {
+        for (const id of ['introBackButton', 'introNextButton']) {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
         }
@@ -542,8 +586,8 @@ function writePlayerArea(state) {
                 }
                 text += line(t('completion.sixFaceTouches'), bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
                 if (gameState.levelMode !== 'trick') {
-                    text += line(t('completion.goalHeight'), (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
-                    text += line(t('completion.goalSpeed'), (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
+                    text += line(t('completion.goalCentre'), (bonus.goalCentreDistance || 0).toFixed(1), bonus.goalCentreBonus);
+                    text += line(t('completion.goalAlignment'), t('completion.degrees', {value: Math.round(bonus.goalRotationDegrees || 0)}), bonus.goalAlignmentBonus);
                 }
                 text += totalLine(t('completion.totalBonus'), bonus.totalBonus || 0);
                 text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);
@@ -578,8 +622,6 @@ function writePlayerArea(state) {
                     }
                     text += recordRow(t('records.bestCombo'), fmt(breakdown.bestBankedComboPoints),
                         fmt(record.bestBankedComboPoints), 'bestBankedComboPoints');
-                    text += recordRow(t('records.mostComboActions'), fmt(breakdown.highestBankedComboActions),
-                        fmt(record.highestBankedComboActions), 'highestBankedComboActions');
                     text += recordRow(t('records.highestMultiplier'),
                         t('completion.multiplier', {value: breakdown.highestBankedMultiplier || 0}),
                         t('completion.multiplier', {value: record.highestBankedMultiplier ?? 0}),
@@ -595,6 +637,51 @@ function writePlayerArea(state) {
             }
             break;
         }
+        case 'levelIntro': {
+            // Same panel and Back/Next buttons as the post-level
+            // screens; the game stays frozen behind it until the last
+            // screen is cleared (Next becomes Start).
+            const screens = gameState.introScreens || [];
+            const index = Math.min(
+                gameState.introScreenIndex || 0,
+                Math.max(0, screens.length - 1));
+            const screen = screens[index] || {heading: '', body: ''};
+            h1.innerText = screen.heading;
+            // One sentence per line (Bill, 29 Dec 2026): intro
+            // screens read better with a carriage return after each
+            // sentence, on every level's screens.
+            text += '<div class="levelIntroBody">' +
+                String(screen.body || '')
+                    .split(/(?<=[.!?])\s+/)
+                    .filter((sentence) => sentence.trim())
+                    .map((sentence) =>
+                        '<div class="levelIntroSentence">' +
+                        escapeHtml(sentence.trim()) + '</div>')
+                    .join('') +
+                '</div>';
+            if (screen.controls) {
+                text += '<div class="levelIntroControls">' +
+                    escapeHtml(screen.controls) + '</div>';
+            }
+            // Lesson id/title/page count at the bottom of the box,
+            // spaced clear of the last sentence (Bill, 29 Dec 2026).
+            if (screens.length > 1) {
+                text += '<div class="levelIntroMeta">' +
+                    escapeHtml(gameState.introLevelLabel) + ' · ' +
+                    escapeHtml(t('levelIntro.progress', {
+                        current: index + 1, total: screens.length,
+                    })) + '</div>';
+            }
+            const back = document.getElementById('introBackButton');
+            const next = document.getElementById('introNextButton');
+            if (back) back.hidden = false;
+            if (next) {
+                next.hidden = false;
+                next.innerText = index >= screens.length - 1 ?
+                    t('controls.start') : t('controls.next');
+            }
+            break;
+        }
         case 'gameOver':
             if (gameState.earlyFinal) {
                 h1.innerText = t('gameOver.checkpointsMissing');
@@ -603,7 +690,9 @@ function writePlayerArea(state) {
                 break;
             }
             h1.innerText = t('gameOver.outOfTime');
-            text = t('gameOver.sessionScore', {score: gameState.score});
+            text = t('gameOver.sessionScore', {
+                score: Math.round(gameState.score).toLocaleString('en-GB'),
+            });
             break;
     }
 
@@ -674,10 +763,69 @@ let htmlSetup = {
             '<div>' + t('hud.rotations') + '</div><div id="rotationSideCount">x0</div>' +
             '<div id="rotationSidePoints">0</div>';
         document.getElementById('rotationSide').hidden = true;
+        // Thrust meter tracking the player: below the player,
+        // immediately above the trick notifications. Positioned each
+        // frame in updateNotificationsAndComboHud; hidden outside play.
+        addDivToDiv('gameArea', 'thrustIndicator', 'thrustIndicator');
+        const thrustIndicator = document.getElementById('thrustIndicator');
+        // No "Thrust" word on the indicator (Bill, 28 Dec 2026): the
+        // segmented bar below the player reads clearly enough alone.
+        const thrustBarContainer = document.createElement('div');
+        thrustBarContainer.setAttribute('id', 'thrustBarContainer');
+        const thrustBar = document.createElement('div');
+        thrustBar.setAttribute('id', 'thrustBar');
+        thrustBarContainer.appendChild(thrustBar);
+        thrustIndicator.appendChild(thrustBarContainer);
+        thrustIndicator.hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = t('hud.respawn');
         document.getElementById('respawnMessage').hidden = true;
+        // Level intro screens reuse the post-level message panel and
+        // Back/Next buttons (populateMessageArea); no separate banner.
+        // Debug teleport button for automated browser checks on
+        // touch viewports (desktop debug is hidden there): only
+        // shown when the URL carries ?teleport=1.
+        if (new URLSearchParams(window.location.search)
+            .get('teleport') === '1') {
+            const teleportButton = document.createElement('button');
+            teleportButton.type = 'button';
+            teleportButton.id = 'teleportGoalButton';
+            teleportButton.className = 'teleportGoalButton';
+            teleportButton.innerText = 'TELEPORT TO GOAL';
+            teleportButton.addEventListener('click', function() {
+                window.dispatchEvent(
+                    new CustomEvent('block:teleport-goal'));
+            });
+            document.getElementById('gameArea')
+                .appendChild(teleportButton);
+            // Visible last-error readout for automated checks: an
+            // exception that would otherwise only reach the console
+            // (invisible to the browser agent) is shown on screen.
+            const errorBox = document.createElement('div');
+            errorBox.id = 'debugErrorBox';
+            errorBox.className = 'debugErrorBox';
+            errorBox.hidden = true;
+            document.getElementById('gameArea').appendChild(errorBox);
+            const showError = (message) => {
+                errorBox.hidden = false;
+                errorBox.innerText = `ERROR: ${message}`;
+            };
+            window.addEventListener('error', (event) => {
+                const stack = event.error && event.error.stack ?
+                    `\n${event.error.stack.split('\n').slice(0, 4)
+                        .join('\n')}` : '';
+                showError(`${event.message || 'unknown error'}${stack}`);
+            });
+            window.addEventListener('unhandledrejection', (event) => {
+                const reason = event.reason;
+                const stack = reason && reason.stack ?
+                    `\n${reason.stack.split('\n').slice(0, 4)
+                        .join('\n')}` : '';
+                showError(`${reason && reason.message ?
+                    reason.message : String(reason)}${stack}`);
+            });
+        }
         addDivToDiv('gameArea', 'buildBadge', 'buildBadge');
         document.getElementById('buildBadge').innerText = buildLabel(
             gameConfig.build,
