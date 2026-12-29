@@ -651,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 12:49 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1249.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 15:23 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1523.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1744,6 +1744,10 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(code.includes('startImmediately ?'));
     assert.equal(gameConfig.player.spawn.heightOffset, 3);
     assert.equal(gameConfig.player.spawn.downwardVelocity, 0);
+    // Desktop game-area cap raised to 1920x1080 (Bill, 29 Dec 2026);
+    // layout stays responsive below the cap.
+    assert.equal(gameConfig.window.width, 1920);
+    assert.equal(gameConfig.window.height, 1080);
     const spawnDefaults = gameConfig.player.spawn;
     assert.deepEqual(spawnDropForLevel(tutorialOne, spawnDefaults),
         {heightOffset: 0, downwardVelocity: 0});

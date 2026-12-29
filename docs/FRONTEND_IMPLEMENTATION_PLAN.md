@@ -225,7 +225,7 @@ exactly as it is.
   caused title-screen sizing surprises; front-end CSS should live in
   `game.css` with specific selectors, and `cssSetup.js` should not gain new
   front-end rules.
-- `div.gameArea` is `min(1280px, 100vw)` × `min(720px, 100vh)`, centred,
+- `div.gameArea` is `min(1920px, 100vw)` × `min(1080px, 100vh)`, centred,
   `overflow: hidden`. The title screen escapes it with `position: fixed;
   inset: 0`.
 - Existing breakpoints are essentially: default/desktop, `pointer: coarse`
@@ -592,7 +592,7 @@ Define layout targets explicitly in `game.css`:
   states, no touch controls.
 - Use `100dvh`, safe-area insets, `clamp()` type, and test orientations.
   Front-end screens are `position: fixed; inset: 0` like the title so they
-  are not constrained by the 1280x720 `gameArea`, but content max-widths
+  are not constrained by the 1920x1080-capped `gameArea`, but content max-widths
   keep them arcade-like rather than stretched website pages.
 - Accessibility basics: real `<button>` elements, visible focus, aria
   labels where icon/lock only, sufficient contrast, reduced-motion respect

@@ -9,18 +9,21 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '29 Dec',
-        timeLabel: '12:49',
+        timeLabel: '15:23',
         dateCompact: '20261229',
-        timeCompact: '1249',
+        timeCompact: '1523',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
     },
 
+    // Maximum game-area size on desktop (the layout itself is
+    // responsive below this cap; portrait phones use full height).
+    // Raised from 1280x720 to 1920x1080 for now (Bill, 29 Dec 2026).
     window: {
 
-        height: 720,
-        width: 1280,
+        height: 1080,
+        width: 1920,
 
     },
 
