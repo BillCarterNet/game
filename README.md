@@ -2,9 +2,11 @@
 
 A browser platform game built with Three.js and Ammo.js.
 
-**Block v0.3** adds an arcade front end (title screen, main menu, level
-select, achievements and options). On `development` there are two
-tutorial levels — **T1 Thrusting Across** and **T2 Thrusting Up**, start
+**Block v0.4** adds two tutorial levels, gated level intro screens,
+real shadows, a reworked thrust meter and a fourth Easy level to the
+v0.3 arcade front end (title screen, main menu, level select,
+achievements and options). The tutorials are **T1 Thrusting Across**
+and **T2 Thrusting Up**, start
 and goal only, no timer or fall penalty — and four Easy levels: **E1 First Steps**, three flat normal blocks in a space
 skybox with no checkpoint (45 seconds); **E2 Steeper Steps**, twelve
 widely spaced all-normal blocks angled up to 45 degrees with one
@@ -111,8 +113,11 @@ the combo, an edge landing scores 2500, and a stable landing banks the combo.
 Mid checkpoints trigger when any part of the player enters their volume, are
 all required in any order, score once into the combo with height/speed
 bonuses, and turn green when visited. The finish block has chequered front
-and side faces; the whole player must be inside its trigger volume, and
-reaching it early ends the run with score not counted. Physics pauses at
+and side faces; completion requires the whole slab inside the finish
+block's four edges, landed and stationary — flying or sliding through
+does not count — and settling on it before the checkpoints ends the run
+with score not counted. The bonus rewards landing close to the goal
+centre and square to it (whichever face is down). Physics pauses at
 level end.
 
 Completion shows three screens: session-score breakdown by category (all

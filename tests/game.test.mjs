@@ -636,7 +636,7 @@ test('scoring event after expiry banks previous combo first', () => {
 });
 
 
-test('build label identifies environment for v0.3', () => {
+test('build label identifies environment for v0.4', () => {
     assert.equal(
         environmentForHostname('development.block-8mx.pages.dev').name,
         'development'
@@ -651,9 +651,9 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 16:52 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1652.v03');
-    assert.ok(label.detailLines.includes('Base release: v0.3'));
+    assert.equal(label.badgeText, 'DEV · 29 Dec 23:41 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261229.2341.v04');
+    assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
     // query, so a deploy cannot be served as a mix of old and new

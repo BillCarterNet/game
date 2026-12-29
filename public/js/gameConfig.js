@@ -5,15 +5,15 @@ let gameConfig = {
         // Build identification, not a release version. Update date/time
         // (Europe/London) and step for each meaningful push so what is on
         // screen can be tracked against GitHub. Base release is the
-        // v0.3 release prepared 27 Dec 2026.
-        baseVersion: '0.3.0',
-        baseRelease: 'v0.3',
+        // v0.4 release prepared 29 Dec 2026.
+        baseVersion: '0.4.0',
+        baseRelease: 'v0.4',
         dateLabel: '29 Dec',
-        timeLabel: '16:52',
+        timeLabel: '23:41',
         dateCompact: '20261229',
-        timeCompact: '1652',
-        stepLabel: 'v0.3',
-        stepCompact: 'v03',
+        timeCompact: '2341',
+        stepLabel: 'v0.4',
+        stepCompact: 'v04',
 
     },
 
