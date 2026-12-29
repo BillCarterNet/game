@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js?v=20261229-1547';
-import { gameState } from './gameState.js?v=20261229-1547';
-import { gameConfig } from './gameConfig.js?v=20261229-1547';
-import { getEnvironmentMap } from './environmentMap.js?v=20261229-1547';
-import { disposeResources } from './skybox.js?v=20261229-1547';
+import { levels } from './levels.js?v=20261229-1551';
+import { gameState } from './gameState.js?v=20261229-1551';
+import { gameConfig } from './gameConfig.js?v=20261229-1551';
+import { getEnvironmentMap } from './environmentMap.js?v=20261229-1551';
+import { disposeResources } from './skybox.js?v=20261229-1551';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
@@ -113,7 +113,9 @@ function createNewGround(dependencies = {}) {
             depthWrite: false,
         });
         const beacon = new THREE.Mesh(geometry, material);
-        beacon.position.set(block.x, block.top + 6, block.z);
+        // Bottom face lifted just clear of the block top: coplanar
+        // faces stripe (seen on the gold goal top, 29 Dec 2026).
+        beacon.position.set(block.x, block.top + 6.02, block.z);
         return beacon;
     }
 
