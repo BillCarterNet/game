@@ -868,6 +868,14 @@ These are Bill's directions for the plan, not new implementation.
 - Intro text is per-level metadata (`intro` text/strings key on the level
   definition, §3.2), not generated from block data. Tutorial intros may
   need staged instructions later; keep the first version one screen.
+- Implemented 29 Dec 2026 (Bill): intro screens like the post-level
+  screens — Back/Next input to clear, potentially several screens,
+  game frozen until all are cleared — replacing the timed intro
+  banner. T1 is staged Movement → Thrust (tap versus hold) →
+  Objective with device-specific wording; every other level shows its
+  existing intro text as one screen pending Bill's content review.
+  Back on the first screen returns to the main menu; R quick-restart
+  skips the screens.
 - The intro is also the natural place to finish loading the selected
   level (geometry/physics/skybox) before the timer starts, and to show a
   brief loading state if a level/skybox is not ready. Timer and physics

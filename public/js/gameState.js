@@ -14,6 +14,11 @@ let gameState = {
     startRequested: false,
     frontendAction: null,
     completionNav: null,
+    introNav: null,
+    introScreens: [],
+    introScreenIndex: 0,
+    introNavReadyAt: 0,
+    introLevelLabel: '',
 
     level: 1,
     selectedLevelId: 'E1',

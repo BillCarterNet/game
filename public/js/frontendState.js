@@ -5,7 +5,7 @@
 
 const frontendScreens = [
     'title', 'mainMenu', 'levelSelect', 'achievements', 'options',
-    'playing', 'levelComplete', 'gameOver',
+    'levelIntro', 'playing', 'levelComplete', 'gameOver',
 ];
 
 const menuActions = ['play', 'levelSelect', 'achievements', 'options'];
@@ -20,7 +20,7 @@ function transition(screen, action) {
         case 'title':
             return action === 'continue' ? 'mainMenu' : screen;
         case 'mainMenu':
-            if (action === 'play') return 'playing';
+            if (action === 'play') return 'levelIntro';
             if (action === 'levelSelect') return 'levelSelect';
             if (action === 'achievements') return 'achievements';
             if (action === 'options') return 'options';
@@ -31,6 +31,10 @@ function transition(screen, action) {
         case 'options':
             return action === 'back' || action === 'selectLevel' ?
                 'mainMenu' : screen;
+        case 'levelIntro':
+            if (action === 'start') return 'playing';
+            if (action === 'back') return 'mainMenu';
+            return screen;
         case 'playing':
             if (action === 'complete') return 'levelComplete';
             if (action === 'gameOver') return 'gameOver';
@@ -38,7 +42,7 @@ function transition(screen, action) {
         case 'levelComplete':
             return action === 'end' ? 'mainMenu' : screen;
         case 'gameOver':
-            if (action === 'retry') return 'playing';
+            if (action === 'retry') return 'levelIntro';
             if (action === 'mainMenu') return 'mainMenu';
             return screen;
         default:

@@ -258,36 +258,21 @@ body {
     display: none;
 }
 
-.levelIntro {
-    position: absolute;
-    top: 84px;
-    left: 50%;
-    z-index: 11;
-    transform: translateX(-50%);
-    width: min(520px, calc(100% - 32px));
-    box-sizing: border-box;
-    padding: 12px 18px;
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 14px;
-    background: rgba(0, 0, 0, 0.55);
-    color: white;
-    text-align: center;
-    pointer-events: none;
-    text-shadow: 0 1px 3px #000;
+/* Level intro screens share the post-level message panel; these
+   styles cover the meta line, body and controls line inside it. */
+.levelIntroMeta {
+    font-size: 14px;
+    opacity: 0.8;
+    margin-bottom: 8px;
 }
-.levelIntro[hidden] { display: none; }
-.levelIntroTitle {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 0.03em;
-    margin-bottom: 6px;
-}
-.levelIntroText { font-size: 15px; line-height: 1.45; }
+.levelIntroBody { font-size: 17px; line-height: 1.5; }
 .levelIntroControls {
-    margin-top: 8px;
-    font-size: 13px;
+    margin-top: 10px;
+    font-size: 14px;
     opacity: 0.85;
 }
+#introBackButton { left: max(16px, env(safe-area-inset-left)); }
+#introNextButton { right: max(16px, env(safe-area-inset-right)); }
 
 .debugBuildInfo {
     margin: 4px 8px 8px;

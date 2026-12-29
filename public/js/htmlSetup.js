@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261228-1655';
-import { gameConfig } from './gameConfig.js?v=20261228-1655';
-import { buildLabel } from './buildInfo.js?v=20261228-1655';
-import { createRecordStore } from './records.js?v=20261228-1655';
-import { t } from './strings.js?v=20261228-1655';
+import { gameState } from './gameState.js?v=20261229-1002';
+import { gameConfig } from './gameConfig.js?v=20261229-1002';
+import { buildLabel } from './buildInfo.js?v=20261229-1002';
+import { createRecordStore } from './records.js?v=20261229-1002';
+import { t } from './strings.js?v=20261229-1002';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -122,6 +122,8 @@ function populateMessageArea() {
   for (const [id, label, nav] of [
       ['completionBackButton', t('controls.back'), 'back'],
       ['completionNextButton', t('controls.next'), 'next'],
+      ['introBackButton', t('controls.back'), 'introBack'],
+      ['introNextButton', t('controls.next'), 'introNext'],
       ['gameOverRetryButton', t('gameOverMenu.retry'), 'retry'],
       ['gameOverMenuButton', t('gameOverMenu.mainMenu'), 'mainMenu'],
   ]) {
@@ -135,6 +137,8 @@ function populateMessageArea() {
           event.stopPropagation();
           if (nav === 'retry' || nav === 'mainMenu') {
               gameState.frontendAction = {action: nav};
+          } else if (nav === 'introBack' || nav === 'introNext') {
+              gameState.introNav = nav === 'introBack' ? 'back' : 'next';
           } else {
               gameState.completionNav = nav;
           }
@@ -515,6 +519,13 @@ function createTable(title, id, rows, cols, headings) {
     return tableContainer;
 }
 
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+        "'": '&#39;',
+    }[character]));
+}
+
 function writePlayerArea(state) {
 
     let h1 = document.getElementById('messageAreaH1');
@@ -524,6 +535,12 @@ function writePlayerArea(state) {
     if (state !== 'levelComplete') {
         for (const id of ['completionBackButton', 'completionNextButton',
             'gameOverRetryButton', 'gameOverMenuButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
+        }
+    }
+    if (state !== 'levelIntro') {
+        for (const id of ['introBackButton', 'introNextButton']) {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
         }
@@ -617,6 +634,39 @@ function writePlayerArea(state) {
             if (next) {
                 next.hidden = false;
                 next.innerText = screen === 3 ? t('controls.end') : t('controls.next');
+            }
+            break;
+        }
+        case 'levelIntro': {
+            // Same panel and Back/Next buttons as the post-level
+            // screens; the game stays frozen behind it until the last
+            // screen is cleared (Next becomes Start).
+            const screens = gameState.introScreens || [];
+            const index = Math.min(
+                gameState.introScreenIndex || 0,
+                Math.max(0, screens.length - 1));
+            const screen = screens[index] || {heading: '', body: ''};
+            h1.innerText = screen.heading;
+            if (screens.length > 1) {
+                text += '<div class="levelIntroMeta">' +
+                    escapeHtml(gameState.introLevelLabel) + ' · ' +
+                    escapeHtml(t('levelIntro.progress', {
+                        current: index + 1, total: screens.length,
+                    })) + '</div>';
+            }
+            text += '<div class="levelIntroBody">' +
+                escapeHtml(screen.body) + '</div>';
+            if (screen.controls) {
+                text += '<div class="levelIntroControls">' +
+                    escapeHtml(screen.controls) + '</div>';
+            }
+            const back = document.getElementById('introBackButton');
+            const next = document.getElementById('introNextButton');
+            if (back) back.hidden = false;
+            if (next) {
+                next.hidden = false;
+                next.innerText = index >= screens.length - 1 ?
+                    t('controls.start') : t('controls.next');
             }
             break;
         }
@@ -719,10 +769,8 @@ let htmlSetup = {
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
         document.getElementById('respawnMessage').innerText = t('hud.respawn');
         document.getElementById('respawnMessage').hidden = true;
-        // Level intro banner: handwritten per-level text (introKey),
-        // shown for a few seconds when play starts.
-        addDivToDiv('gameArea', 'levelIntro', 'levelIntro');
-        document.getElementById('levelIntro').hidden = true;
+        // Level intro screens reuse the post-level message panel and
+        // Back/Next buttons (populateMessageArea); no separate banner.
         // Debug teleport button for automated browser checks on
         // touch viewports (desktop debug is hidden there): only
         // shown when the URL carries ?teleport=1.

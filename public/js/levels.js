@@ -42,6 +42,26 @@ const tutorialOne = {
     descriptionKey: 'levels.T1.description',
     objectiveKey: 'levels.T1.objective',
     introKey: 'levels.T1.intro',
+    // Staged intro screens (Bill, 29 Dec 2026): movement, then thrust
+    // tap versus hold, then the objective. The game stays frozen until
+    // every screen is cleared. Movement/thrust wording is device-
+    // specific so no string mixes desktop and mobile references.
+    introScreens: [
+        {
+            headingKey: 'levels.T1.introMovementHeading',
+            mobileBodyKey: 'levels.T1.introMovementMobile',
+            desktopBodyKey: 'levels.T1.introMovementDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introThrustHeading',
+            mobileBodyKey: 'levels.T1.introThrustMobile',
+            desktopBodyKey: 'levels.T1.introThrustDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introObjectiveHeading',
+            bodyKey: 'levels.T1.introObjective',
+        },
+    ],
     environment: 'arid',
     environmentFormat: 'png',
     timeLimitSeconds: null,
@@ -293,6 +313,29 @@ function derivedLevelLabel(level) {
     return completionCriteria(level).requiresGoal ? 'goal' : 'trick';
 }
 
+// Intro screens shown before a level starts, with the game frozen
+// until they are all cleared (Bill, 29 Dec 2026). A level may declare
+// staged introScreens (headingKey plus bodyKey, or mobile/desktop body
+// keys); otherwise its handwritten introKey text is the single screen,
+// with the device controls line underneath. Returns string keys only;
+// code.js translates them.
+function introScreensForLevel(level, coarsePointer) {
+    if (Array.isArray(level.introScreens) && level.introScreens.length) {
+        return level.introScreens.map((screen) => ({
+            headingKey: screen.headingKey,
+            bodyKey: coarsePointer ?
+                (screen.mobileBodyKey || screen.bodyKey) :
+                (screen.desktopBodyKey || screen.bodyKey),
+            includeControls: false,
+        }));
+    }
+    return [{
+        headingKey: null,
+        bodyKey: level.introKey,
+        includeControls: true,
+    }];
+}
+
 function validateLevelDefinition(level) {
     const errors = [];
     const add = (message) => errors.push(message);
@@ -337,6 +380,24 @@ function validateLevelDefinition(level) {
     if (level.faceTouches !== undefined &&
         !['normal', 'all'].includes(level.faceTouches)) {
         add("faceTouches must be 'normal' or 'all' when declared");
+    }
+    if (level.introScreens !== undefined) {
+        const validScreen = (screen) => screen &&
+            typeof screen.headingKey === 'string' &&
+            screen.headingKey.trim() &&
+            ((typeof screen.bodyKey === 'string' &&
+                screen.bodyKey.trim()) ||
+            (typeof screen.mobileBodyKey === 'string' &&
+                screen.mobileBodyKey.trim() &&
+                typeof screen.desktopBodyKey === 'string' &&
+                screen.desktopBodyKey.trim()));
+        if (!Array.isArray(level.introScreens) ||
+            level.introScreens.length === 0 ||
+            level.introScreens.some((screen) => !validScreen(screen))) {
+            add('introScreens must be a non-empty array of ' +
+                '{headingKey, bodyKey} or {headingKey, mobileBodyKey, ' +
+                'desktopBodyKey} when declared');
+        }
     }
     for (const block of level.blocks || []) {
         if (!block.motion) continue;
@@ -533,6 +594,7 @@ let levels = {
     completionCriteria,
     completionMode,
     derivedLevelLabel,
+    introScreensForLevel,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -570,4 +632,5 @@ export {
     completionCriteria,
     completionMode,
     derivedLevelLabel,
+    introScreensForLevel,
 };

@@ -20,6 +20,10 @@ export const strings = {
         back: 'Back',
         next: 'Next',
         end: 'End',
+        start: 'Start',
+    },
+    levelIntro: {
+        progress: '{current} of {total}',
     },
     title: {
         logo: 'BLOCK',
@@ -112,6 +116,14 @@ export const strings = {
             description: 'Tutorial: cross the gap to the gold finish block.',
             objective: 'Reach the gold finish block. No timer — take your time.',
             intro: 'Move towards the gold finish and tap thrust to maintain your height. Each tap costs thrust; landing refills it faster.',
+            introMovementHeading: 'Movement',
+            introMovementMobile: 'Use the joystick to move the block. Push it further to move faster, and let go to stop.',
+            introMovementDesktop: 'Use WASD or the arrow keys to move the block.',
+            introThrustHeading: 'Thrust',
+            introThrustMobile: 'Tap THRUST for a short upward impulse. Hold THRUST to keep thrusting while you hold it. Tapping and holding both spend thrust from the segmented bar under the block; landing refills it faster than being in the air.',
+            introThrustDesktop: 'Tap Space for a short upward impulse. Hold Space to keep thrusting while you hold it. Tapping and holding both spend thrust from the segmented bar under the block; landing refills it faster than being in the air.',
+            introObjectiveHeading: 'Objective',
+            introObjective: 'Cross the gap to the gold finish block, tapping thrust to maintain your height. There is no timer and falling only respawns you, so take your time.',
         },
         T2: {
             description: 'Tutorial: thrust up to the high gold finish block.',

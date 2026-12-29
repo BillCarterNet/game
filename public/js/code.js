@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261228-1655';
-import { cssSetup } from './cssSetup.js?v=20261228-1655';
-import { keyPresses } from './keyPresses.js?v=20261228-1655';
-import { gameConfig } from './gameConfig.js?v=20261228-1655';
-import { levels } from './levels.js?v=20261228-1655';
-import { skybox } from './skybox.js?v=20261228-1655';
-import { newGround } from './newGround.js?v=20261228-1655';
-import { gameState } from './gameState.js?v=20261228-1655';
-import { debug } from './debug.js?v=20261228-1655';
-import { gameCamera } from './gameCamera.js?v=20261228-1655';
-import { hud } from './hud.js?v=20261228-1655';
-import { t } from './strings.js?v=20261228-1655';
-import { newPlayer } from './newPlayer.js?v=20261228-1655';
-import { eventHandlers } from './eventHandlers.js?v=20261228-1655';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261228-1655';
-import { createScoringState } from './scoring.js?v=20261228-1655';
-import { createRotationTracker } from './rotation.js?v=20261228-1655';
+import { htmlSetup } from './htmlSetup.js?v=20261229-1002';
+import { cssSetup } from './cssSetup.js?v=20261229-1002';
+import { keyPresses } from './keyPresses.js?v=20261229-1002';
+import { gameConfig } from './gameConfig.js?v=20261229-1002';
+import { levels } from './levels.js?v=20261229-1002';
+import { skybox } from './skybox.js?v=20261229-1002';
+import { newGround } from './newGround.js?v=20261229-1002';
+import { gameState } from './gameState.js?v=20261229-1002';
+import { debug } from './debug.js?v=20261229-1002';
+import { gameCamera } from './gameCamera.js?v=20261229-1002';
+import { hud } from './hud.js?v=20261229-1002';
+import { t } from './strings.js?v=20261229-1002';
+import { newPlayer } from './newPlayer.js?v=20261229-1002';
+import { eventHandlers } from './eventHandlers.js?v=20261229-1002';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1002';
+import { createScoringState } from './scoring.js?v=20261229-1002';
+import { createRotationTracker } from './rotation.js?v=20261229-1002';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261228-1655';
-import { createAwardTracker } from './awards.js?v=20261228-1655';
-import { createCheckpointTracker } from './checkpoints.js?v=20261228-1655';
-import { createRecordStore, validateLevel } from './records.js?v=20261228-1655';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261228-1655';
-import { frontend } from './frontend.js?v=20261228-1655';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261228-1655';
-import { createProgressionStore } from './progression.js?v=20261228-1655';
-import { createAchievementStore } from './achievements.js?v=20261228-1655';
-import { createSettingsStore } from './settings.js?v=20261228-1655';
+} from './notifications.js?v=20261229-1002';
+import { createAwardTracker } from './awards.js?v=20261229-1002';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-1002';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-1002';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1002';
+import { frontend } from './frontend.js?v=20261229-1002';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1002';
+import { createProgressionStore } from './progression.js?v=20261229-1002';
+import { createAchievementStore } from './achievements.js?v=20261229-1002';
+import { createSettingsStore } from './settings.js?v=20261229-1002';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261228-1655';
+} from './loadingScreen.js?v=20261229-1002';
 
 // Set up page
 htmlSetup.addHtml();
@@ -453,11 +453,12 @@ function loadSelectedLevel() {
 window.addEventListener('block:reload-level', function() {
     if (!physicsWorld) return;
     const wasRunning = gameState.gameRunning;
+    const wasIntro = gameState.screen === 'levelIntro';
     newGround.unloadLevel(scene, physicsWorld);
     skybox.unload(scene);
     disposeEnvironmentMap();
     gameState.loadedLevelId = null;
-    resetLevel(wasRunning);
+    resetLevel(wasRunning || wasIntro, {skipIntro: wasRunning});
     const button = document.getElementById('debugReloadLevel');
     if (button) {
         button.innerText =
@@ -677,14 +678,19 @@ function recordCountedCompletion(level, result) {
 
 }
 
-function resetLevel(startImmediately) {
+function resetLevel(startImmediately, options = {}) {
 
     loadSelectedLevel();
     const level = currentLevel();
     respawnPosition = Object.assign({}, level.spawn);
 
+    // Intro screens gate the start (Bill, 29 Dec 2026): like the
+    // post-level screens, each takes input to clear, and the game —
+    // physics, timer, moving blocks and the spawn drop — stays frozen
+    // until the last one is cleared. Quick restart (R) skips them.
+    const showIntro = startImmediately && !options.skipIntro;
     gameState.preGame = !startImmediately;
-    gameState.gameRunning = startImmediately;
+    gameState.gameRunning = startImmediately && !showIntro;
     gameState.levelComplete = false;
     gameState.gameOver = false;
     gameState.score = 0;
@@ -693,11 +699,26 @@ function resetLevel(startImmediately) {
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
     gameState.earlyFinal = false;
-    gameState.phase = startImmediately ? 'playing' : 'preGame';
-    gameState.screen = startImmediately ? 'playing' : 'title';
+    gameState.phase = showIntro ? 'levelIntro' :
+        startImmediately ? 'playing' : 'preGame';
+    gameState.screen = showIntro ? 'levelIntro' :
+        startImmediately ? 'playing' : 'title';
     gameState.titleIdleSeconds = 0;
     gameState.paused = false;
-    gameState.pausePhysics = false;
+    gameState.pausePhysics = showIntro;
+    gameState.introNav = null;
+    gameState.introScreenIndex = 0;
+    gameState.introNavReadyAt = performance.now() + 350;
+    gameState.introLevelLabel = `${level.id} — ${level.name}`;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    gameState.introScreens = showIntro ?
+        levels.introScreensForLevel(level, coarse).map((screen) => ({
+            heading: screen.headingKey ? t(screen.headingKey) :
+                gameState.introLevelLabel,
+            body: t(screen.bodyKey),
+            controls: screen.includeControls ? t(coarse ?
+                'title.mobileControls' : 'title.desktopControls') : null,
+        })) : [];
     gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
@@ -731,7 +752,9 @@ function resetLevel(startImmediately) {
 
     // Spawn drop only when play actually starts (not behind the
     // title/menu, and not on fall respawn): landing impact starts
-    // the combo, so get moving to keep it alive.
+    // the combo, so get moving to keep it alive. Behind the intro
+    // screens the slab hangs at spawn height, physics frozen, and
+    // the drop begins when the last screen is cleared.
     newPlayer.reset(
         startImmediately ? {
             ...level.spawn,
@@ -754,24 +777,45 @@ function resetLevel(startImmediately) {
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
     clock.getDelta();
 
-    // Handwritten level intro, shown briefly when play starts (the
-    // spawn drop gives a moment to read it). Controls line follows
-    // the layout so no string mixes desktop and mobile references.
-    gameState.levelIntroSeconds = startImmediately ? 6 : 0;
-    const intro = document.getElementById('levelIntro');
-    if (intro && startImmediately) {
-        intro.replaceChildren();
-        const title = document.createElement('div');
-        title.className = 'levelIntroTitle';
-        title.textContent = `${level.id} — ${level.name}`;
-        const text = document.createElement('div');
-        text.className = 'levelIntroText';
-        text.textContent = t(level.introKey);
-        const controls = document.createElement('div');
-        controls.className = 'levelIntroControls';
-        controls.textContent = t(window.matchMedia('(pointer: coarse)').matches ?
-            'title.mobileControls' : 'title.desktopControls');
-        intro.append(title, text, controls);
+}
+
+// Last intro screen cleared: unfreeze and start the run. The spawn
+// drop, timer and moving blocks all begin from here.
+function startLevelAfterIntro() {
+
+    gameState.introScreens = [];
+    gameState.introScreenIndex = 0;
+    gameState.screen = 'playing';
+    gameState.phase = 'playing';
+    gameState.pausePhysics = false;
+    gameState.gameRunning = true;
+    gameState.resetGraceSeconds = 0.3;
+    clock.getDelta();
+
+}
+
+// Back/Next through the intro screens, mirroring the post-level
+// screens: Back on the first screen returns to the main menu, Next
+// on the last starts the level. A short guard after each change
+// stops a held or double input skipping a screen unseen.
+function handleIntroNav(nav) {
+
+    if (gameState.screen !== 'levelIntro' ||
+        performance.now() < (gameState.introNavReadyAt || 0)) {
+        return;
+    }
+    gameState.introNavReadyAt = performance.now() + 350;
+    if (nav === 'back') {
+        if (gameState.introScreenIndex > 0) {
+            gameState.introScreenIndex--;
+        } else {
+            showMainMenu();
+        }
+    } else if (gameState.introScreenIndex <
+        gameState.introScreens.length - 1) {
+        gameState.introScreenIndex++;
+    } else {
+        startLevelAfterIntro();
     }
 
 }
@@ -799,14 +843,6 @@ function updateRespawnMessage() {
             gameState.respawnLockoutSeconds > 0
         );
     }
-    const intro = document.getElementById('levelIntro');
-    if (intro) {
-        intro.hidden = !(
-            gameState.gameRunning &&
-            gameState.levelIntroSeconds > 0
-        );
-    }
-
 }
 
 function buildFinalBreakdown(result, awardState, mode) {
@@ -962,17 +998,26 @@ function updateMessageArea() {
         messageState = `levelComplete:${gameState.completionScreen || 1}:${gameState.recordsVersion || 0}`;
     } else if (gameState.gameOver) {
         messageState = 'gameOver';
+    } else if (gameState.screen === 'levelIntro') {
+        messageState = `levelIntro:${gameState.introScreenIndex}:` +
+            `${gameState.introScreens.length}`;
     }
 
     const messageArea = document.getElementById('messageArea');
     messageArea.hidden = messageState === null;
-    // Completion buttons must never linger into gameplay (e.g. over the
-    // mobile THRUST button after End -> start).
+    // Completion/intro buttons must never linger into gameplay (e.g.
+    // over the mobile THRUST button after End -> start).
     const showCompletionButtons = Boolean(gameState.levelComplete);
     for (const id of ['completionBackButton', 'completionNextButton']) {
         const button = document.getElementById(id);
         if (button && !showCompletionButtons) {
             button.hidden = true;
+        }
+    }
+    if (gameState.screen !== 'levelIntro') {
+        for (const id of ['introBackButton', 'introNextButton']) {
+            const button = document.getElementById(id);
+            if (button) button.hidden = true;
         }
     }
     if (!gameState.gameOver) {
@@ -984,7 +1029,8 @@ function updateMessageArea() {
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
         touchControls.style.visibility = (showCompletionButtons ||
-            gameState.gameOver || isFrontendScreen(gameState.screen)) ?
+            gameState.gameOver || gameState.screen === 'levelIntro' ||
+            isFrontendScreen(gameState.screen)) ?
             'hidden' : '';
     }
 
@@ -1167,9 +1213,18 @@ let renderFrame = function () {
         deltaTime = 0;
     }
 
+    if (gameState.introNav) {
+        const nav = gameState.introNav;
+        gameState.introNav = null;
+        handleIntroNav(nav);
+        deltaTime = 0;
+    }
+
     if (gameState.startRequested) {
         gameState.startRequested = false;
-        resetLevel(true);
+        // R is a quick restart: straight back into the level, no
+        // intro screens to clear again.
+        resetLevel(true, {skipIntro: true});
         deltaTime = 0;
     }
 
@@ -1181,10 +1236,6 @@ let renderFrame = function () {
         // timeout below never fires.
         gameState.timeRemainingSeconds = level.timeLimitSeconds === null ?
             null : level.timeLimitSeconds - gameState.levelElapsedSeconds;
-        if (gameState.levelIntroSeconds > 0) {
-            gameState.levelIntroSeconds = Math.max(
-                0, gameState.levelIntroSeconds - deltaTime);
-        }
         gameState.resetGraceSeconds = Math.max(
             0,
             gameState.resetGraceSeconds - deltaTime

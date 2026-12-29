@@ -22,6 +22,16 @@ Each level needs:
 - `descriptionKey`, `objectiveKey`, `introKey` — keys into
   `public/js/strings.js` under `levels.<id>`. Player-facing text lives
   there, never hard-coded in the definition.
+- `introScreens` (optional) — staged intro screens shown before the
+  level starts, game frozen (physics, timer, spawn drop) until every
+  screen is cleared with Back/Next, like the post-level screens. Each
+  screen is `{headingKey, bodyKey}` or `{headingKey, mobileBodyKey,
+  desktopBodyKey}` when wording is device-specific (no string mixes
+  desktop and mobile references). Without it, the level gets one
+  screen: its `introKey` text plus the device controls line. T1 is
+  the staged example (Movement → Thrust → Objective); other levels'
+  single-screen content is awaiting Bill's review. Back on the first
+  screen returns to the main menu; R quick-restart skips the screens.
 - `environment` / `environmentFormat` — skybox and environment-map name
   and file extension. Assets are the six faces
   `public/images/environment_map/<name>_<ft|bk|up|dn|rt|lf>.<format>`.

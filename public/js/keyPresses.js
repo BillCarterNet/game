@@ -1,6 +1,6 @@
-import { gameState } from './gameState.js?v=20261228-1655';
-import { newPlayer } from './newPlayer.js?v=20261228-1655';
-import { isFrontendScreen } from './frontendState.js?v=20261228-1655';
+import { gameState } from './gameState.js?v=20261229-1002';
+import { newPlayer } from './newPlayer.js?v=20261229-1002';
+import { isFrontendScreen } from './frontendState.js?v=20261229-1002';
 
 // Secondary keys only. Movement, thrust and starting/restarting
 // are handled in eventHandlers.js.
@@ -31,8 +31,10 @@ let keyPresses = {
             }
 
             // Debug panel toggle stays available; gameplay/debug
-            // shortcuts must not act behind front-end screens.
-            if (isFrontendScreen(gameState.screen) &&
+            // shortcuts must not act behind front-end or intro
+            // screens (G would otherwise leave the run paused).
+            if ((isFrontendScreen(gameState.screen) ||
+                gameState.screen === 'levelIntro') &&
                 event.code !== 'KeyF') {
                 return;
             }

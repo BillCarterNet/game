@@ -20,6 +20,7 @@ import {
     levelFour,
     validateCatalogue,
     validateLevelDefinition,
+    introScreensForLevel,
 } from '../public/js/levels.js';
 import {
     createThrustState,
@@ -649,8 +650,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 28 Dec 16:55 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261228.1655.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 10:02 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1002.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1083,6 +1084,64 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     }
 });
 
+test('intro screens gate the start, T1 staged movement/thrust/objective', () => {
+    // T1: three screens, device-specific movement/thrust wording so
+    // no string mixes desktop and mobile references (Bill, 29 Dec).
+    const mobile = introScreensForLevel(tutorialOne, true);
+    const desktop = introScreensForLevel(tutorialOne, false);
+    assert.equal(mobile.length, 3);
+    assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
+        ['Movement', 'Thrust', 'Objective']);
+    assert.ok(t(mobile[0].bodyKey).includes('joystick'));
+    assert.ok(t(desktop[0].bodyKey).includes('WASD'));
+    assert.ok(t(mobile[1].bodyKey).includes('Tap THRUST'));
+    assert.ok(t(mobile[1].bodyKey).includes('Hold THRUST'));
+    assert.ok(t(desktop[1].bodyKey).includes('Tap Space'));
+    assert.ok(t(desktop[1].bodyKey).includes('Hold Space'));
+    assert.equal(mobile[2].bodyKey, desktop[2].bodyKey);
+    for (const screen of [...mobile, ...desktop]) {
+        assert.notEqual(t(screen.bodyKey), screen.bodyKey);
+        assert.equal(screen.includeControls, false);
+    }
+    // Every other level: its existing intro text as one screen, with
+    // the device controls line, until Bill reviews the content.
+    for (const level of catalogue.filter((entry) => entry.id !== 'T1')) {
+        const screens = introScreensForLevel(level, true);
+        assert.equal(screens.length, 1, level.id);
+        assert.equal(screens[0].bodyKey, level.introKey);
+        assert.equal(screens[0].includeControls, true);
+    }
+    // Malformed staged screens are rejected by catalogue validation.
+    assert.ok(validateLevelDefinition({
+        ...tutorialOne, introScreens: [],
+    }).some((error) => error.includes('introScreens')));
+    assert.ok(validateLevelDefinition({
+        ...tutorialOne,
+        introScreens: [{headingKey: 'x', mobileBodyKey: 'y'}],
+    }).some((error) => error.includes('introScreens')));
+
+    // Frozen until cleared: reset into intro does not run the game
+    // or physics, clearing the last screen starts it, R skips intro,
+    // and touch controls hide behind the screens.
+    const read = (path) => readFileSync(
+        new URL(`../${path}`, import.meta.url), 'utf8');
+    const code = read('public/js/code.js');
+    assert.ok(code.includes(
+        'gameState.gameRunning = startImmediately && !showIntro'));
+    assert.ok(code.includes('gameState.pausePhysics = showIntro'));
+    assert.ok(code.includes('function startLevelAfterIntro()'));
+    assert.ok(code.includes('resetLevel(true, {skipIntro: true})'));
+    assert.ok(code.includes("gameState.screen === 'levelIntro' ||"));
+    assert.ok(!code.includes('levelIntroSeconds'));
+    const handlers = read('public/js/eventHandlers.js');
+    assert.ok(handlers.includes("gameState.screen === 'levelIntro'"));
+    assert.ok(handlers.includes('gameState.introNav ='));
+    const htmlSetup = read('public/js/htmlSetup.js');
+    assert.ok(htmlSetup.includes("'introBackButton'"));
+    assert.ok(htmlSetup.includes("'introNextButton'"));
+    assert.ok(htmlSetup.includes("t('controls.start')"));
+});
+
 test('catalogue validation rejects contradictory completion criteria', () => {
     const clone = () => structuredClone(levelOne);
 
@@ -1392,7 +1451,9 @@ test('level select group headings have strings', () => {
 test('front-end state machine transitions and focus wrap', () => {
     assert.equal(transition('title', 'continue'), 'mainMenu');
     assert.equal(transition('title', 'play'), 'title');
-    assert.equal(transition('mainMenu', 'play'), 'playing');
+    assert.equal(transition('mainMenu', 'play'), 'levelIntro');
+    assert.equal(transition('levelIntro', 'start'), 'playing');
+    assert.equal(transition('levelIntro', 'back'), 'mainMenu');
     assert.equal(transition('mainMenu', 'levelSelect'), 'levelSelect');
     assert.equal(transition('levelSelect', 'back'), 'mainMenu');
     assert.equal(transition('levelSelect', 'selectLevel'), 'mainMenu');
@@ -1402,7 +1463,7 @@ test('front-end state machine transitions and focus wrap', () => {
     assert.equal(transition('playing', 'complete'), 'levelComplete');
     assert.equal(transition('levelComplete', 'end'), 'mainMenu');
     assert.equal(transition('playing', 'gameOver'), 'gameOver');
-    assert.equal(transition('gameOver', 'retry'), 'playing');
+    assert.equal(transition('gameOver', 'retry'), 'levelIntro');
     assert.equal(transition('gameOver', 'mainMenu'), 'mainMenu');
     assert.equal(moveFocus(0, -1, 4), 3);
     assert.equal(moveFocus(3, 1, 4), 0);
