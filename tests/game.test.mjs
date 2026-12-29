@@ -650,8 +650,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 10:02 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1002.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 10:17 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1017.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1632,6 +1632,21 @@ test('title screen waits for Enter or tap, then main menu', async () => {
     const css = await readFile(
         new URL('../public/css/game.css', import.meta.url), 'utf8');
     assert.ok(css.includes('.frontendScreen'));
+    // Title is very minimal (Bill, 29 Dec 2026): BLOCK plus the
+    // start prompt, no controls text; the title panel is wider than
+    // the desktop logo so BLOCK centres instead of overflowing the
+    // 440px menu panel to one side.
+    const frontend = await readFile(
+        new URL('../public/js/frontend.js', import.meta.url), 'utf8');
+    const titleHtml = frontend.slice(
+        frontend.indexOf('function titleHtml'),
+        frontend.indexOf('function mainMenuHtml'));
+    assert.ok(!titleHtml.includes('titleControls'));
+    assert.ok(!titleHtml.includes('mobileControls'));
+    assert.ok(!titleHtml.includes('desktopControls'));
+    assert.ok(css.includes(
+        '.frontendPanel.frontendTitle { width: min(960px, 100%); }'));
+    assert.ok(css.includes('text-indent: 0.08em;'));
 });
 
 

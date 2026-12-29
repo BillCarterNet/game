@@ -703,11 +703,18 @@ div#messageArea.titleScreen h1 {
     margin: auto;
 }
 .frontendPanel.is-wide { width: min(640px, 100%); text-align: left; }
+/* Title panel must be wider than the logo at desktop size: at the
+   440px menu width BLOCK overflowed to one side and sat off-centre
+   (Bill, 29 Dec 2026). */
+.frontendPanel.frontendTitle { width: min(960px, 100%); }
 .frontendLogo {
     margin: 0;
     font-size: clamp(64px, 18vw, 160px);
     line-height: 1;
     letter-spacing: 0.08em;
+    /* Letter-spacing also applies after the final K; indent by the
+       same amount so the word itself centres optically. */
+    text-indent: 0.08em;
     font-weight: 800;
     text-align: center;
 }
