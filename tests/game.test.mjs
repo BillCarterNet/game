@@ -21,6 +21,7 @@ import {
     validateCatalogue,
     validateLevelDefinition,
     introScreensForLevel,
+    spawnDropForLevel,
 } from '../public/js/levels.js';
 import {
     createThrustState,
@@ -650,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 12:33 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1233.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 12:49 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1249.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1735,12 +1736,36 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     const thrustCss = css.slice(css.indexOf('.thrustIndicator #thrustBarContainer'));
     assert.ok(thrustCss.slice(0, 200).includes('height: 7px'));
     assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
-    // Spawn drop: downward velocity on level start only.
-    assert.ok(code.includes('gameConfig.player.spawn.downwardVelocity'));
-    assert.ok(code.includes('gameConfig.player.spawn.heightOffset'));
+    // Spawn drop: on level start only, per-level configurable
+    // (Bill, 29 Dec 2026): tutorials off, defaults elsewhere, a
+    // level may override height/velocity (e.g. a combo tutorial).
+    assert.ok(code.includes('levels.spawnDropForLevel('));
+    assert.ok(code.includes('level, gameConfig.player.spawn'));
     assert.ok(code.includes('startImmediately ?'));
     assert.equal(gameConfig.player.spawn.heightOffset, 3);
     assert.equal(gameConfig.player.spawn.downwardVelocity, 0);
+    const spawnDefaults = gameConfig.player.spawn;
+    assert.deepEqual(spawnDropForLevel(tutorialOne, spawnDefaults),
+        {heightOffset: 0, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(tutorialTwo, spawnDefaults),
+        {heightOffset: 0, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(levelOne, spawnDefaults),
+        {heightOffset: 3, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(
+        {...levelOne, spawnDrop: true}, spawnDefaults),
+        {heightOffset: 3, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(
+        {...levelOne, spawnDrop: {heightOffset: 5}}, spawnDefaults),
+        {heightOffset: 5, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(
+        {...levelOne, spawnDrop: {downwardVelocity: 8}}, spawnDefaults),
+        {heightOffset: 3, downwardVelocity: 8});
+    assert.ok(validateLevelDefinition(
+        {...levelOne, spawnDrop: {heightOffset: -1}}).some(
+        (error) => error.includes('spawnDrop')));
+    assert.ok(validateLevelDefinition(
+        {...levelOne, spawnDrop: 'yes'}).some(
+        (error) => error.includes('spawnDrop')));
     // Contacts are read per physics substep (internal tick callback),
     // so a landing impulse cannot be overwritten within a slow frame.
     assert.ok(code.includes('setInternalTickCallback'));

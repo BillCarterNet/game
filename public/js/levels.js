@@ -80,6 +80,11 @@ const tutorialOne = {
     },
     fallPenaltyPercent: 0,
     fallPenaltyMinimum: 0,
+    // No spawn drop on tutorials: the impact/combo is confusing
+    // before combos are taught (Bill, 29 Dec 2026). Per-level
+    // setting — a combo tutorial can declare spawnDrop true or
+    // {heightOffset, downwardVelocity} instead.
+    spawnDrop: false,
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -119,6 +124,11 @@ const tutorialTwo = {
     },
     fallPenaltyPercent: 0,
     fallPenaltyMinimum: 0,
+    // No spawn drop on tutorials: the impact/combo is confusing
+    // before combos are taught (Bill, 29 Dec 2026). Per-level
+    // setting — a combo tutorial can declare spawnDrop true or
+    // {heightOffset, downwardVelocity} instead.
+    spawnDrop: false,
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -355,6 +365,31 @@ function introScreensForLevel(level, coarsePointer) {
     }];
 }
 
+// Spawn drop (Bill, 28-29 Dec 2026): by default the player spawns
+// above the start block so the landing is an Impact that starts a
+// combo. That is confusing on the tutorial levels, so a level may
+// declare spawnDrop: false for a gentle spawn, or an object
+// overriding heightOffset/downwardVelocity — e.g. a future combo
+// tutorial can keep or tune the drop. Defaults come from
+// gameConfig.player.spawn (debug-tunable).
+function spawnDropForLevel(level, defaults) {
+    if (level.spawnDrop === false) {
+        return {heightOffset: 0, downwardVelocity: 0};
+    }
+    if (level.spawnDrop && typeof level.spawnDrop === 'object') {
+        return {
+            heightOffset: level.spawnDrop.heightOffset ??
+                defaults.heightOffset,
+            downwardVelocity: level.spawnDrop.downwardVelocity ??
+                defaults.downwardVelocity,
+        };
+    }
+    return {
+        heightOffset: defaults.heightOffset,
+        downwardVelocity: defaults.downwardVelocity,
+    };
+}
+
 function validateLevelDefinition(level) {
     const errors = [];
     const add = (message) => errors.push(message);
@@ -445,6 +480,19 @@ function validateLevelDefinition(level) {
     if (!level.spawn || !['x', 'y', 'z'].every(
         (axis) => isFiniteNumber(level.spawn[axis]))) {
         add('spawn must have finite x, y and z');
+    }
+    if (level.spawnDrop !== undefined &&
+        level.spawnDrop !== false && level.spawnDrop !== true) {
+        const drop = level.spawnDrop;
+        const validField = (value) => value === undefined ||
+            (isFiniteNumber(value) && value >= 0);
+        if (!drop || typeof drop !== 'object' ||
+            !validField(drop.heightOffset) ||
+            !validField(drop.downwardVelocity)) {
+            add('spawnDrop must be false, true, or ' +
+                '{heightOffset, downwardVelocity} with non-negative ' +
+                'numbers when declared');
+        }
     }
 
     const completion = level.completion;
@@ -614,6 +662,7 @@ let levels = {
     completionMode,
     derivedLevelLabel,
     introScreensForLevel,
+    spawnDropForLevel,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -652,4 +701,5 @@ export {
     completionMode,
     derivedLevelLabel,
     introScreensForLevel,
+    spawnDropForLevel,
 };

@@ -32,6 +32,12 @@ Each level needs:
   the staged example (Controls → Thrust → Thrust meter → Objective); other levels'
   single-screen content is awaiting Bill's review. Back on the first
   screen returns to the main menu; R quick-restart skips the screens.
+- `spawnDrop` (optional) — the deliberate spawn drop whose landing
+  Impact starts a combo. Default on, using
+  `gameConfig.player.spawn` height/velocity. `false` for a gentle
+  spawn (T1/T2: confusing before combos are taught, Bill 29 Dec
+  2026); `{heightOffset, downwardVelocity}` overrides either value
+  (e.g. a future combo tutorial).
 - `environment` / `environmentFormat` — skybox and environment-map name
   and file extension. Assets are the six faces
   `public/images/environment_map/<name>_<ft|bk|up|dn|rt|lf>.<format>`.

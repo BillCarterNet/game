@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-1233';
-import { cssSetup } from './cssSetup.js?v=20261229-1233';
-import { keyPresses } from './keyPresses.js?v=20261229-1233';
-import { gameConfig } from './gameConfig.js?v=20261229-1233';
-import { levels } from './levels.js?v=20261229-1233';
-import { skybox } from './skybox.js?v=20261229-1233';
-import { newGround } from './newGround.js?v=20261229-1233';
-import { gameState } from './gameState.js?v=20261229-1233';
-import { debug } from './debug.js?v=20261229-1233';
-import { gameCamera } from './gameCamera.js?v=20261229-1233';
-import { hud } from './hud.js?v=20261229-1233';
-import { t } from './strings.js?v=20261229-1233';
-import { newPlayer } from './newPlayer.js?v=20261229-1233';
-import { eventHandlers } from './eventHandlers.js?v=20261229-1233';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1233';
-import { createScoringState } from './scoring.js?v=20261229-1233';
-import { createRotationTracker } from './rotation.js?v=20261229-1233';
+import { htmlSetup } from './htmlSetup.js?v=20261229-1249';
+import { cssSetup } from './cssSetup.js?v=20261229-1249';
+import { keyPresses } from './keyPresses.js?v=20261229-1249';
+import { gameConfig } from './gameConfig.js?v=20261229-1249';
+import { levels } from './levels.js?v=20261229-1249';
+import { skybox } from './skybox.js?v=20261229-1249';
+import { newGround } from './newGround.js?v=20261229-1249';
+import { gameState } from './gameState.js?v=20261229-1249';
+import { debug } from './debug.js?v=20261229-1249';
+import { gameCamera } from './gameCamera.js?v=20261229-1249';
+import { hud } from './hud.js?v=20261229-1249';
+import { t } from './strings.js?v=20261229-1249';
+import { newPlayer } from './newPlayer.js?v=20261229-1249';
+import { eventHandlers } from './eventHandlers.js?v=20261229-1249';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1249';
+import { createScoringState } from './scoring.js?v=20261229-1249';
+import { createRotationTracker } from './rotation.js?v=20261229-1249';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-1233';
-import { createAwardTracker } from './awards.js?v=20261229-1233';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-1233';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-1233';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1233';
-import { frontend } from './frontend.js?v=20261229-1233';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1233';
-import { createProgressionStore } from './progression.js?v=20261229-1233';
-import { createAchievementStore } from './achievements.js?v=20261229-1233';
-import { createSettingsStore } from './settings.js?v=20261229-1233';
+} from './notifications.js?v=20261229-1249';
+import { createAwardTracker } from './awards.js?v=20261229-1249';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-1249';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-1249';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1249';
+import { frontend } from './frontend.js?v=20261229-1249';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1249';
+import { createProgressionStore } from './progression.js?v=20261229-1249';
+import { createAchievementStore } from './achievements.js?v=20261229-1249';
+import { createSettingsStore } from './settings.js?v=20261229-1249';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-1233';
+} from './loadingScreen.js?v=20261229-1249';
 
 // Set up page
 htmlSetup.addHtml();
@@ -754,14 +754,19 @@ function resetLevel(startImmediately, options = {}) {
     // title/menu, and not on fall respawn): landing impact starts
     // the combo, so get moving to keep it alive. Behind the intro
     // screens the slab hangs at spawn height, physics frozen, and
-    // the drop begins when the last screen is cleared.
+    // the drop begins when the last screen is cleared. Per-level
+    // setting (Bill, 29 Dec 2026): tutorials declare
+    // spawnDrop: false for a gentle spawn; other levels use the
+    // gameConfig defaults unless they override them.
+    const spawnDrop = levels.spawnDropForLevel(
+        level, gameConfig.player.spawn);
     newPlayer.reset(
         startImmediately ? {
             ...level.spawn,
-            y: level.spawn.y + gameConfig.player.spawn.heightOffset,
+            y: level.spawn.y + spawnDrop.heightOffset,
         } : level.spawn,
         true,
-        startImmediately ? gameConfig.player.spawn.downwardVelocity : 0
+        startImmediately ? spawnDrop.downwardVelocity : 0
     );
     scoring.reset();
     lastScoringOutcome = null;
