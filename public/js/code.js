@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-1559';
-import { cssSetup } from './cssSetup.js?v=20261229-1559';
-import { keyPresses } from './keyPresses.js?v=20261229-1559';
-import { gameConfig } from './gameConfig.js?v=20261229-1559';
-import { levels } from './levels.js?v=20261229-1559';
-import { skybox } from './skybox.js?v=20261229-1559';
-import { newGround } from './newGround.js?v=20261229-1559';
-import { gameState } from './gameState.js?v=20261229-1559';
-import { debug } from './debug.js?v=20261229-1559';
-import { gameCamera } from './gameCamera.js?v=20261229-1559';
-import { hud } from './hud.js?v=20261229-1559';
-import { t } from './strings.js?v=20261229-1559';
-import { newPlayer } from './newPlayer.js?v=20261229-1559';
-import { eventHandlers } from './eventHandlers.js?v=20261229-1559';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1559';
-import { createScoringState } from './scoring.js?v=20261229-1559';
-import { createRotationTracker } from './rotation.js?v=20261229-1559';
+import { htmlSetup } from './htmlSetup.js?v=20261229-1617';
+import { cssSetup } from './cssSetup.js?v=20261229-1617';
+import { keyPresses } from './keyPresses.js?v=20261229-1617';
+import { gameConfig } from './gameConfig.js?v=20261229-1617';
+import { levels } from './levels.js?v=20261229-1617';
+import { skybox } from './skybox.js?v=20261229-1617';
+import { newGround } from './newGround.js?v=20261229-1617';
+import { gameState } from './gameState.js?v=20261229-1617';
+import { debug } from './debug.js?v=20261229-1617';
+import { gameCamera } from './gameCamera.js?v=20261229-1617';
+import { hud } from './hud.js?v=20261229-1617';
+import { t } from './strings.js?v=20261229-1617';
+import { newPlayer } from './newPlayer.js?v=20261229-1617';
+import { eventHandlers } from './eventHandlers.js?v=20261229-1617';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1617';
+import { createScoringState } from './scoring.js?v=20261229-1617';
+import { createRotationTracker } from './rotation.js?v=20261229-1617';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-1559';
-import { createAwardTracker } from './awards.js?v=20261229-1559';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-1559';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-1559';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1559';
-import { frontend } from './frontend.js?v=20261229-1559';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1559';
-import { createProgressionStore } from './progression.js?v=20261229-1559';
-import { createAchievementStore } from './achievements.js?v=20261229-1559';
-import { createSettingsStore } from './settings.js?v=20261229-1559';
+} from './notifications.js?v=20261229-1617';
+import { createAwardTracker } from './awards.js?v=20261229-1617';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-1617';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-1617';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1617';
+import { frontend } from './frontend.js?v=20261229-1617';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1617';
+import { createProgressionStore } from './progression.js?v=20261229-1617';
+import { createAchievementStore } from './achievements.js?v=20261229-1617';
+import { createSettingsStore } from './settings.js?v=20261229-1617';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-1559';
+} from './loadingScreen.js?v=20261229-1617';
 
 // Set up page
 htmlSetup.addHtml();
@@ -884,14 +884,26 @@ function buildFinalBreakdown(result, awardState, mode) {
             (crossing.centreSeparation || 0) *
             gameConfig.checkpoints.goalHeightPointsPerUnit
         ) : 0,
-        goalSpeed: mode === 'goal' ? (crossing.overallSpeed || 0) : 0,
-        goalSpeedBonus: mode === 'goal' ? Math.round(
-            (crossing.overallSpeed || 0) *
-            gameConfig.checkpoints.goalSpeedPointsPerUnit
+        goalCentreDistance: mode === 'goal' ?
+            (crossing.centreDistance ?? null) : null,
+        goalCentreBonus: mode === 'goal' &&
+                crossing.centreDistance != null ? Math.round(
+            gameConfig.checkpoints.goalCentreMaxPoints * Math.max(0,
+                1 - crossing.centreDistance /
+                    gameConfig.checkpoints.goalCentreFalloffDistance)
+        ) : 0,
+        goalRotationDegrees: mode === 'goal' ?
+            (crossing.rotationDegrees ?? null) : null,
+        goalAlignmentBonus: mode === 'goal' &&
+                crossing.rotationDegrees != null ? Math.round(
+            gameConfig.checkpoints.goalAlignmentMaxPoints * Math.max(0,
+                1 - crossing.rotationDegrees /
+                    gameConfig.checkpoints.goalAlignmentFalloffDegrees)
         ) : 0,
     };
     bonus.totalBonus = bonus.timeBonus + bonus.allSixFacesBonus +
-        bonus.goalHeightBonus + bonus.goalSpeedBonus;
+        bonus.goalHeightBonus + bonus.goalCentreBonus +
+        bonus.goalAlignmentBonus;
     return {
         mode,
         bankedScore: result.bankedScore,

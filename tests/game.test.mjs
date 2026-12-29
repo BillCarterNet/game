@@ -651,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 15:59 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1559.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 16:17 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1617.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1667,6 +1667,26 @@ test('goal completion needs slab inside four edges and stationary', () => {
         settled, settled,
         {...base, overallSpeed: 0, angularSpeed: 0, hasContact: true});
     assert.equal(results[0].type, 'finalCheckpoint');
+    // Centre/alignment bonus inputs (Bill, 29 Dec 2026): dead
+    // centre and square reads 0 distance / 0 degrees.
+    assert.equal(results[0].centreDistance, 0);
+    assert.ok(results[0].rotationDegrees < 1e-9);
+    // Off-centre, 45-degree yaw: distance and deviation reported.
+    const yaw45 = createCheckpointTracker({blocks: [
+        {id: 'finish', x: 0, z: 0, width: 9, depth: 9, top: 6, type: 'finish'},
+    ]}, {...gameConfig.checkpoints, tileThickness: 2});
+    const rotated = yaw45.observeSegment(
+        {x: 1, y: 6.5, z: 0}, {x: 1, y: 6.5, z: 0},
+        {...base, overallSpeed: 0, angularSpeed: 0, hasContact: true,
+         playerQuaternion: {x: 0, y: Math.sin(Math.PI / 8), z: 0,
+             w: Math.cos(Math.PI / 8)}});
+    assert.equal(rotated[0].type, 'finalCheckpoint');
+    assert.equal(rotated[0].centreDistance, 1);
+    assert.ok(Math.abs(rotated[0].rotationDegrees - 45) < 1e-9);
+    // Goal speed bonus removed; centre/alignment capped at 1000.
+    assert.equal(gameConfig.checkpoints.goalSpeedPointsPerUnit, undefined);
+    assert.equal(gameConfig.checkpoints.goalCentreMaxPoints, 1000);
+    assert.equal(gameConfig.checkpoints.goalAlignmentMaxPoints, 1000);
 });
 
 

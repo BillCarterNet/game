@@ -97,6 +97,25 @@ function playerSegmentHit(from, to, box, sample) {
 // (linear and angular). Flying or sliding through the old trigger
 // volume no longer completes the level; neither does hovering
 // stationary above it (contact required when the sample says).
+// Deviation from a flat, axis-aligned orientation, in degrees:
+// smallest rotation angle to any yaw multiple of 90 degrees (the
+// square slab looks identical at each), so 0 is perfectly square
+// and upright, a 45-degree yaw or a tilt reads as that many degrees,
+// and upside-down reads 180. For the goal alignment bonus
+// (Bill, 29 Dec 2026).
+function rotationDeviationDegrees(quaternion) {
+    if (!quaternion) return 0;
+    let best = 0;
+    for (let k = 0; k < 4; k++) {
+        const half = k * Math.PI / 4;
+        const dot = Math.abs(
+            quaternion.y * Math.sin(half) + quaternion.w * Math.cos(half)
+        );
+        best = Math.max(best, Math.min(1, dot));
+    }
+    return 2 * Math.acos(best) * 180 / Math.PI;
+}
+
 function playerSettledOnFinal(position, final, sample, options) {
     const block = final.block;
     if ((sample.overallSpeed ?? 0) > (options.finalMaxSpeed ?? 0.5)) {
@@ -256,6 +275,13 @@ function createCheckpointTracker(level, options = {}) {
                             hit.point.z - final.centre.z
                         ),
                         overallSpeed: sample.overallSpeed ?? 0,
+                        centreDistance: Math.hypot(
+                            hit.point.x - final.block.x,
+                            hit.point.z - final.block.z
+                        ),
+                        rotationDegrees: rotationDeviationDegrees(
+                            sample.playerQuaternion
+                        ),
                         visitedCount: ordinary.length,
                         requiredCount: ordinary.length,
                     });

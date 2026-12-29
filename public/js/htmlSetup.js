@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261229-1559';
-import { gameConfig } from './gameConfig.js?v=20261229-1559';
-import { buildLabel } from './buildInfo.js?v=20261229-1559';
-import { createRecordStore } from './records.js?v=20261229-1559';
-import { t } from './strings.js?v=20261229-1559';
+import { gameState } from './gameState.js?v=20261229-1617';
+import { gameConfig } from './gameConfig.js?v=20261229-1617';
+import { buildLabel } from './buildInfo.js?v=20261229-1617';
+import { createRecordStore } from './records.js?v=20261229-1617';
+import { t } from './strings.js?v=20261229-1617';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -587,7 +587,8 @@ function writePlayerArea(state) {
                 text += line(t('completion.sixFaceTouches'), bonus.allSixBlocks || 0, bonus.allSixFacesBonus);
                 if (gameState.levelMode !== 'trick') {
                     text += line(t('completion.goalHeight'), (bonus.goalHeight || 0).toFixed(1), bonus.goalHeightBonus);
-                    text += line(t('completion.goalSpeed'), (bonus.goalSpeed || 0).toFixed(1), bonus.goalSpeedBonus);
+                    text += line(t('completion.goalCentre'), (bonus.goalCentreDistance || 0).toFixed(1), bonus.goalCentreBonus);
+                    text += line(t('completion.goalAlignment'), t('completion.degrees', {value: Math.round(bonus.goalRotationDegrees || 0)}), bonus.goalAlignmentBonus);
                 }
                 text += totalLine(t('completion.totalBonus'), bonus.totalBonus || 0);
                 text += totalLine(t('completion.totalScore'), breakdown.totalScore ?? 0);

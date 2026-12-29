@@ -1,6 +1,6 @@
-import {newPlayer} from './newPlayer.js?v=20261229-1559';
-import { gameState } from './gameState.js?v=20261229-1559';
-import { isFrontendScreen, menuActions, moveFocus } from './frontendState.js?v=20261229-1559';
+import {newPlayer} from './newPlayer.js?v=20261229-1617';
+import { gameState } from './gameState.js?v=20261229-1617';
+import { isFrontendScreen, menuActions, moveFocus } from './frontendState.js?v=20261229-1617';
 
 const movementKeys = {
     KeyW: 'forward',

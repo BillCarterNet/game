@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '29 Dec',
-        timeLabel: '15:59',
+        timeLabel: '16:17',
         dateCompact: '20261229',
-        timeCompact: '1559',
+        timeCompact: '1617',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -112,7 +112,14 @@ let gameConfig = {
         finalLandingTolerance: 0.3,
         timeBonusPointsPerSecond: 500,
         goalHeightPointsPerUnit: 40,
-        goalSpeedPointsPerUnit: 100,
+        // Goal centre/alignment bonuses (Bill, 29 Dec 2026),
+        // replacing the goal speed bonus now completion requires
+        // stationary: up to 1000 each, falling linearly to 0 at
+        // 4.5 units from the goal centre / 45 degrees from square.
+        goalCentreMaxPoints: 1000,
+        goalCentreFalloffDistance: 4.5,
+        goalAlignmentMaxPoints: 1000,
+        goalAlignmentFalloffDegrees: 45,
 
     },
 
