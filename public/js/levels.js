@@ -100,6 +100,14 @@ const tutorialTwo = {
     descriptionKey: 'levels.T2.description',
     objectiveKey: 'levels.T2.objective',
     introKey: 'levels.T2.intro',
+    // One intro screen, heading is the lesson name alone (no "T2 —"
+    // prefix) and no controls line (Bill, 29 Dec 2026).
+    introScreens: [
+        {
+            headingKey: 'levels.T2.introHeading',
+            bodyKey: 'levels.T2.intro',
+        },
+    ],
     environment: 'space',
     environmentFormat: 'png',
     timeLimitSeconds: null,
@@ -114,7 +122,8 @@ const tutorialTwo = {
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
-        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 10, type: 'finish'},
+        // Raised 50% again (Bill, 29 Dec 2026): top 10 -> 15.
+        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 15, type: 'finish'},
     ],
 };
 

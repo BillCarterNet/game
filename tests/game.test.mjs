@@ -650,8 +650,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 12:08 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1208.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 12:33 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1233.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1130,9 +1130,24 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
         assert.notEqual(t(screen.bodyKey), screen.bodyKey);
         assert.equal(screen.includeControls, false);
     }
+    // T2: one screen, heading is the lesson name alone (no "T2 —"),
+    // Bill's two sentences, no controls line; goal raised 50%
+    // again to top 15 (Bill, 29 Dec 2026).
+    const t2Screens = introScreensForLevel(tutorialTwo, true);
+    assert.equal(t2Screens.length, 1);
+    assert.equal(t(t2Screens[0].headingKey), 'Thrusting Up');
+    assert.equal(t2Screens[0].includeControls, false);
+    assert.deepEqual(sentences(t(t2Screens[0].bodyKey)), [
+        'Rapidly tap thrust to climb vertically.',
+        'Once high enough move forward onto the goal.',
+    ]);
+    assert.equal(
+        tutorialTwo.blocks.find((block) => block.type === 'finish').top,
+        15);
     // Every other level: its existing intro text as one screen, with
     // the device controls line, until Bill reviews the content.
-    for (const level of catalogue.filter((entry) => entry.id !== 'T1')) {
+    for (const level of catalogue.filter(
+        (entry) => entry.id !== 'T1' && entry.id !== 'T2')) {
         const screens = introScreensForLevel(level, true);
         assert.equal(screens.length, 1, level.id);
         assert.equal(screens[0].bodyKey, level.introKey);
