@@ -871,11 +871,12 @@ These are Bill's directions for the plan, not new implementation.
 - Implemented 29 Dec 2026 (Bill): intro screens like the post-level
   screens — Back/Next input to clear, potentially several screens,
   game frozen until all are cleared — replacing the timed intro
-  banner. T1 is staged Movement → Thrust (tap versus hold) →
+  banner. T1 is staged Controls → Thrust (tap versus hold) →
   Objective with device-specific wording; every other level shows its
   existing intro text as one screen pending Bill's content review.
   Back on the first screen returns to the main menu; R quick-restart
-  skips the screens.
+  skips the screens. Intro body text renders one sentence per line
+  (Bill, 29 Dec 2026).
 - The intro is also the natural place to finish loading the selected
   level (geometry/physics/skybox) before the timer starts, and to show a
   brief loading state if a level/skybox is not ready. Timer and physics

@@ -42,15 +42,17 @@ const tutorialOne = {
     descriptionKey: 'levels.T1.description',
     objectiveKey: 'levels.T1.objective',
     introKey: 'levels.T1.intro',
-    // Staged intro screens (Bill, 29 Dec 2026): movement, then thrust
-    // tap versus hold, then the objective. The game stays frozen until
-    // every screen is cleared. Movement/thrust wording is device-
-    // specific so no string mixes desktop and mobile references.
+    // Staged intro screens (Bill, 29 Dec 2026): controls (one
+    // movement sentence, one thrust sentence), then thrust tap
+    // versus hold and the meter, then the objective. The game stays
+    // frozen until every screen is cleared. Controls/thrust wording
+    // is device-specific so no string mixes desktop and mobile
+    // references.
     introScreens: [
         {
-            headingKey: 'levels.T1.introMovementHeading',
-            mobileBodyKey: 'levels.T1.introMovementMobile',
-            desktopBodyKey: 'levels.T1.introMovementDesktop',
+            headingKey: 'levels.T1.introControlsHeading',
+            mobileBodyKey: 'levels.T1.introControlsMobile',
+            desktopBodyKey: 'levels.T1.introControlsDesktop',
         },
         {
             headingKey: 'levels.T1.introThrustHeading',
@@ -76,7 +78,10 @@ const tutorialOne = {
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
-        {id: 'finish', x: 0, z: -27, width: 9, depth: 9, top: 0, type: 'finish'},
+        // Goal moved back the same distance again (Bill, 29 Dec
+        // 2026: "way too close"): edge-to-edge gap doubled from 21
+        // to 42 units.
+        {id: 'finish', x: 0, z: -48, width: 9, depth: 9, top: 0, type: 'finish'},
     ],
 };
 

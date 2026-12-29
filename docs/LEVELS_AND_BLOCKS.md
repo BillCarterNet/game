@@ -29,7 +29,7 @@ Each level needs:
   desktopBodyKey}` when wording is device-specific (no string mixes
   desktop and mobile references). Without it, the level gets one
   screen: its `introKey` text plus the device controls line. T1 is
-  the staged example (Movement → Thrust → Objective); other levels'
+  the staged example (Controls → Thrust → Objective); other levels'
   single-screen content is awaiting Bill's review. Back on the first
   screen returns to the main menu; R quick-restart skips the screens.
 - `environment` / `environmentFormat` — skybox and environment-map name

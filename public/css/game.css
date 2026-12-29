@@ -266,6 +266,9 @@ body {
     margin-bottom: 8px;
 }
 .levelIntroBody { font-size: 17px; line-height: 1.5; }
+/* One sentence per line on intro screens (Bill, 29 Dec 2026). */
+.levelIntroSentence { margin-bottom: 0.45em; }
+.levelIntroSentence:last-child { margin-bottom: 0; }
 .levelIntroControls {
     margin-top: 10px;
     font-size: 14px;

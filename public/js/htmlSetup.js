@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261229-1017';
-import { gameConfig } from './gameConfig.js?v=20261229-1017';
-import { buildLabel } from './buildInfo.js?v=20261229-1017';
-import { createRecordStore } from './records.js?v=20261229-1017';
-import { t } from './strings.js?v=20261229-1017';
+import { gameState } from './gameState.js?v=20261229-1155';
+import { gameConfig } from './gameConfig.js?v=20261229-1155';
+import { buildLabel } from './buildInfo.js?v=20261229-1155';
+import { createRecordStore } from './records.js?v=20261229-1155';
+import { t } from './strings.js?v=20261229-1155';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -654,8 +654,18 @@ function writePlayerArea(state) {
                         current: index + 1, total: screens.length,
                     })) + '</div>';
             }
+            // One sentence per line (Bill, 29 Dec 2026): intro
+            // screens read better with a carriage return after each
+            // sentence, on every level's screens.
             text += '<div class="levelIntroBody">' +
-                escapeHtml(screen.body) + '</div>';
+                String(screen.body || '')
+                    .split(/(?<=[.!?])\s+/)
+                    .filter((sentence) => sentence.trim())
+                    .map((sentence) =>
+                        '<div class="levelIntroSentence">' +
+                        escapeHtml(sentence.trim()) + '</div>')
+                    .join('') +
+                '</div>';
             if (screen.controls) {
                 text += '<div class="levelIntroControls">' +
                     escapeHtml(screen.controls) + '</div>';

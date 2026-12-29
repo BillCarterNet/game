@@ -650,8 +650,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 10:17 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1017.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 11:55 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1155.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1084,20 +1084,43 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     }
 });
 
-test('intro screens gate the start, T1 staged movement/thrust/objective', () => {
-    // T1: three screens, device-specific movement/thrust wording so
+test('intro screens gate the start, T1 staged controls/thrust/objective', () => {
+    // T1: three screens, device-specific controls/thrust wording so
     // no string mixes desktop and mobile references (Bill, 29 Dec).
+    // First card is Controls: one movement sentence, one thrust
+    // sentence. Second card ends with Bill's split pair of sentences
+    // about watching the meter and regen.
     const mobile = introScreensForLevel(tutorialOne, true);
     const desktop = introScreensForLevel(tutorialOne, false);
     assert.equal(mobile.length, 3);
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
-        ['Movement', 'Thrust', 'Objective']);
+        ['Controls', 'Thrust', 'Objective']);
+    const sentences = (text) => text.split(/(?<=[.!?])\s+/);
+    assert.equal(sentences(t(mobile[0].bodyKey)).length, 2);
+    assert.equal(sentences(t(desktop[0].bodyKey)).length, 2);
     assert.ok(t(mobile[0].bodyKey).includes('joystick'));
+    assert.ok(t(mobile[0].bodyKey).includes('THRUST'));
     assert.ok(t(desktop[0].bodyKey).includes('WASD'));
+    assert.ok(t(desktop[0].bodyKey).includes('Space'));
     assert.ok(t(mobile[1].bodyKey).includes('Tap THRUST'));
     assert.ok(t(mobile[1].bodyKey).includes('Hold THRUST'));
     assert.ok(t(desktop[1].bodyKey).includes('Tap Space'));
     assert.ok(t(desktop[1].bodyKey).includes('Hold Space'));
+    for (const screens of [mobile, desktop]) {
+        const thrustSentences = sentences(t(screens[1].bodyKey));
+        assert.ok(thrustSentences.at(-2).startsWith(
+            'Make sure to keep an eye on how much thrust you have'));
+        assert.equal(thrustSentences.at(-1),
+            'Thrust always regens but is faster when you are landed.');
+    }
+    // Goal moved back the same distance again (Bill, 29 Dec 2026):
+    // edge-to-edge gap doubled from 21 to 42 units.
+    const [t1Start, t1Finish] = tutorialOne.blocks;
+    assert.equal(t1Finish.z, -48);
+    assert.equal(
+        (t1Start.z - t1Start.depth / 2) -
+            (t1Finish.z + t1Finish.depth / 2),
+        42);
     assert.equal(mobile[2].bodyKey, desktop[2].bodyKey);
     for (const screen of [...mobile, ...desktop]) {
         assert.notEqual(t(screen.bodyKey), screen.bodyKey);
@@ -1140,6 +1163,9 @@ test('intro screens gate the start, T1 staged movement/thrust/objective', () => 
     assert.ok(htmlSetup.includes("'introBackButton'"));
     assert.ok(htmlSetup.includes("'introNextButton'"));
     assert.ok(htmlSetup.includes("t('controls.start')"));
+    // One sentence per line on intro screens (Bill, 29 Dec 2026).
+    assert.ok(htmlSetup.includes('levelIntroSentence'));
+    assert.ok(htmlSetup.includes('.split(/(?<=[.!?])\\s+/)'));
 });
 
 test('catalogue validation rejects contradictory completion criteria', () => {
