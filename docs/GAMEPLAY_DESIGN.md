@@ -188,11 +188,12 @@ falls/respawns. See docs/FRONTEND_IMPLEMENTATION_PLAN.md §3.2/§10.
   removed the same day (near-zero by construction under the
   stationary rule), replaced by goal centre and goal alignment
   bonuses: up to 1000 each, falling linearly to 0 at 4.5 units
-  from the goal centre / 45 degrees from flat and square
-  (yaw multiples of 90 degrees count as square). The older goal
-  height bonus (40/unit of centre separation) remains for now,
-  though it rewards distance from centre and so fights the
-  centre bonus — flagged to Bill.
+  from the goal centre / 45 degrees off straight. Alignment
+  ignores which face is down (Bill, 29 Dec 2026): deviation from
+  the nearest axis-aligned orientation, so flat upside-down or
+  square on a side both read 0 degrees. The older goal height
+  bonus was removed the same day — it rewarded distance from
+  centre, fighting the centre bonus.
 
 Additional checkpoints may be placed at opposite sides of a level to create
 exploration or challenge: the player chooses the route and order, but must

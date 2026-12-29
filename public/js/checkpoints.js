@@ -97,19 +97,80 @@ function playerSegmentHit(from, to, box, sample) {
 // (linear and angular). Flying or sliding through the old trigger
 // volume no longer completes the level; neither does hovering
 // stationary above it (contact required when the sample says).
-// Deviation from a flat, axis-aligned orientation, in degrees:
-// smallest rotation angle to any yaw multiple of 90 degrees (the
-// square slab looks identical at each), so 0 is perfectly square
-// and upright, a 45-degree yaw or a tilt reads as that many degrees,
-// and upside-down reads 180. For the goal alignment bonus
-// (Bill, 29 Dec 2026).
+// How far off straight the slab is, in degrees (Bill, 29 Dec
+// 2026): deviation from the nearest axis-aligned orientation,
+// whichever face is down — flat upside-down or square on a side
+// both read 0, a 45-degree yaw or a tilt reads that many degrees.
+// The 24 axis-aligned orientations are the cube rotation group;
+// generate their quaternions from signed axis permutations with
+// determinant +1 and take the smallest rotation angle to any.
+const AXIS_ALIGNED_QUATERNIONS = (() => {
+    const permutations = [
+        [0, 1, 2], [0, 2, 1], [1, 0, 2],
+        [1, 2, 0], [2, 0, 1], [2, 1, 0],
+    ];
+    const quaternions = [];
+    for (const perm of permutations) {
+        const parity = (perm[0] - perm[1]) * (perm[0] - perm[2]) *
+            (perm[1] - perm[2]) < 0 ? 1 : -1;
+        for (const sx of [-1, 1]) for (const sy of [-1, 1])
+                for (const sz of [-1, 1]) {
+            if (parity * sx * sy * sz !== 1) continue;
+            // Rotation matrix columns: local axes mapped to signed
+            // world axes. Convert to a quaternion.
+            const signs = [sx, sy, sz];
+            const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+            for (let column = 0; column < 3; column++) {
+                m[perm[column]][column] = signs[column];
+            }
+            const trace = m[0][0] + m[1][1] + m[2][2];
+            let q;
+            if (trace > 0) {
+                const scale = Math.sqrt(trace + 1) * 2;
+                q = {
+                    w: scale / 4,
+                    x: (m[2][1] - m[1][2]) / scale,
+                    y: (m[0][2] - m[2][0]) / scale,
+                    z: (m[1][0] - m[0][1]) / scale,
+                };
+            } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+                const scale = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2;
+                q = {
+                    w: (m[2][1] - m[1][2]) / scale,
+                    x: scale / 4,
+                    y: (m[0][1] + m[1][0]) / scale,
+                    z: (m[0][2] + m[2][0]) / scale,
+                };
+            } else if (m[1][1] > m[2][2]) {
+                const scale = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2;
+                q = {
+                    w: (m[0][2] - m[2][0]) / scale,
+                    x: (m[0][1] + m[1][0]) / scale,
+                    y: scale / 4,
+                    z: (m[1][2] + m[2][1]) / scale,
+                };
+            } else {
+                const scale = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2;
+                q = {
+                    w: (m[1][0] - m[0][1]) / scale,
+                    x: (m[0][2] + m[2][0]) / scale,
+                    y: (m[1][2] + m[2][1]) / scale,
+                    z: scale / 4,
+                };
+            }
+            quaternions.push(q);
+        }
+    }
+    return quaternions;
+})();
+
 function rotationDeviationDegrees(quaternion) {
     if (!quaternion) return 0;
     let best = 0;
-    for (let k = 0; k < 4; k++) {
-        const half = k * Math.PI / 4;
+    for (const candidate of AXIS_ALIGNED_QUATERNIONS) {
         const dot = Math.abs(
-            quaternion.y * Math.sin(half) + quaternion.w * Math.cos(half)
+            quaternion.x * candidate.x + quaternion.y * candidate.y +
+            quaternion.z * candidate.z + quaternion.w * candidate.w
         );
         best = Math.max(best, Math.min(1, dot));
     }

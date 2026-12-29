@@ -167,7 +167,6 @@ export const strings = {
         bonus: 'Bonus',
         timeRemaining: 'Time remaining',
         sixFaceTouches: '6 face touches',
-        goalHeight: 'Goal height',
         goalCentre: 'Goal centre',
         goalAlignment: 'Goal alignment',
         degrees: '{value}°',

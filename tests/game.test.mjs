@@ -651,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 16:17 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1617.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 16:26 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1626.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1683,8 +1683,27 @@ test('goal completion needs slab inside four edges and stationary', () => {
     assert.equal(rotated[0].type, 'finalCheckpoint');
     assert.equal(rotated[0].centreDistance, 1);
     assert.ok(Math.abs(rotated[0].rotationDegrees - 45) < 1e-9);
-    // Goal speed bonus removed; centre/alignment capped at 1000.
+    // Alignment ignores which face is down (Bill, 29 Dec 2026):
+    // flat upside-down and square on a side both read 0 degrees.
+    for (const [quaternion, y] of [
+        [{x: 1, y: 0, z: 0, w: 0}, 6.5],
+        [{x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2}, 7.5],
+    ]) {
+        const tracker2 = createCheckpointTracker({blocks: [
+            {id: 'finish', x: 0, z: 0, width: 9, depth: 9, top: 6,
+             type: 'finish'},
+        ]}, {...gameConfig.checkpoints, tileThickness: 2});
+        const settled2 = tracker2.observeSegment(
+            {x: 0, y, z: 0}, {x: 0, y, z: 0},
+            {...base, overallSpeed: 0, angularSpeed: 0,
+             hasContact: true, playerQuaternion: quaternion});
+        assert.equal(settled2[0].type, 'finalCheckpoint');
+        assert.ok(settled2[0].rotationDegrees < 1e-9);
+    }
+    // Goal speed and height bonuses removed; centre/alignment
+    // capped at 1000.
     assert.equal(gameConfig.checkpoints.goalSpeedPointsPerUnit, undefined);
+    assert.equal(gameConfig.checkpoints.goalHeightPointsPerUnit, undefined);
     assert.equal(gameConfig.checkpoints.goalCentreMaxPoints, 1000);
     assert.equal(gameConfig.checkpoints.goalAlignmentMaxPoints, 1000);
 });
