@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-1551';
-import { cssSetup } from './cssSetup.js?v=20261229-1551';
-import { keyPresses } from './keyPresses.js?v=20261229-1551';
-import { gameConfig } from './gameConfig.js?v=20261229-1551';
-import { levels } from './levels.js?v=20261229-1551';
-import { skybox } from './skybox.js?v=20261229-1551';
-import { newGround } from './newGround.js?v=20261229-1551';
-import { gameState } from './gameState.js?v=20261229-1551';
-import { debug } from './debug.js?v=20261229-1551';
-import { gameCamera } from './gameCamera.js?v=20261229-1551';
-import { hud } from './hud.js?v=20261229-1551';
-import { t } from './strings.js?v=20261229-1551';
-import { newPlayer } from './newPlayer.js?v=20261229-1551';
-import { eventHandlers } from './eventHandlers.js?v=20261229-1551';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1551';
-import { createScoringState } from './scoring.js?v=20261229-1551';
-import { createRotationTracker } from './rotation.js?v=20261229-1551';
+import { htmlSetup } from './htmlSetup.js?v=20261229-1559';
+import { cssSetup } from './cssSetup.js?v=20261229-1559';
+import { keyPresses } from './keyPresses.js?v=20261229-1559';
+import { gameConfig } from './gameConfig.js?v=20261229-1559';
+import { levels } from './levels.js?v=20261229-1559';
+import { skybox } from './skybox.js?v=20261229-1559';
+import { newGround } from './newGround.js?v=20261229-1559';
+import { gameState } from './gameState.js?v=20261229-1559';
+import { debug } from './debug.js?v=20261229-1559';
+import { gameCamera } from './gameCamera.js?v=20261229-1559';
+import { hud } from './hud.js?v=20261229-1559';
+import { t } from './strings.js?v=20261229-1559';
+import { newPlayer } from './newPlayer.js?v=20261229-1559';
+import { eventHandlers } from './eventHandlers.js?v=20261229-1559';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1559';
+import { createScoringState } from './scoring.js?v=20261229-1559';
+import { createRotationTracker } from './rotation.js?v=20261229-1559';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-1551';
-import { createAwardTracker } from './awards.js?v=20261229-1551';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-1551';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-1551';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1551';
-import { frontend } from './frontend.js?v=20261229-1551';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1551';
-import { createProgressionStore } from './progression.js?v=20261229-1551';
-import { createAchievementStore } from './achievements.js?v=20261229-1551';
-import { createSettingsStore } from './settings.js?v=20261229-1551';
+} from './notifications.js?v=20261229-1559';
+import { createAwardTracker } from './awards.js?v=20261229-1559';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-1559';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-1559';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1559';
+import { frontend } from './frontend.js?v=20261229-1559';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1559';
+import { createProgressionStore } from './progression.js?v=20261229-1559';
+import { createAchievementStore } from './achievements.js?v=20261229-1559';
+import { createSettingsStore } from './settings.js?v=20261229-1559';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-1551';
+} from './loadingScreen.js?v=20261229-1559';
 
 // Set up page
 htmlSetup.addHtml();
@@ -1314,6 +1314,11 @@ let renderFrame = function () {
             playerPosition,
             {
                 overallSpeed: newPlayer.getSpeed(),
+                angularSpeed: (() => {
+                    const angular = newPlayer.getAngularVelocity();
+                    return Math.hypot(angular.x, angular.y, angular.z);
+                })(),
+                hasContact: !gameplayEvents.isAirborne(),
                 playerHalfExtents: {
                     x: gameConfig.player.dimensions.width / 2,
                     y: gameConfig.player.dimensions.height / 2,

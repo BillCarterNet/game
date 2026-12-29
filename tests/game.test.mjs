@@ -651,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 15:51 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1551.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 15:59 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1559.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -962,8 +962,19 @@ test('checkpoints are any-order, once-only and score bonuses', () => {
         {x: -5, y: 1, z: 0}, {x: 5, y: 1, z: 0}, {overallSpeed: 2}
     );
     assert.equal(second[0].visitedCount, 2);
+    // Flying through the goal no longer completes (Bill, 29 Dec
+    // 2026): whole slab inside the four edges, landed, stationary.
+    assert.equal(tracker.observeSegment(
+        {x: 35, y: 1, z: 0}, {x: 40, y: 0.5, z: 0},
+        {overallSpeed: 2, hasContact: true,
+         playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
+    ).length, 0);
     const final = tracker.observeSegment(
-        {x: 35, y: 1, z: 0}, {x: 45, y: 1, z: 0}, {overallSpeed: 2}
+        {x: 40, y: 0.5, z: 0}, {x: 40, y: 0.5, z: 0},
+        {overallSpeed: 0, angularSpeed: 0, hasContact: true,
+         playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
     );
     assert.equal(final[0].type, 'finalCheckpoint');
 });
@@ -974,10 +985,19 @@ test('early final terminates with missing checkpoints', () => {
         tileThickness: gameConfig.tile.thickness,
     });
     const finish = levelTwo.blocks.at(-1);
-    const results = tracker.observeSegment(
+    // Passing through with checkpoints missing no longer terminates;
+    // settling on the goal does.
+    assert.equal(tracker.observeSegment(
         {x: finish.x, y: finish.top + 1, z: finish.z + 8},
         {x: finish.x, y: finish.top + 1, z: finish.z - 8},
         {overallSpeed: 5}
+    ).length, 0);
+    const results = tracker.observeSegment(
+        {x: finish.x, y: finish.top + 0.5, z: finish.z},
+        {x: finish.x, y: finish.top + 0.5, z: finish.z},
+        {overallSpeed: 0, angularSpeed: 0, hasContact: true,
+         playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}}
     );
     assert.equal(results[0].type, 'earlyFinal');
     assert.deepEqual(results[0].missingCheckpointIds, ['checkpoint-1']);
@@ -1617,18 +1637,35 @@ test('checkpoint triggers when any part of player enters volume', () => {
 });
 
 
-test('final checkpoint requires whole player inside trigger', () => {
+test('goal completion needs slab inside four edges and stationary', () => {
     const tracker = createCheckpointTracker({blocks: [
         {id: 'finish', x: 0, z: 0, width: 9, depth: 9, top: 6, type: 'finish'},
     ]}, {...gameConfig.checkpoints, tileThickness: 2});
-    const sample = {overallSpeed: 5,
-        playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
+    const base = {playerHalfExtents: {x: 1.5, y: 0.5, z: 1.5},
         playerQuaternion: {x: 0, y: 0, z: 0, w: 1}};
-    // Edge clips trigger but centre/corner not wholly inside in x.
+    const settled = {x: 0, y: 6.5, z: 0};
+    // Moving through the goal volume: no completion.
     assert.equal(tracker.observeSegment(
-        {x: 5, y: 7, z: 6}, {x: 5, y: 7, z: 3}, sample).length, 0);
+        {x: 0, y: 7, z: 6}, settled,
+        {...base, overallSpeed: 5, hasContact: true}).length, 0);
+    // Stationary but hovering above the goal (no contact).
+    assert.equal(tracker.observeSegment(
+        {x: 0, y: 9, z: 0}, {x: 0, y: 9, z: 0},
+        {...base, overallSpeed: 0, hasContact: false}).length, 0);
+    // Landed and stationary but hanging over an edge (corner x=5.5
+    // beyond the 4.5 edge): no completion.
+    assert.equal(tracker.observeSegment(
+        {x: 4, y: 6.5, z: 0}, {x: 4, y: 6.5, z: 0},
+        {...base, overallSpeed: 0, hasContact: true}).length, 0);
+    // Inside the edges and landed but still spinning.
+    assert.equal(tracker.observeSegment(
+        settled, settled,
+        {...base, overallSpeed: 0, angularSpeed: 2,
+         hasContact: true}).length, 0);
+    // Inside the four edges, landed and stationary: completes.
     const results = tracker.observeSegment(
-        {x: 0, y: 7, z: 6}, {x: 0, y: 7, z: 0}, sample);
+        settled, settled,
+        {...base, overallSpeed: 0, angularSpeed: 0, hasContact: true});
     assert.equal(results[0].type, 'finalCheckpoint');
 });
 
@@ -1744,6 +1781,13 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(code.includes('startImmediately ?'));
     assert.equal(gameConfig.player.spawn.heightOffset, 3);
     assert.equal(gameConfig.player.spawn.downwardVelocity, 0);
+    // Tutorials spawn resting on the start block, no drop at all
+    // (Bill, 29 Dec 2026): spawn y = start top + slab half-height.
+    for (const id of ['T1', 'T2']) {
+        const tutorial = catalogue.find((level) => level.id === id);
+        assert.equal(tutorial.spawnDrop, false);
+        assert.equal(tutorial.spawn.y, 0.5);
+    }
     // Desktop game-area cap raised to 1920x1080 (Bill, 29 Dec 2026);
     // layout stays responsive below the cap.
     assert.equal(gameConfig.window.width, 1920);

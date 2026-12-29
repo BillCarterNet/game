@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.3.0',
         baseRelease: 'v0.3',
         dateLabel: '29 Dec',
-        timeLabel: '15:51',
+        timeLabel: '15:59',
         dateCompact: '20261229',
-        timeCompact: '1551',
+        timeCompact: '1559',
         stepLabel: 'v0.3',
         stepCompact: 'v03',
 
@@ -104,6 +104,12 @@ let gameConfig = {
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
         triggerHeight: 5,
+        // Goal completion (Bill, 29 Dec 2026): whole slab inside
+        // the goal's four edges, landed on it, and stationary —
+        // flying/sliding through no longer completes a level.
+        finalMaxSpeed: 0.5,
+        finalMaxAngularSpeed: 0.5,
+        finalLandingTolerance: 0.3,
         timeBonusPointsPerSecond: 500,
         goalHeightPointsPerUnit: 40,
         goalSpeedPointsPerUnit: 100,

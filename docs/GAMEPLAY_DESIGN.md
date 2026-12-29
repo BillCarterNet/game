@@ -177,8 +177,15 @@ falls/respawns. See docs/FRONTEND_IMPLEMENTATION_PLAN.md §3.2/§10.
 - Completing the level awards a time bonus.
 - Falling applies the level's percentage/fixed-minimum score penalty, breaks the combo, respawns the
   player and does not automatically invalidate the run.
-- Checkpoints, including the final checkpoint, can be reached by flying
-  through them. The player must not be required to land on a checkpoint.
+- Ordinary checkpoints can be reached by flying through them; the
+  player must not be required to land on one. The final goal is the
+  exception (Bill, 29 Dec 2026, superseding fly-through completion):
+  the level completes only when the whole slab is inside the goal
+  block's four edges, landed on it, and stationary (linear and
+  angular speed under the `gameConfig.checkpoints` final thresholds).
+  Settling on the goal with checkpoints missing still terminates the
+  go; passing through it does not. Note the goal speed bonus is
+  therefore near-zero by construction — revisit if it should go.
 
 Additional checkpoints may be placed at opposite sides of a level to create
 exploration or challenge: the player chooses the route and order, but must

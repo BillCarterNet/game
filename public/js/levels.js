@@ -85,7 +85,7 @@ const tutorialOne = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
-    spawn: {x: 0, y: 2, z: 3},
+    spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
         // Goal moved back the same distance again (Bill, 29 Dec
@@ -129,7 +129,7 @@ const tutorialTwo = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
-    spawn: {x: 0, y: 2, z: 3},
+    spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
         // Raised 50% again (Bill, 29 Dec 2026): top 10 -> 15.
@@ -368,7 +368,9 @@ function introScreensForLevel(level, coarsePointer) {
 // Spawn drop (Bill, 28-29 Dec 2026): by default the player spawns
 // above the start block so the landing is an Impact that starts a
 // combo. That is confusing on the tutorial levels, so a level may
-// declare spawnDrop: false for a gentle spawn, or an object
+// declare spawnDrop: false and set spawn at resting height on the
+// start block (T1/T2 spawn y 0.5 = start top 0 + slab half-height,
+// so there is no drop at all, including fall respawns), or an object
 // overriding heightOffset/downwardVelocity — e.g. a future combo
 // tutorial can keep or tune the drop. Defaults come from
 // gameConfig.player.spawn (debug-tunable).

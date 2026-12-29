@@ -34,9 +34,10 @@ Each level needs:
   screen returns to the main menu; R quick-restart skips the screens.
 - `spawnDrop` (optional) — the deliberate spawn drop whose landing
   Impact starts a combo. Default on, using
-  `gameConfig.player.spawn` height/velocity. `false` for a gentle
-  spawn (T1/T2: confusing before combos are taught, Bill 29 Dec
-  2026); `{heightOffset, downwardVelocity}` overrides either value
+  `gameConfig.player.spawn` height/velocity. `false` plus a spawn
+  at resting height for no drop at all (T1/T2 spawn y 0.5 on the
+  start block, including fall respawns: confusing before combos
+  are taught, Bill 29 Dec 2026); `{heightOffset, downwardVelocity}` overrides either value
   (e.g. a future combo tutorial).
 - `environment` / `environmentFormat` — skybox and environment-map name
   and file extension. Assets are the six faces

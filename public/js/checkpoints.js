@@ -92,53 +92,47 @@ function playerSegmentHit(from, to, box, sample) {
     return best;
 }
 
-function segmentBoxInterval(from, to, box) {
-    let tMin = 0;
-    let tMax = 1;
-    for (const axis of ['x', 'y', 'z']) {
-        const delta = to[axis] - from[axis];
-        if (Math.abs(delta) < 1e-9) {
-            if (from[axis] < box.min[axis] || from[axis] > box.max[axis]) return null;
-            continue;
-        }
-        let t1 = (box.min[axis] - from[axis]) / delta;
-        let t2 = (box.max[axis] - from[axis]) / delta;
-        if (t1 > t2) [t1, t2] = [t2, t1];
-        tMin = Math.max(tMin, t1);
-        tMax = Math.min(tMax, t2);
-        if (tMin > tMax) return null;
+// Goal completion (Bill, 29 Dec 2026): the whole slab inside the
+// goal block's four edges, landed on its top, and stationary
+// (linear and angular). Flying or sliding through the old trigger
+// volume no longer completes the level; neither does hovering
+// stationary above it (contact required when the sample says).
+function playerSettledOnFinal(position, final, sample, options) {
+    const block = final.block;
+    if ((sample.overallSpeed ?? 0) > (options.finalMaxSpeed ?? 0.5)) {
+        return false;
     }
-    return {tMin, tMax};
-}
-
-function playerEntirelyWithinHit(from, to, box, sample) {
-    const half = sample.playerHalfExtents;
-    if (!half) return segmentIntersectsBox(from, to, box);
-    let interval = {tMin: 0, tMax: 1};
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    if ((sample.angularSpeed ?? 0) >
+            (options.finalMaxAngularSpeed ?? 0.5)) {
+        return false;
+    }
+    if (sample.hasContact === false) {
+        return false;
+    }
+    const half = sample.playerHalfExtents || {x: 0, y: 0, z: 0};
+    const minX = block.x - block.width / 2;
+    const maxX = block.x + block.width / 2;
+    const minZ = block.z - block.depth / 2;
+    const maxZ = block.z + block.depth / 2;
+    let bottom = Infinity;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1])
+            for (const sz of [-1, 1]) {
         const offset = rotateVector(
             {x: sx * half.x, y: sy * half.y, z: sz * half.z},
             sample.playerQuaternion
         );
-        const cornerInterval = segmentBoxInterval(
-            {x: from.x + offset.x, y: from.y + offset.y, z: from.z + offset.z},
-            {x: to.x + offset.x, y: to.y + offset.y, z: to.z + offset.z},
-            box
-        );
-        if (!cornerInterval) return null;
-        interval.tMin = Math.max(interval.tMin, cornerInterval.tMin);
-        interval.tMax = Math.min(interval.tMax, cornerInterval.tMax);
-        if (interval.tMin > interval.tMax) return null;
+        const cornerX = position.x + offset.x;
+        const cornerZ = position.z + offset.z;
+        if (cornerX < minX - 1e-6 || cornerX > maxX + 1e-6 ||
+                cornerZ < minZ - 1e-6 || cornerZ > maxZ + 1e-6) {
+            return false;
+        }
+        bottom = Math.min(bottom, position.y + offset.y);
     }
-    const t = interval.tMin;
-    return {
-        t,
-        point: {
-            x: from.x + (to.x - from.x) * t,
-            y: from.y + (to.y - from.y) * t,
-            z: from.z + (to.z - from.z) * t,
-        },
-    };
+    const tolerance = options.finalLandingTolerance ?? 0.3;
+    return position.y > block.top &&
+        bottom >= block.top - tolerance &&
+        bottom <= block.top + tolerance;
 }
 
 function createCheckpointTracker(level, options = {}) {
@@ -232,7 +226,8 @@ function createCheckpointTracker(level, options = {}) {
             });
         }
         if (final && !final.visited && !terminatedEarly) {
-            const hit = playerEntirelyWithinHit(from, to, final.box, sample);
+            const settled = playerSettledOnFinal(to, final, sample, options);
+            const hit = settled ? {t: 1, point: {...to}} : null;
             if (hit) {
                 const missingCheckpoints = missing();
                 if (missingCheckpoints.length > 0) {
