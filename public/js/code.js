@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-1523';
-import { cssSetup } from './cssSetup.js?v=20261229-1523';
-import { keyPresses } from './keyPresses.js?v=20261229-1523';
-import { gameConfig } from './gameConfig.js?v=20261229-1523';
-import { levels } from './levels.js?v=20261229-1523';
-import { skybox } from './skybox.js?v=20261229-1523';
-import { newGround } from './newGround.js?v=20261229-1523';
-import { gameState } from './gameState.js?v=20261229-1523';
-import { debug } from './debug.js?v=20261229-1523';
-import { gameCamera } from './gameCamera.js?v=20261229-1523';
-import { hud } from './hud.js?v=20261229-1523';
-import { t } from './strings.js?v=20261229-1523';
-import { newPlayer } from './newPlayer.js?v=20261229-1523';
-import { eventHandlers } from './eventHandlers.js?v=20261229-1523';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1523';
-import { createScoringState } from './scoring.js?v=20261229-1523';
-import { createRotationTracker } from './rotation.js?v=20261229-1523';
+import { htmlSetup } from './htmlSetup.js?v=20261229-1547';
+import { cssSetup } from './cssSetup.js?v=20261229-1547';
+import { keyPresses } from './keyPresses.js?v=20261229-1547';
+import { gameConfig } from './gameConfig.js?v=20261229-1547';
+import { levels } from './levels.js?v=20261229-1547';
+import { skybox } from './skybox.js?v=20261229-1547';
+import { newGround } from './newGround.js?v=20261229-1547';
+import { gameState } from './gameState.js?v=20261229-1547';
+import { debug } from './debug.js?v=20261229-1547';
+import { gameCamera } from './gameCamera.js?v=20261229-1547';
+import { hud } from './hud.js?v=20261229-1547';
+import { t } from './strings.js?v=20261229-1547';
+import { newPlayer } from './newPlayer.js?v=20261229-1547';
+import { eventHandlers } from './eventHandlers.js?v=20261229-1547';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-1547';
+import { createScoringState } from './scoring.js?v=20261229-1547';
+import { createRotationTracker } from './rotation.js?v=20261229-1547';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-1523';
-import { createAwardTracker } from './awards.js?v=20261229-1523';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-1523';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-1523';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1523';
-import { frontend } from './frontend.js?v=20261229-1523';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1523';
-import { createProgressionStore } from './progression.js?v=20261229-1523';
-import { createAchievementStore } from './achievements.js?v=20261229-1523';
-import { createSettingsStore } from './settings.js?v=20261229-1523';
+} from './notifications.js?v=20261229-1547';
+import { createAwardTracker } from './awards.js?v=20261229-1547';
+import { createCheckpointTracker } from './checkpoints.js?v=20261229-1547';
+import { createRecordStore, validateLevel } from './records.js?v=20261229-1547';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-1547';
+import { frontend } from './frontend.js?v=20261229-1547';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261229-1547';
+import { createProgressionStore } from './progression.js?v=20261229-1547';
+import { createAchievementStore } from './achievements.js?v=20261229-1547';
+import { createSettingsStore } from './settings.js?v=20261229-1547';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-1523';
+} from './loadingScreen.js?v=20261229-1547';
 
 // Set up page
 htmlSetup.addHtml();
@@ -52,9 +52,27 @@ let scene = new THREE.Scene();
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 0.95));
 let sunlight = new THREE.DirectionalLight(0xffffff, 0.75);
 sunlight.position.set(20, 40, 15);
+// Real shadows (Bill, 29 Dec 2026 — judging height and whether the
+// slab is over a platform, e.g. T2's goal). Blocks already cast and
+// receive; the shadow camera follows the player (see renderFrame)
+// so the map stays crisp anywhere in a level instead of covering
+// the whole level at low resolution.
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(2048, 2048);
+sunlight.shadow.camera.left = -30;
+sunlight.shadow.camera.right = 30;
+sunlight.shadow.camera.top = 30;
+sunlight.shadow.camera.bottom = -30;
+sunlight.shadow.camera.near = 5;
+sunlight.shadow.camera.far = 110;
+sunlight.shadow.bias = -0.0005;
+sunlight.shadow.normalBias = 0.03;
 scene.add(sunlight);
+scene.add(sunlight.target);
 
 let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('gameArea').appendChild(renderer.domElement);
 
 function resizeRenderer() {
@@ -1377,6 +1395,12 @@ let renderFrame = function () {
     }
 
     updateMessageArea();
+    // Keep the sun (and its shadow camera) centred on the player.
+    const sunTarget = newPlayer.getPosVector();
+    sunlight.position.set(
+        sunTarget.x + 20, sunTarget.y + 40, sunTarget.z + 15);
+    sunlight.target.position.set(sunTarget.x, sunTarget.y, sunTarget.z);
+    sunlight.target.updateMatrixWorld();
     gameCamera.render(renderer, scene);
     if (gameState.gameRunning) {
         const angularVelocity = newPlayer.getAngularVelocity();

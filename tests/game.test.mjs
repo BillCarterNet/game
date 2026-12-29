@@ -651,8 +651,8 @@ test('build label identifies environment for v0.3', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 15:23 · v0.3');
-    assert.equal(label.buildId, '0.3.0+dev.20261229.1523.v03');
+    assert.equal(label.badgeText, 'DEV · 29 Dec 15:47 · v0.3');
+    assert.equal(label.buildId, '0.3.0+dev.20261229.1547.v03');
     assert.ok(label.detailLines.includes('Base release: v0.3'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1748,6 +1748,19 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     // layout stays responsive below the cap.
     assert.equal(gameConfig.window.width, 1920);
     assert.equal(gameConfig.window.height, 1080);
+    // Real shadows on (Bill, 29 Dec 2026): renderer shadow map,
+    // sun casts with a player-following shadow camera, player and
+    // blocks cast/receive.
+    assert.ok(code.includes('renderer.shadowMap.enabled = true'));
+    assert.ok(code.includes('THREE.PCFSoftShadowMap'));
+    assert.ok(code.includes('sunlight.castShadow = true'));
+    assert.ok(code.includes('sunlight.shadow.mapSize.set(2048, 2048)'));
+    assert.ok(code.includes('sunlight.target.updateMatrixWorld()'));
+    const player = read('public/js/newPlayer.js');
+    assert.ok(player.includes('playerGraphics.castShadow = true'));
+    const groundShadow = read('public/js/newGround.js');
+    assert.ok(groundShadow.includes('mesh.castShadow = true'));
+    assert.ok(groundShadow.includes('mesh.receiveShadow = true'));
     const spawnDefaults = gameConfig.player.spawn;
     assert.deepEqual(spawnDropForLevel(tutorialOne, spawnDefaults),
         {heightOffset: 0, downwardVelocity: 0});

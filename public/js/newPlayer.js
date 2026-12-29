@@ -1,15 +1,15 @@
 // Imports
-import { levels } from './levels.js?v=20261229-1523';
-import { gameState } from './gameState.js?v=20261229-1523';
-import { gameConfig } from './gameConfig.js?v=20261229-1523';
-import { newGround } from './newGround.js?v=20261229-1523';
+import { levels } from './levels.js?v=20261229-1547';
+import { gameState } from './gameState.js?v=20261229-1547';
+import { gameConfig } from './gameConfig.js?v=20261229-1547';
+import { newGround } from './newGround.js?v=20261229-1547';
 import {
     createThrustState,
     horizontalVelocity,
     regenerateThrust,
     updateThrust,
-} from './playerMovement.js?v=20261229-1523';
-import { getEnvironmentMap } from './environmentMap.js?v=20261229-1523';
+} from './playerMovement.js?v=20261229-1547';
+import { getEnvironmentMap } from './environmentMap.js?v=20261229-1547';
 
 // Private properties
 let playerGraphics = {};
@@ -95,6 +95,8 @@ let newPlayer = {
         reflectionMaterial = getPlayerMaterial();
 
         playerGraphics = new THREE.Mesh(geometry, reflectionMaterial);
+        playerGraphics.castShadow = true;
+        playerGraphics.receiveShadow = true;
         playerGraphics.userData.id = PLAYER_ID;
         playerGraphics.userData.userIndex = PLAYER_USER_INDEX;
         thrustState = createThrustState(gameConfig.player.thrust.initial);
