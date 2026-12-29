@@ -3,8 +3,15 @@
 // by unload(), so switching levels (or reloading the same level) does not
 // leak geometries, materials or textures.
 
-import { levels } from './levels.js?v=20261229-1626';
+import { levels } from './levels.js?v=20261229-1652';
 
+// Material slots are BoxGeometry [px, nx, py, ny, pz, nz], so the
+// face names map ft=px, bk=nx, up=py, dn=ny, rt=pz, lf=nz — the
+// convention the arid/space/wood packs were authored in. The acid
+// faces were originally converted in standard cubemap naming and
+// seamed as a mirrored cube (Bill spotted the mismatch 29 Dec
+// 2026); they were regenerated from the equirect panorama for
+// these slot directions. New skyboxes must follow this mapping.
 const skyboxFaces = ['ft', 'bk', 'up', 'dn', 'rt', 'lf'];
 
 // Face URL, resolving base64-stored faces (format 'b64', file
