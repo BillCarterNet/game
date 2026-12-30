@@ -652,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 30 Dec 13:55 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261230.1355.v04');
+    assert.equal(label.badgeText, 'DEV · 30 Dec 14:07 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261230.1407.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1851,7 +1851,11 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     assert.ok(!css.includes('.hudThrustMeter'));
     // Thrust bar is the same height as the combo timer bar (7px).
     const thrustCss = css.slice(css.indexOf('.thrustIndicator #thrustBarContainer'));
-    assert.ok(thrustCss.slice(0, 200).includes('height: 7px'));
+    assert.ok(thrustCss.slice(0, 400).includes('height: 7px'));
+    // Column cluster: flex: 1 on the bar container would collapse
+    // it to a white border line (Bill, 30 Dec 2026).
+    assert.ok(thrustCss.slice(0, 400).includes('flex: none;'));
+    assert.ok(!thrustCss.slice(0, 400).includes('flex: 1;'));
     assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
     // Time/score slightly smaller than combo/rotations text.
     assert.ok(css.includes('.hudStats {'));

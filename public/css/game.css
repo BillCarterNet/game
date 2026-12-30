@@ -593,7 +593,12 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 }
 .thrustIndicator[hidden] { display: none !important; }
 .thrustIndicator #thrustBarContainer {
-    flex: 1;
+    /* No flex: 1 here: the cluster is a column now (bar over
+       time/score), so flex-basis 0 would collapse the bar to its
+       border — the white line Bill spotted 30 Dec 2026. */
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
     /* Same height as the combo timer bar (.comboSideTimer). */
     height: 7px;
     border: 1px solid rgba(255,255,255,0.85);
