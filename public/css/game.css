@@ -329,37 +329,6 @@ body {
         display: none !important;
     }
 
-    div#playerHud {
-        top: max(8px, env(safe-area-inset-top));
-        right: max(8px, env(safe-area-inset-right));
-        left: max(8px, env(safe-area-inset-left));
-        box-sizing: border-box;
-        width: auto;
-        padding: 7px 10px;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        column-gap: 10px;
-        row-gap: 3px;
-        align-items: center;
-        font-size: 12px;
-        line-height: 1.25;
-    }
-
-    div#playerHud p {
-        margin: 0;
-        min-width: 0;
-    }
-
-    .hudStatLabel {
-        text-align: left;
-        white-space: nowrap;
-    }
-
-    .hudStatValue {
-        font-weight: 700;
-        text-align: right;
-    }
-
     div#messageArea {
         top: 122px;
         width: min(520px, calc(100vw - 24px));
@@ -394,8 +363,9 @@ body {
     }
 
     .buildBadge {
-        /* Portrait: below the HUD, clear of joystick and THRUST. */
-        top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+        /* Portrait: top centre, clear of joystick and THRUST.
+           (Was below the top HUD; that HUD is gone, 30 Dec 2026.) */
+        top: max(8px, env(safe-area-inset-top));
         bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
@@ -500,13 +470,6 @@ body {
 }
 
 @media (pointer: coarse) and (orientation: landscape) {
-    div#playerHud {
-        right: auto;
-        width: min(430px, 52vw);
-        padding: 6px 9px;
-        font-size: 11px;
-    }
-
     div#messageArea {
         top: max(8px, env(safe-area-inset-top));
         right: max(8px, env(safe-area-inset-right));
@@ -595,6 +558,7 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
     z-index: 12;
     transform: translateY(-50%);
     color: #fff;
+    font-size: 16px;
     font-weight: bold;
     text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
     pointer-events: none;
@@ -615,13 +579,15 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .comboSide.finishedLost { color: #ff5252; }
 .comboSide.finished .comboSideTimer { visibility: hidden; }
 
-/* Thrust meter tracking below the player, above trick notifications. */
+/* Thrust meter tracking below the player, above trick
+   notifications, with time/score underneath (Bill, 30 Dec 2026). */
 .thrustIndicator {
     position: absolute;
     z-index: 12;
     transform: translateX(-50%);
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     width: 180px;
     pointer-events: none;
 }
@@ -636,6 +602,25 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
     overflow: hidden;
 }
 .thrustIndicator #thrustBar { height: 100%; }
+.thrustIndicator #thrustBarContainer[hidden] { display: none !important; }
+/* Time at the left end, session score at the right end, slightly
+   smaller than the combo/rotations text (Bill, 30 Dec 2026). */
+.hudStats {
+    display: flex;
+    margin-top: 3px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
+}
+.hudStats[hidden], .hudTime[hidden], .hudScore[hidden] {
+    display: none !important;
+}
+.hudTime { margin-right: auto; text-align: left; }
+.hudScore { margin-left: auto; text-align: right; }
+.notifications[hidden] { display: none !important; }
 
 .recordRow {
     display: grid;

@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-2341';
-import { cssSetup } from './cssSetup.js?v=20261229-2341';
-import { keyPresses } from './keyPresses.js?v=20261229-2341';
-import { gameConfig } from './gameConfig.js?v=20261229-2341';
-import { levels } from './levels.js?v=20261229-2341';
-import { skybox } from './skybox.js?v=20261229-2341';
-import { newGround } from './newGround.js?v=20261229-2341';
-import { gameState } from './gameState.js?v=20261229-2341';
-import { debug } from './debug.js?v=20261229-2341';
-import { gameCamera } from './gameCamera.js?v=20261229-2341';
-import { hud } from './hud.js?v=20261229-2341';
-import { t } from './strings.js?v=20261229-2341';
-import { newPlayer } from './newPlayer.js?v=20261229-2341';
-import { eventHandlers } from './eventHandlers.js?v=20261229-2341';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-2341';
-import { createScoringState } from './scoring.js?v=20261229-2341';
-import { createRotationTracker } from './rotation.js?v=20261229-2341';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1355';
+import { cssSetup } from './cssSetup.js?v=20261230-1355';
+import { keyPresses } from './keyPresses.js?v=20261230-1355';
+import { gameConfig } from './gameConfig.js?v=20261230-1355';
+import { levels } from './levels.js?v=20261230-1355';
+import { skybox } from './skybox.js?v=20261230-1355';
+import { newGround } from './newGround.js?v=20261230-1355';
+import { gameState } from './gameState.js?v=20261230-1355';
+import { debug } from './debug.js?v=20261230-1355';
+import { gameCamera } from './gameCamera.js?v=20261230-1355';
+import { hud } from './hud.js?v=20261230-1355';
+import { t } from './strings.js?v=20261230-1355';
+import { newPlayer } from './newPlayer.js?v=20261230-1355';
+import { eventHandlers } from './eventHandlers.js?v=20261230-1355';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1355';
+import { createScoringState } from './scoring.js?v=20261230-1355';
+import { createRotationTracker } from './rotation.js?v=20261230-1355';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-2341';
-import { createAwardTracker } from './awards.js?v=20261229-2341';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-2341';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-2341';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-2341';
-import { frontend } from './frontend.js?v=20261229-2341';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-2341';
-import { createProgressionStore } from './progression.js?v=20261229-2341';
-import { createAchievementStore } from './achievements.js?v=20261229-2341';
-import { createSettingsStore } from './settings.js?v=20261229-2341';
+} from './notifications.js?v=20261230-1355';
+import { createAwardTracker } from './awards.js?v=20261230-1355';
+import { createCheckpointTracker } from './checkpoints.js?v=20261230-1355';
+import { createRecordStore, validateLevel } from './records.js?v=20261230-1355';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1355';
+import { frontend } from './frontend.js?v=20261230-1355';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1355';
+import { createProgressionStore } from './progression.js?v=20261230-1355';
+import { createAchievementStore } from './achievements.js?v=20261230-1355';
+import { createSettingsStore } from './settings.js?v=20261230-1355';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-2341';
+} from './loadingScreen.js?v=20261230-1355';
 
 // Set up page
 htmlSetup.addHtml();
@@ -283,6 +283,9 @@ function processScoringOutcomes() {
 function updateNotificationsAndComboHud() {
 
     processScoringOutcomes();
+    // Per-level HUD element switches (Bill, 30 Dec 2026): elements
+    // switch on gradually through the tutorials.
+    const hudElements = gameState.hudElements || {};
     const container = document.getElementById('notifications');
     const gameArea = document.getElementById('gameArea');
     if (container && gameArea) {
@@ -299,9 +302,10 @@ function updateNotificationsAndComboHud() {
             gameArea.clientWidth,
             gameArea.clientHeight
         );
+        container.hidden = !hudElements.notifications;
         notificationElements.forEach((element, index) => {
             const item = active[index];
-            element.hidden = !item;
+            element.hidden = !item || !hudElements.notifications;
             if (!item) {
                 return;
             }
@@ -332,14 +336,14 @@ function updateNotificationsAndComboHud() {
         if (!finishedActive) {
             comboFinishedDisplay = null;
         }
-        if (finishedActive) {
+        if (hudElements.combo && finishedActive) {
             comboSide.hidden = false;
             comboSide.className = 'comboSide finished ' +
                 (comboFinishedDisplay.lost ? 'finishedLost' : 'finishedBanked');
             document.getElementById('comboSideScore').innerText =
                 Math.round(comboFinishedDisplay.points).toLocaleString('en-GB');
             document.getElementById('comboSideMultiplier').innerText = '';
-        } else if (state.comboActive) {
+        } else if (hudElements.combo && state.comboActive) {
             comboSide.hidden = false;
             comboSide.className = 'comboSide';
             document.getElementById('comboSideScore').innerText =
@@ -359,7 +363,8 @@ function updateNotificationsAndComboHud() {
         comboSide.style.width = '76px';
 
         const rotationState = rotation.getState();
-        rotationSide.hidden = rotationState.pendingRotations <= 0;
+        rotationSide.hidden = !hudElements.rotations ||
+            rotationState.pendingRotations <= 0;
         if (!rotationSide.hidden) {
             document.getElementById('rotationSideCount').innerText =
                 t('completion.multiplier', {value: rotationState.pendingRotations});
@@ -371,23 +376,37 @@ function updateNotificationsAndComboHud() {
             rotationSide.style.top = `${centreY}px`;
         }
 
-        // Thrust meter below the player, immediately above where trick
-        // notifications spawn (playerScreenPosition puts those about
-        // 11.5% of the height below centre). Offset enough that the bar
-        // never draws over the slab. Only while playing.
+        // Thrust meter below the player, with time (left end) and
+        // session score (right end) underneath it, immediately above
+        // where trick notifications spawn (playerScreenPosition puts
+        // those about 11.5% of the height below centre). Offset
+        // enough that the bar never draws over the slab. Only while
+        // playing, and each element only when the level switches it
+        // on.
         const thrustIndicator = document.getElementById('thrustIndicator');
         if (thrustIndicator) {
-            thrustIndicator.hidden = !gameState.gameRunning;
-            if (gameState.gameRunning) {
+            const showCluster = gameState.gameRunning &&
+                (hudElements.thrust || hudElements.time ||
+                    hudElements.score);
+            thrustIndicator.hidden = !showCluster;
+            if (showCluster) {
                 const halfWidth = 90;
                 thrustIndicator.style.left = `${Math.min(
                     gameArea.clientWidth - halfWidth,
                     Math.max(halfWidth, centreX)
                 )}px`;
                 thrustIndicator.style.top = `${Math.min(
-                    gameArea.clientHeight - 24,
+                    gameArea.clientHeight - 44,
                     Math.max(24, projected.y + 46)
                 )}px`;
+                document.getElementById('thrustBarContainer').hidden =
+                    !hudElements.thrust;
+                document.getElementById('hudStats').hidden =
+                    !(hudElements.time || hudElements.score);
+                document.getElementById('timeRemaining').hidden =
+                    !hudElements.time;
+                document.getElementById('playerScore').hidden =
+                    !hudElements.score;
             }
         }
     }
@@ -740,6 +759,7 @@ function resetLevel(startImmediately, options = {}) {
     gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
+    gameState.hudElements = levels.hudElementsForLevel(level);
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = 0;

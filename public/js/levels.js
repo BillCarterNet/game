@@ -85,6 +85,14 @@ const tutorialOne = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
+    // HUD elements switch on gradually through the tutorials
+    // (Bill, 30 Dec 2026): T1/T2 teach movement and thrust, so only
+    // the thrust meter shows; combo/rotations/notifications/time/
+    // score arrive with the lessons that explain them.
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: false, time: false, score: false,
+    },
     spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -129,6 +137,10 @@ const tutorialTwo = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: false, time: false, score: false,
+    },
     spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -392,6 +404,32 @@ function spawnDropForLevel(level, defaults) {
     };
 }
 
+// Which player-centred HUD elements a level shows (Bill, 30 Dec
+// 2026): thrust meter, combo, rotations, trick notifications, and
+// the time/score row under the thrust bar. Everything defaults on;
+// a level declares hudElements overrides to switch elements on
+// gradually through the tutorials. The resolved set is copied into
+// gameState.hudElements on level reset.
+const hudElementNames = [
+    'thrust', 'combo', 'rotations', 'notifications', 'time', 'score',
+];
+
+function hudElementsForLevel(level) {
+    const elements = {};
+    for (const name of hudElementNames) {
+        elements[name] = true;
+    }
+    const declared = level && level.hudElements;
+    if (declared && typeof declared === 'object') {
+        for (const name of hudElementNames) {
+            if (typeof declared[name] === 'boolean') {
+                elements[name] = declared[name];
+            }
+        }
+    }
+    return elements;
+}
+
 function validateLevelDefinition(level) {
     const errors = [];
     const add = (message) => errors.push(message);
@@ -494,6 +532,19 @@ function validateLevelDefinition(level) {
             add('spawnDrop must be false, true, or ' +
                 '{heightOffset, downwardVelocity} with non-negative ' +
                 'numbers when declared');
+        }
+    }
+
+    if (level.hudElements !== undefined) {
+        const declared = level.hudElements;
+        const valid = declared && typeof declared === 'object' &&
+            !Array.isArray(declared) &&
+            Object.entries(declared).every(([name, value]) =>
+                hudElementNames.includes(name) &&
+                typeof value === 'boolean');
+        if (!valid) {
+            add('hudElements must be an object of boolean ' +
+                hudElementNames.join('/') + ' flags when declared');
         }
     }
 
@@ -665,6 +716,7 @@ let levels = {
     derivedLevelLabel,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -704,4 +756,6 @@ export {
     derivedLevelLabel,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
+    hudElementNames,
 };

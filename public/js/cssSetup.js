@@ -1,4 +1,4 @@
-import {gameConfig} from './gameConfig.js?v=20261229-2341';
+import {gameConfig} from './gameConfig.js?v=20261230-1355';
 
 function addRule(selector, rule) {
 
@@ -64,15 +64,6 @@ function addTableClass() {
 
 }
 
-function addPlayerHud() {
-
-    addRule('#playerHud', 'top: 0;')
-    addRule('#playerHud', 'left: 0;')
-    addRule('#playerHud', 'width: 170px;')
-    addRule('#playerHud p', 'margin: 4px 0;')
-
-}
-
 function addMessageArea() {
 
     addRule('#messageArea', 'top: 7%;');
@@ -134,7 +125,6 @@ let cssSetup = {
         addGameArea();
         addHudClass();
         addTableClass();
-        addPlayerHud();
         addMessageArea();
         addDebugHud();
         addPlayerThrustBarContainer();

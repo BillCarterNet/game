@@ -202,16 +202,20 @@ would largely be taught through those tutorials.
     T1/T2 as a playtest default. Open: does challenge mode also restore the
     normal fall penalty, and can the player still choose the relaxed learning
     version for practice after unlocking?
-45. Player-centred HUD: Bill is considering removing the remaining top HUD
-    and placing the remaining time and score around the player, alongside the
-    existing combo display (left), rotations display (right), thrust meter
-    and trick notifications (below), so everything is available at a glance
-    without taking focus off the slab. Open: exact placement of score and
-    time (above the player is the obvious free space, but may occlude the
-    route ahead), whether the level name moves to the intro/menu only, how
-    low time is signalled (colour/pulse), readability in portrait with thumbs
-    on the controls, and whether score changes animate. Needs a prototype and
-    Bill's mobile playtest verdict.
+45. Player-centred HUD: implemented as a prototype 30 December 2026 at
+    Bill's direction. The top HUD (session score / level / time left) is
+    gone; remaining time sits under the left end of the thrust bar and
+    session score under the right end, in a slightly smaller font than the
+    combo/rotations text, alongside the existing combo display (left),
+    rotations display (right), thrust meter and trick notifications
+    (below). Time is white, scaling to red over the last
+    `gameConfig.hud.timeWarningSeconds` (15s playtest default). Per-level
+    `hudElements` switches (thrust/combo/rotations/notifications/time/
+    score, default all on, resolved into `gameState.hudElements`) let
+    elements arrive gradually through the tutorials; T1/T2 show only the
+    thrust meter. Still open: Bill's mobile playtest verdict on placement
+    and readability, whether score changes should animate, and abbreviating
+    large scores (23K) — Bill's thought for later, full numbers for now.
 46. Next level from the completion screen: Bill is considering loading the
     next level directly from the completion screen instead of returning to
     the main menu and pressing PLAY. Open: button set on the final screen

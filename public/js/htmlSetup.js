@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261229-2341';
-import { gameConfig } from './gameConfig.js?v=20261229-2341';
-import { buildLabel } from './buildInfo.js?v=20261229-2341';
-import { createRecordStore } from './records.js?v=20261229-2341';
-import { t } from './strings.js?v=20261229-2341';
+import { gameState } from './gameState.js?v=20261230-1355';
+import { gameConfig } from './gameConfig.js?v=20261230-1355';
+import { buildLabel } from './buildInfo.js?v=20261230-1355';
+import { createRecordStore } from './records.js?v=20261230-1355';
+import { t } from './strings.js?v=20261230-1355';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -32,51 +32,6 @@ function addDivToDiv(divIdToAddTo, divId, divClass) {
     targetDiv.appendChild(element);
 
 };
-
-function populatePlayerHud() {
-
-    const playerHud = document.getElementById('playerHud');
-
-    // The thrust meter is not in this HUD: it tracks the player on
-    // screen (see addHtml / updateNotificationsAndComboHud), where it
-    // is harder to miss while playing (Bill, 28 Dec 2026).
-
-    let scoreLabel = document.createElement('p');
-    scoreLabel.className = 'hudLabel hudStatLabel';
-    scoreLabel.setAttribute('id', 'playerScoreLabel');
-    scoreLabel.innerText = t('hud.sessionScore');
-    playerHud.appendChild(scoreLabel);
-
-    let score = document.createElement('p');
-    score.className = 'hudValue hudStatValue';
-    score.setAttribute('id', 'playerScore');
-    score.innerText = '0';
-    playerHud.appendChild(score);
-
-    let levelLabel = document.createElement('p');
-    levelLabel.className = 'hudLabel hudStatLabel';
-    levelLabel.innerText = t('hud.level');
-    playerHud.appendChild(levelLabel);
-
-    let level = document.createElement('p');
-    level.className = 'hudValue hudStatValue';
-    level.setAttribute('id', 'playerLevel');
-    level.innerText = gameState.selectedLevelId;
-    playerHud.appendChild(level);
-
-    let timeLabel = document.createElement('p');
-    timeLabel.className = 'hudLabel hudStatLabel';
-    timeLabel.innerText = t('hud.timeLeft');
-    playerHud.appendChild(timeLabel);
-
-    let time = document.createElement('p');
-    time.className = 'hudValue hudStatValue';
-    time.setAttribute('id', 'timeRemaining');
-    time.innerText = '75.0';
-    playerHud.appendChild(time);
-
-
-}
 
 function populateTouchControls() {
 
@@ -748,7 +703,6 @@ let htmlSetup = {
     addHtml: function() {
 
         addDivToBody('gameArea', 'gameArea');
-        addDivToDiv('gameArea', 'playerHud', 'hud');
         addDivToDiv('gameArea', 'debugHud', 'hud');
         addDivToDiv('gameArea', 'messageArea', 'hud');
         addDivToDiv('gameArea', 'touchControls', 'touchControls');
@@ -763,9 +717,10 @@ let htmlSetup = {
             '<div>' + t('hud.rotations') + '</div><div id="rotationSideCount">x0</div>' +
             '<div id="rotationSidePoints">0</div>';
         document.getElementById('rotationSide').hidden = true;
-        // Thrust meter tracking the player: below the player,
-        // immediately above the trick notifications. Positioned each
-        // frame in updateNotificationsAndComboHud; hidden outside play.
+        // Player-centred HUD tracking below the player: thrust meter
+        // with time/score underneath, immediately above the trick
+        // notifications. Positioned each frame in
+        // updateNotificationsAndComboHud; hidden outside play.
         addDivToDiv('gameArea', 'thrustIndicator', 'thrustIndicator');
         const thrustIndicator = document.getElementById('thrustIndicator');
         // No "Thrust" word on the indicator (Bill, 28 Dec 2026): the
@@ -776,6 +731,27 @@ let htmlSetup = {
         thrustBar.setAttribute('id', 'thrustBar');
         thrustBarContainer.appendChild(thrustBar);
         thrustIndicator.appendChild(thrustBarContainer);
+        // Time and session score under the thrust bar, time at the
+        // left end and score at the right end (Bill, 30 Dec 2026),
+        // replacing the old top HUD. No labels: position and context
+        // carry the meaning, like the unlabelled thrust bar. Each
+        // element can be switched off per level via hudElements.
+        const hudStats = document.createElement('div');
+        hudStats.setAttribute('id', 'hudStats');
+        hudStats.className = 'hudStats';
+        const hudTime = document.createElement('span');
+        hudTime.setAttribute('id', 'timeRemaining');
+        hudTime.className = 'hudTime';
+        hudTime.setAttribute('aria-label', t('hud.timeLeft'));
+        hudTime.innerText = '—';
+        hudStats.appendChild(hudTime);
+        const hudScore = document.createElement('span');
+        hudScore.setAttribute('id', 'playerScore');
+        hudScore.className = 'hudScore';
+        hudScore.setAttribute('aria-label', t('hud.sessionScore'));
+        hudScore.innerText = '0';
+        hudStats.appendChild(hudScore);
+        thrustIndicator.appendChild(hudStats);
         thrustIndicator.hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');
         addDivToDiv('gameArea', 'respawnMessage', 'respawnMessage');
@@ -845,7 +821,6 @@ let htmlSetup = {
             '<div class="loadingSpinner" aria-hidden="true"></div>' +
             '<div class="loadingText">' + t('loading.loading') + '</div></div>';
         document.body.appendChild(levelLoading);
-        populatePlayerHud();
         populateMessageArea();
         populateDebugArea();
         populateTouchControls();

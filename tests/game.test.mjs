@@ -22,6 +22,7 @@ import {
     validateLevelDefinition,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
 } from '../public/js/levels.js';
 import {
     createThrustState,
@@ -651,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 23:41 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261229.2341.v04');
+    assert.equal(label.badgeText, 'DEV · 30 Dec 13:55 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261230.1355.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1779,7 +1780,7 @@ test('title screen waits for Enter or tap, then main menu', async () => {
 });
 
 
-test('HUD score is whole and thrust meter tracks the player', () => {
+test('player-centred HUD: time/score under thrust bar, per-level switches', () => {
     const read = (path) => readFileSync(
         new URL(`../${path}`, import.meta.url), 'utf8');
     const hud = read('public/js/hud.js');
@@ -1794,7 +1795,47 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(!htmlSetup.includes('hudThrustMeter'));
     const code = read('public/js/code.js');
     assert.ok(code.includes("getElementById('thrustIndicator')"));
-    assert.ok(code.includes('thrustIndicator.hidden = !gameState.gameRunning'));
+    assert.ok(code.includes('thrustIndicator.hidden = !showCluster'));
+    // Top HUD gone (Bill, 30 Dec 2026): time at the left end of the
+    // thrust bar, session score at the right end, no level readout.
+    for (const source of [htmlSetup, code, read('public/js/cssSetup.js')]) {
+        assert.ok(!source.includes('playerHud'));
+    }
+    assert.ok(htmlSetup.includes("'hudStats'"));
+    assert.ok(htmlSetup.indexOf("'timeRemaining'") <
+        htmlSetup.indexOf("'playerScore'"));
+    assert.ok(!htmlSetup.includes('playerLevel'));
+    // Time scales white to red over the warning window.
+    assert.equal(gameConfig.hud.timeWarningSeconds, 15);
+    assert.ok(hud.includes('gameConfig.hud.timeWarningSeconds'));
+    assert.ok(hud.includes('rgb(255, ${greenBlue}, ${greenBlue})'));
+    // Per-level HUD element switches: defaults all on, T1/T2 thrust
+    // only, partial overrides merge, invalid declarations rejected.
+    assert.deepEqual(hudElementsForLevel(levelOne), {
+        thrust: true, combo: true, rotations: true,
+        notifications: true, time: true, score: true,
+    });
+    for (const tutorial of [tutorialOne, tutorialTwo]) {
+        assert.deepEqual(hudElementsForLevel(tutorial), {
+            thrust: true, combo: false, rotations: false,
+            notifications: false, time: false, score: false,
+        });
+    }
+    assert.equal(hudElementsForLevel(
+        {...levelOne, hudElements: {combo: false}}).combo, false);
+    assert.equal(hudElementsForLevel(
+        {...levelOne, hudElements: {combo: false}}).score, true);
+    assert.ok(validateLevelDefinition(
+        {...levelOne, hudElements: {bogus: true}}).some(
+        (error) => error.includes('hudElements')));
+    assert.ok(validateLevelDefinition(
+        {...levelOne, hudElements: {combo: 'yes'}}).some(
+        (error) => error.includes('hudElements')));
+    assert.ok(code.includes(
+        'gameState.hudElements = levels.hudElementsForLevel(level)'));
+    assert.ok(code.includes('hudElements.combo && state.comboActive'));
+    assert.ok(code.includes('!hudElements.rotations'));
+    assert.ok(code.includes('!hudElements.notifications'));
     // No "Thrust" word on the indicator, and both it and the trick
     // notifications sit clear below the slab (Bill, 28 Dec 2026).
     assert.ok(!htmlSetup.includes('thrustIndicatorLabel'));
@@ -1812,6 +1853,11 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     const thrustCss = css.slice(css.indexOf('.thrustIndicator #thrustBarContainer'));
     assert.ok(thrustCss.slice(0, 200).includes('height: 7px'));
     assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
+    // Time/score slightly smaller than combo/rotations text.
+    assert.ok(css.includes('.hudStats {'));
+    assert.ok(css.includes('font-size: 13px;'));
+    assert.ok(css.includes('font-size: 16px;'));
+    assert.ok(!css.includes('playerHud'));
     // Spawn drop: on level start only, per-level configurable
     // (Bill, 29 Dec 2026): tutorials off, defaults elsewhere, a
     // level may override height/velocity (e.g. a combo tutorial).

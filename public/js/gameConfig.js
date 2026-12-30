@@ -8,10 +8,10 @@ let gameConfig = {
         // v0.4 release prepared 29 Dec 2026.
         baseVersion: '0.4.0',
         baseRelease: 'v0.4',
-        dateLabel: '29 Dec',
-        timeLabel: '23:41',
-        dateCompact: '20261229',
-        timeCompact: '2341',
+        dateLabel: '30 Dec',
+        timeLabel: '13:55',
+        dateCompact: '20261230',
+        timeCompact: '1355',
         stepLabel: 'v0.4',
         stepCompact: 'v04',
 
@@ -119,6 +119,15 @@ let gameConfig = {
         goalCentreFalloffDistance: 4.5,
         goalAlignmentMaxPoints: 1000,
         goalAlignmentFalloffDegrees: 45,
+
+    },
+
+    hud: {
+
+        // The time readout under the thrust bar is white until this
+        // many seconds remain, then scales to red at zero (Bill,
+        // 30 Dec 2026). Playtest default.
+        timeWarningSeconds: 15,
 
     },
 

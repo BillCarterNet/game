@@ -1,32 +1,39 @@
-import { htmlSetup } from './htmlSetup.js?v=20261229-2341';
-import { cssSetup } from './cssSetup.js?v=20261229-2341';
-import { newPlayer } from './newPlayer.js?v=20261229-2341';
-import { gameState } from './gameState.js?v=20261229-2341';
-import { gameConfig } from './gameConfig.js?v=20261229-2341';
-import { t } from './strings.js?v=20261229-2341';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1355';
+import { cssSetup } from './cssSetup.js?v=20261230-1355';
+import { newPlayer } from './newPlayer.js?v=20261230-1355';
+import { gameState } from './gameState.js?v=20261230-1355';
+import { gameConfig } from './gameConfig.js?v=20261230-1355';
 
 let hud = {
 
     write: function() {
 
-        htmlSetup.writeHudValue('playerLevel', gameState.selectedLevelId);
-        // Score can be fractional internally (impact points, fall
-        // penalty percentage); always display a whole number.
+        // Session score at the right end of the thrust bar (Bill,
+        // 30 Dec 2026). Score can be fractional internally (impact
+        // points, fall penalty percentage); always display a whole
+        // number. Abbreviating large scores (23K) is a later thought;
+        // full numbers for now.
         htmlSetup.writeHudValue(
             'playerScore',
             Math.round(gameState.score).toLocaleString('en-GB')
         );
-        const scoreLabel = document.getElementById('playerScoreLabel');
-        if (scoreLabel) {
-            scoreLabel.innerText = gameState.levelComplete &&
-                (gameState.completionScreen || 1) > 1 ?
-                t('hud.totalScore') : t('hud.sessionScore');
-        }
+        // Remaining time at the left end: white, scaling to red as
+        // it approaches zero over the warning window.
+        const remaining = gameState.timeRemainingSeconds;
         htmlSetup.writeHudValue(
             'timeRemaining',
-            gameState.timeRemainingSeconds === null ? '—' :
-                Math.max(0, gameState.timeRemainingSeconds).toFixed(1)
+            remaining === null ? '—' :
+                Math.max(0, remaining).toFixed(1)
         );
+        const timeElement = document.getElementById('timeRemaining');
+        if (timeElement) {
+            const warning = gameConfig.hud.timeWarningSeconds;
+            const fraction = remaining === null ? 1 :
+                Math.min(1, Math.max(0, remaining / warning));
+            const greenBlue = Math.round(255 * fraction);
+            timeElement.style.color =
+                `rgb(255, ${greenBlue}, ${greenBlue})`;
+        }
         cssSetup.displayThrust(
             newPlayer.getThrust(),
             gameConfig.player.thrust.activationCost

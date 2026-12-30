@@ -27,6 +27,13 @@ let gameState = {
     levelLoading: false,
     score: 0,
     frame: 0,
+    // Which player-centred HUD elements are shown. Resolved from
+    // the level definition on reset (levels.hudElementsForLevel);
+    // defaults to everything on.
+    hudElements: {
+        thrust: true, combo: true, rotations: true,
+        notifications: true, time: true, score: true,
+    },
 
     gameTime: 0,
     gameTimeDelta: 0,

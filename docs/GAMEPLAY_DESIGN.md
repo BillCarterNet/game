@@ -735,6 +735,14 @@ are already safe if falling would lose them.
 
 ### Main score
 
+**Implemented (30 Dec 2026):** the HUD is fully player-centred. The old
+top HUD is gone; remaining time sits under the left end of the thrust bar
+(white, scaling to red over the last 15 seconds) and banked session score
+under the right end, slightly smaller than the combo/rotations text beside
+the player. Per-level `hudElements` switches let tutorials reveal elements
+gradually (T1/T2: thrust meter only). Abbreviating large scores (23K) is a
+later thought.
+
 **Proposal:**
 
 - Banked score remains visible independently of notifications.
