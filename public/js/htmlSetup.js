@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261230-1704';
-import { gameConfig } from './gameConfig.js?v=20261230-1704';
-import { buildLabel } from './buildInfo.js?v=20261230-1704';
-import { createRecordStore } from './records.js?v=20261230-1704';
-import { t } from './strings.js?v=20261230-1704';
+import { gameState } from './gameState.js?v=20261230-1713';
+import { gameConfig } from './gameConfig.js?v=20261230-1713';
+import { buildLabel } from './buildInfo.js?v=20261230-1713';
+import { createRecordStore } from './records.js?v=20261230-1713';
+import { t } from './strings.js?v=20261230-1713';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -376,6 +376,13 @@ function populateTuningControls(container) {
         window.dispatchEvent(new CustomEvent('block:teleport-goal'));
     });
     section.appendChild(teleportGoal);
+    const skipCheckpoint = document.createElement('button');
+    skipCheckpoint.type = 'button';
+    skipCheckpoint.innerText = 'Skip to next checkpoint';
+    skipCheckpoint.addEventListener('click', function() {
+        window.dispatchEvent(new CustomEvent('block:skip-checkpoint'));
+    });
+    section.appendChild(skipCheckpoint);
     container.appendChild(section);
 }
 
@@ -814,6 +821,17 @@ let htmlSetup = {
             });
             document.getElementById('gameArea')
                 .appendChild(teleportButton);
+            const skipButton = document.createElement('button');
+            skipButton.type = 'button';
+            skipButton.id = 'skipCheckpointButton';
+            skipButton.className = 'skipCheckpointButton';
+            skipButton.innerText = 'SKIP TO NEXT CHECKPOINT';
+            skipButton.addEventListener('click', function() {
+                window.dispatchEvent(
+                    new CustomEvent('block:skip-checkpoint'));
+            });
+            document.getElementById('gameArea')
+                .appendChild(skipButton);
             // Visible last-error readout for automated checks: an
             // exception that would otherwise only reach the console
             // (invisible to the browser agent) is shown on screen.

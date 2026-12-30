@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261230-1704';
-import { cssSetup } from './cssSetup.js?v=20261230-1704';
-import { keyPresses } from './keyPresses.js?v=20261230-1704';
-import { gameConfig } from './gameConfig.js?v=20261230-1704';
-import { levels } from './levels.js?v=20261230-1704';
-import { skybox } from './skybox.js?v=20261230-1704';
-import { newGround } from './newGround.js?v=20261230-1704';
-import { gameState } from './gameState.js?v=20261230-1704';
-import { debug } from './debug.js?v=20261230-1704';
-import { gameCamera } from './gameCamera.js?v=20261230-1704';
-import { hud } from './hud.js?v=20261230-1704';
-import { t } from './strings.js?v=20261230-1704';
-import { newPlayer } from './newPlayer.js?v=20261230-1704';
-import { eventHandlers } from './eventHandlers.js?v=20261230-1704';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1704';
-import { createScoringState } from './scoring.js?v=20261230-1704';
-import { createRotationTracker } from './rotation.js?v=20261230-1704';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1713';
+import { cssSetup } from './cssSetup.js?v=20261230-1713';
+import { keyPresses } from './keyPresses.js?v=20261230-1713';
+import { gameConfig } from './gameConfig.js?v=20261230-1713';
+import { levels } from './levels.js?v=20261230-1713';
+import { skybox } from './skybox.js?v=20261230-1713';
+import { newGround } from './newGround.js?v=20261230-1713';
+import { gameState } from './gameState.js?v=20261230-1713';
+import { debug } from './debug.js?v=20261230-1713';
+import { gameCamera } from './gameCamera.js?v=20261230-1713';
+import { hud } from './hud.js?v=20261230-1713';
+import { t } from './strings.js?v=20261230-1713';
+import { newPlayer } from './newPlayer.js?v=20261230-1713';
+import { eventHandlers } from './eventHandlers.js?v=20261230-1713';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1713';
+import { createScoringState } from './scoring.js?v=20261230-1713';
+import { createRotationTracker } from './rotation.js?v=20261230-1713';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261230-1704';
-import { createAwardTracker } from './awards.js?v=20261230-1704';
-import { createCheckpointTracker } from './checkpoints.js?v=20261230-1704';
-import { createRecordStore, validateLevel } from './records.js?v=20261230-1704';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1704';
-import { frontend } from './frontend.js?v=20261230-1704';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1704';
-import { createProgressionStore, nextLevelId } from './progression.js?v=20261230-1704';
-import { createAchievementStore } from './achievements.js?v=20261230-1704';
-import { createSettingsStore } from './settings.js?v=20261230-1704';
+} from './notifications.js?v=20261230-1713';
+import { createAwardTracker } from './awards.js?v=20261230-1713';
+import { createCheckpointTracker } from './checkpoints.js?v=20261230-1713';
+import { createRecordStore, validateLevel } from './records.js?v=20261230-1713';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1713';
+import { frontend } from './frontend.js?v=20261230-1713';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1713';
+import { createProgressionStore, nextLevelId } from './progression.js?v=20261230-1713';
+import { createAchievementStore } from './achievements.js?v=20261230-1713';
+import { createSettingsStore } from './settings.js?v=20261230-1713';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261230-1704';
+} from './loadingScreen.js?v=20261230-1713';
 
 // Set up page
 htmlSetup.addHtml();
@@ -561,6 +561,27 @@ window.addEventListener('block:teleport-goal', function() {
     if (!finish) return;
     newPlayer.reset(
         {x: finish.x, y: finish.top + 2, z: finish.z}, false);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
+});
+
+// Debug skip to next checkpoint (Bill, 30 Dec 2026): drop the slab
+// above the first unvisited checkpoint in level order, so its
+// trigger, scoring and respawn update all happen normally. Levels
+// may have several checkpoints (checkpoint tutorial, future levels):
+// each press advances to the next unvisited one, and once none are
+// missing a further press goes to the goal, so repeated presses walk
+// the whole level. Same surfaces as teleport-to-goal: desktop debug
+// Tuning tab and ?teleport=1.
+window.addEventListener('block:skip-checkpoint', function() {
+    if (!gameState.gameRunning) return;
+    const level = currentLevel();
+    const missingId = checkpoints.getState().missingIds[0];
+    const target = missingId ?
+        level.blocks.find((block) => block.id === missingId) :
+        level.blocks.find((block) => block.type === 'finish');
+    if (!target) return;
+    newPlayer.reset(
+        {x: target.x, y: target.top + 2, z: target.z}, false);
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
 });
 

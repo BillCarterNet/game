@@ -521,8 +521,8 @@ body {
     border-radius: 10px;
     cursor: pointer;
 }
-#completionBackButton { left: max(16px, env(safe-area-inset-left)); }
-#completionNextButton { right: max(16px, env(safe-area-inset-right)); }
+#completionBackButton, #gameOverRetryButton { left: max(16px, env(safe-area-inset-left)); }
+#completionNextButton, #gameOverMenuButton { right: max(16px, env(safe-area-inset-right)); }
 
 .completionNavButton[hidden] { display: none !important; }
 
@@ -836,7 +836,7 @@ div#messageArea.titleScreen h1 {
 }
 
 /* Debug teleport button, only in the DOM with ?teleport=1. */
-.teleportGoalButton {
+.teleportGoalButton, .skipCheckpointButton {
     position: absolute;
     top: 96px;
     right: 8px;
@@ -848,6 +848,8 @@ div#messageArea.titleScreen h1 {
     color: #fff;
     font-weight: 700;
 }
+
+.skipCheckpointButton { top: 148px; }
 
 /* Last-error readout, only in the DOM with ?teleport=1. */
 .debugErrorBox {

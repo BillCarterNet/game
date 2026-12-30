@@ -267,6 +267,8 @@ of Bill's acid tracks with 808/909-hit SFX.
   switches work, no ERROR box, populated HUD states checked
   explicitly. Passing tests alone do not prove the game starts.
 - Known issues stay noted, not silently fixed in passing: suspected
-  memory leak/stutters after long runs, game-over Retry possibly
-  covered in portrait, `npm audit` still to rerun before any
-  clean-audit claim.
+  memory leak/stutters after long runs, `npm audit` still to rerun
+  before any clean-audit claim. (Game-over Retry covered in
+  portrait was confirmed and fixed 30 December 2026 at Bill's
+  asking, alongside a skip-to-next-checkpoint debug button that
+  walks unvisited checkpoints in level order, then the goal.)
