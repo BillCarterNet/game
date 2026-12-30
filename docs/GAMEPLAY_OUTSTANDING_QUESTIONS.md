@@ -160,7 +160,10 @@ or mark it resolved here.
 ## Post-v0.4 ideas under discussion (30 December 2026)
 
 The following are proposals and open questions from Bill and Muse after the
-v0.4 release. None is settled or implemented yet. Bill's current loose plan is
+v0.4 release. None is settled or implemented yet, except item 45 (player-centred
+HUD, implemented 30 December 2026). `docs/POST_V04_IMPLEMENTATION_PLAN.md`
+turns items 43–47 into an ordered implementation plan with the decisions
+needed from Bill marked D1–D8. Bill's current loose plan is
 to build out more levels and block types, with more tutorials in parallel;
 explanations of combos, rotations, edge landings and the post-level screens
 would largely be taught through those tutorials.

@@ -139,5 +139,7 @@ future localisation. Debug text remains en-GB in code.
 - `docs/GAMEPLAY_IMPLEMENTATION_PLAN.md` — implementation steps and tracker.
 - `docs/GAMEPLAY_OUTSTANDING_QUESTIONS.md` — unresolved decisions.
 - `docs/FRONTEND_IMPLEMENTATION_PLAN.md` — front-end plan and status.
+- `docs/POST_V04_IMPLEMENTATION_PLAN.md` — ordered post-v0.4 steps
+  (from outstanding-questions items 43–47) and decisions needed.
 - `docs/LEVELS_AND_BLOCKS.md` — how to add levels and block types.
 - `docs/archive/` — historical snapshots, not current guidance.
