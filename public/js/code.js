@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261230-1407';
-import { cssSetup } from './cssSetup.js?v=20261230-1407';
-import { keyPresses } from './keyPresses.js?v=20261230-1407';
-import { gameConfig } from './gameConfig.js?v=20261230-1407';
-import { levels } from './levels.js?v=20261230-1407';
-import { skybox } from './skybox.js?v=20261230-1407';
-import { newGround } from './newGround.js?v=20261230-1407';
-import { gameState } from './gameState.js?v=20261230-1407';
-import { debug } from './debug.js?v=20261230-1407';
-import { gameCamera } from './gameCamera.js?v=20261230-1407';
-import { hud } from './hud.js?v=20261230-1407';
-import { t } from './strings.js?v=20261230-1407';
-import { newPlayer } from './newPlayer.js?v=20261230-1407';
-import { eventHandlers } from './eventHandlers.js?v=20261230-1407';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1407';
-import { createScoringState } from './scoring.js?v=20261230-1407';
-import { createRotationTracker } from './rotation.js?v=20261230-1407';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1415';
+import { cssSetup } from './cssSetup.js?v=20261230-1415';
+import { keyPresses } from './keyPresses.js?v=20261230-1415';
+import { gameConfig } from './gameConfig.js?v=20261230-1415';
+import { levels } from './levels.js?v=20261230-1415';
+import { skybox } from './skybox.js?v=20261230-1415';
+import { newGround } from './newGround.js?v=20261230-1415';
+import { gameState } from './gameState.js?v=20261230-1415';
+import { debug } from './debug.js?v=20261230-1415';
+import { gameCamera } from './gameCamera.js?v=20261230-1415';
+import { hud } from './hud.js?v=20261230-1415';
+import { t } from './strings.js?v=20261230-1415';
+import { newPlayer } from './newPlayer.js?v=20261230-1415';
+import { eventHandlers } from './eventHandlers.js?v=20261230-1415';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1415';
+import { createScoringState } from './scoring.js?v=20261230-1415';
+import { createRotationTracker } from './rotation.js?v=20261230-1415';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261230-1407';
-import { createAwardTracker } from './awards.js?v=20261230-1407';
-import { createCheckpointTracker } from './checkpoints.js?v=20261230-1407';
-import { createRecordStore, validateLevel } from './records.js?v=20261230-1407';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1407';
-import { frontend } from './frontend.js?v=20261230-1407';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1407';
-import { createProgressionStore } from './progression.js?v=20261230-1407';
-import { createAchievementStore } from './achievements.js?v=20261230-1407';
-import { createSettingsStore } from './settings.js?v=20261230-1407';
+} from './notifications.js?v=20261230-1415';
+import { createAwardTracker } from './awards.js?v=20261230-1415';
+import { createCheckpointTracker } from './checkpoints.js?v=20261230-1415';
+import { createRecordStore, validateLevel } from './records.js?v=20261230-1415';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1415';
+import { frontend } from './frontend.js?v=20261230-1415';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1415';
+import { createProgressionStore } from './progression.js?v=20261230-1415';
+import { createAchievementStore } from './achievements.js?v=20261230-1415';
+import { createSettingsStore } from './settings.js?v=20261230-1415';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261230-1407';
+} from './loadingScreen.js?v=20261230-1415';
 
 // Set up page
 htmlSetup.addHtml();
@@ -213,19 +213,57 @@ gameplayEvents.subscribe((event) => {
     }
 });
 
+// Screen-space bounding box of the slab, from its eight projected
+// corners. HUD elements around the player position against this, not
+// just the centre, so nothing draws over the block even when it is
+// diagonal/tumbling (Bill, 30 Dec 2026).
+function playerScreenBounds(width, height) {
+
+    const centre = newPlayer.getPosVector();
+    const quaternion = newPlayer.getRotQuaternion();
+    const half = {
+        x: gameConfig.player.dimensions.width / 2,
+        y: gameConfig.player.dimensions.height / 2,
+        z: gameConfig.player.dimensions.length / 2,
+    };
+    let left = Infinity, right = -Infinity;
+    let top = Infinity, bottom = -Infinity;
+    for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+            for (const sz of [-1, 1]) {
+                const corner = new THREE.Vector3(
+                    sx * half.x, sy * half.y, sz * half.z
+                ).applyQuaternion(quaternion).add(centre);
+                const projected = gameCamera.projectToScreen(
+                    corner, width, height);
+                left = Math.min(left, projected.x);
+                right = Math.max(right, projected.x);
+                top = Math.min(top, projected.y);
+                bottom = Math.max(bottom, projected.y);
+            }
+        }
+    }
+    return {left, right, top, bottom};
+
+}
+
 function playerScreenPosition() {
 
     const gameArea = document.getElementById('gameArea');
+    const width = gameArea.clientWidth || gameConfig.window.width;
+    const height = gameArea.clientHeight || gameConfig.window.height;
     const projected = gameCamera.projectToScreen(
-        newPlayer.getPosVector(),
-        gameArea.clientWidth || gameConfig.window.width,
-        gameArea.clientHeight || gameConfig.window.height
+        newPlayer.getPosVector(), width, height
     );
+    const bounds = playerScreenBounds(width, height);
     return {
         x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
-        // Notifications start underneath the player (below the thrust
-        // bar, clear of the slab itself) and drop away below it.
-        y: Math.min(0.9, Math.max(0.15, projected.normalizedY + 0.115)),
+        // Notifications start underneath the player, below the thrust
+        // cluster and clear of the slab itself even when diagonal,
+        // and drop away below it.
+        y: Math.min(0.9, Math.max(0.15,
+            projected.normalizedY + 0.135,
+            (bounds.bottom + 62) / height)),
     };
 
 }
@@ -327,6 +365,10 @@ function updateNotificationsAndComboHud() {
             gameArea.clientHeight || gameConfig.window.height
         );
         const centreX = projected.x;
+        const bounds = playerScreenBounds(
+            gameArea.clientWidth || gameConfig.window.width,
+            gameArea.clientHeight || gameConfig.window.height
+        );
         const centreY = Math.min(
             gameArea.clientHeight - 60,
             Math.max(60, projected.y)
@@ -358,7 +400,8 @@ function updateNotificationsAndComboHud() {
         } else {
             comboSide.hidden = true;
         }
-        comboSide.style.left = `${Math.max(4, centreX - 150)}px`;
+        comboSide.style.left = `${Math.max(4,
+            Math.min(centreX - 150, bounds.left - 84))}px`;
         comboSide.style.top = `${centreY}px`;
         comboSide.style.width = '76px';
 
@@ -371,18 +414,19 @@ function updateNotificationsAndComboHud() {
             document.getElementById('rotationSidePoints').innerText =
                 Math.round(rotationState.pendingBasePoints).toLocaleString('en-GB');
             rotationSide.style.left = `${Math.min(
-                gameArea.clientWidth - 84, centreX + 74
+                gameArea.clientWidth - 84,
+                Math.max(centreX + 74, bounds.right + 8)
             )}px`;
             rotationSide.style.top = `${centreY}px`;
         }
 
-        // Thrust meter below the player, with time (left end) and
-        // session score (right end) underneath it, immediately above
-        // where trick notifications spawn (playerScreenPosition puts
-        // those about 11.5% of the height below centre). Offset
-        // enough that the bar never draws over the slab. Only while
-        // playing, and each element only when the level switches it
-        // on.
+        // Thrust meter below the player, with session score (left
+        // end) and time (right end) underneath it, immediately above
+        // where trick notifications spawn. Shifted down a bit and
+        // kept below the slab's screen bounding box, so the bar
+        // never draws over the block even when it is diagonal
+        // (Bill, 30 Dec 2026). Only while playing, and each element
+        // only when the level switches it on.
         const thrustIndicator = document.getElementById('thrustIndicator');
         if (thrustIndicator) {
             const showCluster = gameState.gameRunning &&
@@ -397,7 +441,7 @@ function updateNotificationsAndComboHud() {
                 )}px`;
                 thrustIndicator.style.top = `${Math.min(
                     gameArea.clientHeight - 44,
-                    Math.max(24, projected.y + 46)
+                    Math.max(24, projected.y + 58, bounds.bottom + 12)
                 )}px`;
                 document.getElementById('thrustBarContainer').hidden =
                     !hudElements.thrust;

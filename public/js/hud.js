@@ -1,14 +1,14 @@
-import { htmlSetup } from './htmlSetup.js?v=20261230-1407';
-import { cssSetup } from './cssSetup.js?v=20261230-1407';
-import { newPlayer } from './newPlayer.js?v=20261230-1407';
-import { gameState } from './gameState.js?v=20261230-1407';
-import { gameConfig } from './gameConfig.js?v=20261230-1407';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1415';
+import { cssSetup } from './cssSetup.js?v=20261230-1415';
+import { newPlayer } from './newPlayer.js?v=20261230-1415';
+import { gameState } from './gameState.js?v=20261230-1415';
+import { gameConfig } from './gameConfig.js?v=20261230-1415';
 
 let hud = {
 
     write: function() {
 
-        // Session score at the right end of the thrust bar (Bill,
+        // Session score at the left end of the thrust bar (Bill,
         // 30 Dec 2026). Score can be fractional internally (impact
         // points, fall penalty percentage); always display a whole
         // number. Abbreviating large scores (23K) is a later thought;
@@ -17,7 +17,7 @@ let hud = {
             'playerScore',
             Math.round(gameState.score).toLocaleString('en-GB')
         );
-        // Remaining time at the left end: white, scaling to red as
+        // Remaining time at the right end: white, scaling to red as
         // it approaches zero over the warning window.
         const remaining = gameState.timeRemainingSeconds;
         htmlSetup.writeHudValue(

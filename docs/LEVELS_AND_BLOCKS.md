@@ -49,9 +49,9 @@ Each level needs:
   shows: `{thrust, combo, rotations, notifications, time, score}` booleans,
   defaulting to all on. Tutorials switch elements on gradually as they are
   taught (T1/T2 declare everything except `thrust` off, Bill 30 Dec 2026);
-  the resolved set lives in `gameState.hudElements` during play. Time sits
-  under the left end of the thrust bar (white scaling to red over
-  `gameConfig.hud.timeWarningSeconds`), session score under the right end.
+  the resolved set lives in `gameState.hudElements` during play. Session score sits
+  under the left end of the thrust bar, time under the right end
+  (white scaling to red over `gameConfig.hud.timeWarningSeconds`).
 - `completion` — compositional criteria, no level-type field:
   `{requiresGoal, minimumScore, minimumCombo, requiredEvents}`. Every
   declared criterion must be met for the run to count (unlock next level

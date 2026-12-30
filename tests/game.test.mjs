@@ -652,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 30 Dec 14:07 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261230.1407.v04');
+    assert.equal(label.badgeText, 'DEV · 30 Dec 14:15 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261230.1415.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1796,14 +1796,15 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     const code = read('public/js/code.js');
     assert.ok(code.includes("getElementById('thrustIndicator')"));
     assert.ok(code.includes('thrustIndicator.hidden = !showCluster'));
-    // Top HUD gone (Bill, 30 Dec 2026): time at the left end of the
-    // thrust bar, session score at the right end, no level readout.
+    // Top HUD gone (Bill, 30 Dec 2026): session score at the left
+    // end of the thrust bar, time at the right end (swapped so a red
+    // bar is not misread as the time), no level readout.
     for (const source of [htmlSetup, code, read('public/js/cssSetup.js')]) {
         assert.ok(!source.includes('playerHud'));
     }
     assert.ok(htmlSetup.includes("'hudStats'"));
-    assert.ok(htmlSetup.indexOf("'timeRemaining'") <
-        htmlSetup.indexOf("'playerScore'"));
+    assert.ok(htmlSetup.indexOf("'playerScore'") <
+        htmlSetup.indexOf("'timeRemaining'"));
     assert.ok(!htmlSetup.includes('playerLevel'));
     // Time scales white to red over the warning window.
     assert.equal(gameConfig.hud.timeWarningSeconds, 15);
@@ -1839,8 +1840,15 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     // No "Thrust" word on the indicator, and both it and the trick
     // notifications sit clear below the slab (Bill, 28 Dec 2026).
     assert.ok(!htmlSetup.includes('thrustIndicatorLabel'));
-    assert.ok(code.includes('projected.y + 46'));
-    assert.ok(code.includes('projected.normalizedY + 0.115'));
+    assert.ok(code.includes('projected.y + 58'));
+    assert.ok(code.includes('projected.normalizedY + 0.135'));
+    // Nothing draws over the slab, even diagonal: HUD positions
+    // against the slab's projected corner bounding box.
+    assert.ok(code.includes('function playerScreenBounds('));
+    assert.ok(code.includes('bounds.bottom + 12'));
+    assert.ok(code.includes('bounds.bottom + 62'));
+    assert.ok(code.includes('bounds.left - 84'));
+    assert.ok(code.includes('bounds.right + 8'));
     // Tick segments are even: six taps at cost 16 means 100/6% each,
     // not 16% segments plus a narrow remainder notch.
     const cssSetup = read('public/js/cssSetup.js');

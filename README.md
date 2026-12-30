@@ -34,8 +34,9 @@ thrust cannot engage at all below one activation charge. The meter
 regenerates slowly in the air and faster in contact with a block, so
 landing is also refuelling. The HUD is player-centred: the thrust meter
 tracks below the player on screen, immediately above the trick
-notifications, with remaining time under its left end (white, scaling
-to red in the last 15 seconds) and session score under its right end;
+notifications, with session score under its left end and remaining time under
+its right end (white, scaling to red in the last 15 seconds; swapped
+so a red bar is not misread as the time);
 combo and pending rotations sit beside the player. There is no top HUD.
 Levels can switch individual HUD elements off (`hudElements` in the
 level definition) so they arrive gradually through the tutorials —

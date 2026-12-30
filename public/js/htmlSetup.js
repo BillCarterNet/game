@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261230-1407';
-import { gameConfig } from './gameConfig.js?v=20261230-1407';
-import { buildLabel } from './buildInfo.js?v=20261230-1407';
-import { createRecordStore } from './records.js?v=20261230-1407';
-import { t } from './strings.js?v=20261230-1407';
+import { gameState } from './gameState.js?v=20261230-1415';
+import { gameConfig } from './gameConfig.js?v=20261230-1415';
+import { buildLabel } from './buildInfo.js?v=20261230-1415';
+import { createRecordStore } from './records.js?v=20261230-1415';
+import { t } from './strings.js?v=20261230-1415';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -731,26 +731,27 @@ let htmlSetup = {
         thrustBar.setAttribute('id', 'thrustBar');
         thrustBarContainer.appendChild(thrustBar);
         thrustIndicator.appendChild(thrustBarContainer);
-        // Time and session score under the thrust bar, time at the
-        // left end and score at the right end (Bill, 30 Dec 2026),
-        // replacing the old top HUD. No labels: position and context
-        // carry the meaning, like the unlabelled thrust bar. Each
-        // element can be switched off per level via hudElements.
+        // Session score and time under the thrust bar, score at the
+        // left end and time at the right end (swapped at Bill's
+        // asking, 30 Dec 2026: a red thrust bar above the time was
+        // easy to misread as the time). No labels: position and
+        // context carry the meaning, like the unlabelled thrust bar.
+        // Each element can be switched off per level via hudElements.
         const hudStats = document.createElement('div');
         hudStats.setAttribute('id', 'hudStats');
         hudStats.className = 'hudStats';
-        const hudTime = document.createElement('span');
-        hudTime.setAttribute('id', 'timeRemaining');
-        hudTime.className = 'hudTime';
-        hudTime.setAttribute('aria-label', t('hud.timeLeft'));
-        hudTime.innerText = '—';
-        hudStats.appendChild(hudTime);
         const hudScore = document.createElement('span');
         hudScore.setAttribute('id', 'playerScore');
         hudScore.className = 'hudScore';
         hudScore.setAttribute('aria-label', t('hud.sessionScore'));
         hudScore.innerText = '0';
         hudStats.appendChild(hudScore);
+        const hudTime = document.createElement('span');
+        hudTime.setAttribute('id', 'timeRemaining');
+        hudTime.className = 'hudTime';
+        hudTime.setAttribute('aria-label', t('hud.timeLeft'));
+        hudTime.innerText = '—';
+        hudStats.appendChild(hudTime);
         thrustIndicator.appendChild(hudStats);
         thrustIndicator.hidden = true;
         addDivToDiv('gameArea', 'notifications', 'notifications');

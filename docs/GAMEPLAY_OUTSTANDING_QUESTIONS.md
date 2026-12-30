@@ -204,8 +204,9 @@ would largely be taught through those tutorials.
     version for practice after unlocking?
 45. Player-centred HUD: implemented as a prototype 30 December 2026 at
     Bill's direction. The top HUD (session score / level / time left) is
-    gone; remaining time sits under the left end of the thrust bar and
-    session score under the right end, in a slightly smaller font than the
+    gone; session score sits under the left end of the thrust bar and
+    remaining time under the right end (swapped later that day so a red
+    bar is not misread as the time), in a slightly smaller font than the
     combo/rotations text, alongside the existing combo display (left),
     rotations display (right), thrust meter and trick notifications
     (below). Time is white, scaling to red over the last
