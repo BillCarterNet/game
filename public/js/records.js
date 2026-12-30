@@ -1,6 +1,6 @@
 // Per-level/per-version records (Step 9), local storage only for now.
 
-import {completionCriteria, completionMode} from './levels.js?v=20261230-1415';
+import {completionCriteria, completionMode} from './levels.js?v=20261230-1704';
 
 function recordKey(levelNumber, levelVersion) {
     return `block.records.level${levelNumber}.v${levelVersion}`;

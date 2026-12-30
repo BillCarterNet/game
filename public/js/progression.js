@@ -53,13 +53,15 @@ function unlockRequirement(level, catalogue) {
     return null;
 }
 
+// "Next" follows catalogue order across categories (Bill, 30 Dec
+// 2026, plan Step 1/D5): last tutorial -> E1, last Easy -> M1 when it
+// exists. The catalogue is authored in play order, so this is simply
+// the following entry; whether it is unlocked is the caller's check.
 function nextLevelId(level, catalogue) {
     if (!level) return null;
-    const sameCategory = bySequence(
-        catalogue.filter((item) => item.category === level.category));
-    const index = sameCategory.findIndex((item) => item.id === level.id);
-    return index >= 0 && index + 1 < sameCategory.length ?
-        sameCategory[index + 1].id : null;
+    const index = catalogue.findIndex((item) => item.id === level.id);
+    return index >= 0 && index + 1 < catalogue.length ?
+        catalogue[index + 1].id : null;
 }
 
 function normaliseState(value, catalogue) {

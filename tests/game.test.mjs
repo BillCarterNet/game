@@ -652,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 30 Dec 14:15 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261230.1415.v04');
+    assert.equal(label.badgeText, 'DEV · 30 Dec 17:04 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261230.1704.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1438,6 +1438,10 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     assert.equal(unlocked('H1', ['E1', 'E2', 'M1']), false);
     assert.equal(unlocked('H1', ['E1', 'E2', 'M1', 'M2']), true);
     assert.equal(nextLevelId(fakeCatalogue[2], fakeCatalogue), 'E2');
+    // Next follows catalogue order across categories (plan Step 1/D5).
+    assert.equal(nextLevelId(fakeCatalogue[1], fakeCatalogue), 'E1');
+    assert.equal(nextLevelId(fakeCatalogue[3], fakeCatalogue), 'M1');
+    assert.equal(nextLevelId(fakeCatalogue[6], fakeCatalogue), null);
 
     const data = new Map();
     const storage = {

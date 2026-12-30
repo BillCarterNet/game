@@ -174,6 +174,9 @@ export const strings = {
         totalScore: 'Total score',
         seconds: '{value}s',
         multiplier: 'x{value}',
+        nextLevel: 'Next Level',
+        replay: 'Replay',
+        mainMenu: 'Main Menu',
     },
     records: {
         record: 'Record',

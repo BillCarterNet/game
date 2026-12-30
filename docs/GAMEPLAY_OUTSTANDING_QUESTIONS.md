@@ -228,7 +228,9 @@ would largely be taught through those tutorials.
     thrust meter. Still open: Bill's mobile playtest verdict on placement
     and readability, whether score changes should animate, and abbreviating
     large scores (23K) — Bill's thought for later, full numbers for now.
-46. Next level from the completion screen: Bill is considering loading the
+46. Next level from the completion screen: IMPLEMENTED 30 December 2026
+    (plan Step 1, badge DEV · 30 Dec 17:04 · v0.4); Bill's playtest
+    verdict pending. Bill was considering loading the
     next level directly from the completion screen instead of returning to
     the main menu and pressing PLAY. DECIDED 30 December 2026 (plan D5) for
     a first implementation, to be fleshed out in playtesting: Next Level

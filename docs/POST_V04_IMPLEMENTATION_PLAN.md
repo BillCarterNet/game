@@ -96,7 +96,15 @@ changes feel, difficulty or readability.
   (Step 2a below) until slippery/bouncy get their own introduction
   level(s).
 
-## Step 1 — Next level from the completion screen (item 46)
+## Step 1 — Next level from the completion screen (item 46) — DONE
+
+Implemented 30 December 2026 at Bill's go-ahead, badge
+`DEV · 30 Dec 17:04 · v0.4`, tests 55/55. Final completion screen:
+Next Level (primary, only when the next catalogue level exists and
+is unlocked), Replay (intro screens show again, like Retry) and
+Main Menu inside the panel; Back still pages to screen 2;
+Enter/Space on the final screen takes the primary action. Bill's
+playtest verdict pending; D5 may be fleshed out from it.
 
 Small, independent, and it makes every later step's flow better
 (T1 → T2 → E1 without menu trips once tutorials are mandatory), so it

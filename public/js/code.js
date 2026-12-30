@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261230-1415';
-import { cssSetup } from './cssSetup.js?v=20261230-1415';
-import { keyPresses } from './keyPresses.js?v=20261230-1415';
-import { gameConfig } from './gameConfig.js?v=20261230-1415';
-import { levels } from './levels.js?v=20261230-1415';
-import { skybox } from './skybox.js?v=20261230-1415';
-import { newGround } from './newGround.js?v=20261230-1415';
-import { gameState } from './gameState.js?v=20261230-1415';
-import { debug } from './debug.js?v=20261230-1415';
-import { gameCamera } from './gameCamera.js?v=20261230-1415';
-import { hud } from './hud.js?v=20261230-1415';
-import { t } from './strings.js?v=20261230-1415';
-import { newPlayer } from './newPlayer.js?v=20261230-1415';
-import { eventHandlers } from './eventHandlers.js?v=20261230-1415';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1415';
-import { createScoringState } from './scoring.js?v=20261230-1415';
-import { createRotationTracker } from './rotation.js?v=20261230-1415';
+import { htmlSetup } from './htmlSetup.js?v=20261230-1704';
+import { cssSetup } from './cssSetup.js?v=20261230-1704';
+import { keyPresses } from './keyPresses.js?v=20261230-1704';
+import { gameConfig } from './gameConfig.js?v=20261230-1704';
+import { levels } from './levels.js?v=20261230-1704';
+import { skybox } from './skybox.js?v=20261230-1704';
+import { newGround } from './newGround.js?v=20261230-1704';
+import { gameState } from './gameState.js?v=20261230-1704';
+import { debug } from './debug.js?v=20261230-1704';
+import { gameCamera } from './gameCamera.js?v=20261230-1704';
+import { hud } from './hud.js?v=20261230-1704';
+import { t } from './strings.js?v=20261230-1704';
+import { newPlayer } from './newPlayer.js?v=20261230-1704';
+import { eventHandlers } from './eventHandlers.js?v=20261230-1704';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261230-1704';
+import { createScoringState } from './scoring.js?v=20261230-1704';
+import { createRotationTracker } from './rotation.js?v=20261230-1704';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261230-1415';
-import { createAwardTracker } from './awards.js?v=20261230-1415';
-import { createCheckpointTracker } from './checkpoints.js?v=20261230-1415';
-import { createRecordStore, validateLevel } from './records.js?v=20261230-1415';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1415';
-import { frontend } from './frontend.js?v=20261230-1415';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1415';
-import { createProgressionStore } from './progression.js?v=20261230-1415';
-import { createAchievementStore } from './achievements.js?v=20261230-1415';
-import { createSettingsStore } from './settings.js?v=20261230-1415';
+} from './notifications.js?v=20261230-1704';
+import { createAwardTracker } from './awards.js?v=20261230-1704';
+import { createCheckpointTracker } from './checkpoints.js?v=20261230-1704';
+import { createRecordStore, validateLevel } from './records.js?v=20261230-1704';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261230-1704';
+import { frontend } from './frontend.js?v=20261230-1704';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261230-1704';
+import { createProgressionStore, nextLevelId } from './progression.js?v=20261230-1704';
+import { createAchievementStore } from './achievements.js?v=20261230-1704';
+import { createSettingsStore } from './settings.js?v=20261230-1704';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261230-1415';
+} from './loadingScreen.js?v=20261230-1704';
 
 // Set up page
 htmlSetup.addHtml();
@@ -759,6 +759,41 @@ function recordCountedCompletion(level, result) {
 
 }
 
+// Next level for the final completion screen (Bill, 30 Dec 2026,
+// plan Step 1/D5): catalogue order across categories, offered only
+// when that level exists and is unlocked for this player — so a run
+// that did not meet all criteria (next level still locked) and the
+// final catalogue level both get no Next Level button.
+function refreshCompletionNextLevel(level) {
+
+    const catalogue = levels.listLevels();
+    const nextId = nextLevelId(level, catalogue);
+    const next = nextId ? levels.getLevelById(nextId) : null;
+    gameState.completionNextLevelId =
+        next && progressionStore.isUnlocked(next) ? next.id : null;
+
+}
+
+function handleCompletionAction(action) {
+
+    if (action === 'nextLevel' && gameState.completionNextLevelId) {
+        if (progressionStore.selectLevel(
+                gameState.completionNextLevelId)) {
+            gameState.selectedLevelId = gameState.completionNextLevelId;
+            // Loading cover + intro screens run as normal.
+            launchSelectedLevel();
+            return;
+        }
+    }
+    if (action === 'replay') {
+        // Like Retry: intro screens show again.
+        resetLevel(true);
+        return;
+    }
+    showMainMenu();
+
+}
+
 function resetLevel(startImmediately, options = {}) {
 
     loadSelectedLevel();
@@ -807,6 +842,8 @@ function resetLevel(startImmediately, options = {}) {
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = 0;
+    gameState.completionNextLevelId = null;
+    gameState.completionAction = null;
     gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
@@ -1010,6 +1047,7 @@ function finishLevel() {
     gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
     recordCountedCompletion(currentLevel(), result);
+    refreshCompletionNextLevel(currentLevel());
     gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
     gameState.screen = 'levelComplete';
@@ -1048,6 +1086,7 @@ function timeOut() {
         gameState.newRecords = stored.newRecords;
     gameState.newRecordFields = stored.newRecordFields || [];
         recordCountedCompletion(level, result);
+        refreshCompletionNextLevel(level);
         gameState.levelComplete = true;
         gameState.pausePhysics = true;
         gameState.phase = 'levelComplete';
@@ -1286,8 +1325,24 @@ let renderFrame = function () {
                 gameState.completionScreen =
                     (gameState.completionScreen || 1) + 1;
             } else {
-                showMainMenu();
+                // Enter/Space on the final screen takes the primary
+                // action: Next Level when offered, else Main Menu.
+                handleCompletionAction(gameState.completionNextLevelId ?
+                    'nextLevel' : 'mainMenu');
             }
+        }
+    }
+
+    if (gameState.completionAction) {
+        const action = gameState.completionAction;
+        gameState.completionAction = null;
+        // Same input guard as completion navigation, so a held
+        // THRUST/Enter cannot click through into the next level.
+        if (gameState.levelComplete &&
+            (gameState.completionScreen || 1) === 3 &&
+            performance.now() >= (gameState.completionNavReadyAt || 0)) {
+            gameState.completionNavReadyAt = performance.now() + 350;
+            handleCompletionAction(action);
         }
     }
 

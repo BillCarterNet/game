@@ -526,6 +526,26 @@ body {
 
 .completionNavButton[hidden] { display: none !important; }
 
+/* Final completion screen actions (plan Step 1/D5): Next Level
+   primary on its own row, Replay/Main Menu beneath. */
+.completionActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+.completionActions[hidden] { display: none !important; }
+.completionActionButton {
+    flex: 1 1 40%;
+    padding: 12px 16px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.completionActionPrimary { flex-basis: 100%; }
+.completionActionButton[hidden] { display: none !important; }
+
 
 .breakdownRow {
     display: grid;

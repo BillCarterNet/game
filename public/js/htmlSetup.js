@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261230-1415';
-import { gameConfig } from './gameConfig.js?v=20261230-1415';
-import { buildLabel } from './buildInfo.js?v=20261230-1415';
-import { createRecordStore } from './records.js?v=20261230-1415';
-import { t } from './strings.js?v=20261230-1415';
+import { gameState } from './gameState.js?v=20261230-1704';
+import { gameConfig } from './gameConfig.js?v=20261230-1704';
+import { buildLabel } from './buildInfo.js?v=20261230-1704';
+import { createRecordStore } from './records.js?v=20261230-1704';
+import { t } from './strings.js?v=20261230-1704';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -72,6 +72,33 @@ function populateMessageArea() {
   let p = document.createElement('p');
   p.setAttribute('id', 'messageAreaP');
   messageArea.appendChild(p);
+
+  // Final completion screen actions (Bill, 30 Dec 2026, plan Step
+  // 1/D5): Next Level (primary, only when the next level exists and
+  // is unlocked), Replay and Main Menu, inside the panel. Back/Next
+  // below the panel still page through the three screens.
+  const completionActions = document.createElement('div');
+  completionActions.setAttribute('id', 'completionActions');
+  completionActions.className = 'completionActions';
+  completionActions.hidden = true;
+  for (const [id, labelKey, action] of [
+      ['completionNextLevelButton', 'completion.nextLevel', 'nextLevel'],
+      ['completionReplayButton', 'completion.replay', 'replay'],
+      ['completionMenuButton', 'completion.mainMenu', 'mainMenu'],
+  ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.id = id;
+      button.className = 'completionActionButton' +
+          (action === 'nextLevel' ? ' completionActionPrimary' : '');
+      button.innerText = t(labelKey);
+      button.addEventListener('click', function(event) {
+          event.stopPropagation();
+          gameState.completionAction = action;
+      });
+      completionActions.appendChild(button);
+  }
+  messageArea.appendChild(completionActions);
 
   const gameArea = document.getElementById('gameArea');
   for (const [id, label, nav] of [
@@ -488,6 +515,8 @@ function writePlayerArea(state) {
     let text = '';
     document.getElementById('messageArea').classList.remove('titleScreen');
     if (state !== 'levelComplete') {
+        const actions = document.getElementById('completionActions');
+        if (actions) actions.hidden = true;
         for (const id of ['completionBackButton', 'completionNextButton',
             'gameOverRetryButton', 'gameOverMenuButton']) {
             const button = document.getElementById(id);
@@ -587,8 +616,17 @@ function writePlayerArea(state) {
             const next = document.getElementById('completionNextButton');
             if (back) back.hidden = screen === 1;
             if (next) {
-                next.hidden = false;
-                next.innerText = screen === 3 ? t('controls.end') : t('controls.next');
+                next.hidden = screen === 3;
+                next.innerText = t('controls.next');
+            }
+            const actions = document.getElementById('completionActions');
+            if (actions) {
+                actions.hidden = screen !== 3;
+                const nextLevel = document.getElementById(
+                    'completionNextLevelButton');
+                if (nextLevel) {
+                    nextLevel.hidden = !gameState.completionNextLevelId;
+                }
             }
             break;
         }
