@@ -221,3 +221,32 @@ would largely be taught through those tutorials.
     were not all met, whether the next level's intro screens and loading
     cover run as normal, and input guards so a held THRUST/Enter cannot click
     through into the next level.
+47. Tutorial curriculum (Bill's loose plan, 30 December 2026): after T1
+    Thrusting Across and T2 Thrusting Up, the next tutorials might be, in
+    Bill's initial order:
+    - Goal rotation and placement scoring: just a start stand and an end
+      block very close together, teaching the stationary-inside-the-edges
+      completion rule and the goal centre/alignment bonuses.
+    - Checkpoint scoring: start, end and three or four other blocks that are
+      all checkpoints. Bill also floated awarding checkpoint score based on
+      angular momentum; current scoring is base + centre separation + overall
+      speed, so an angular-momentum term would be a new mechanic, not just a
+      tutorial for the existing one.
+    - Edge touching explained. Terminology to settle: the current scoring
+      system has face touches (top/side/underneath, all-six-faces bonus), not
+      literal edge touches, so this may mean face touching.
+    - Combos explained (the per-level spawnDrop setting can stage the opening
+      impact for this).
+    - Rotations explained, and their relation to combos.
+    - Edge landings explained. Bill is not sure the current detection is
+      100% right, so detection/tuning verification may need to come before or
+      alongside teaching it.
+    - Then a tutorial for each block type.
+    Muse's ordering note: combos are the umbrella system that checkpoint,
+    face-touch, rotation and edge-landing points feed into, so teaching
+    combos before those categories may read better than Bill's initial order;
+    and block-type tutorials (slippery/bouncy already in E3, moving in E4)
+    may need to sit just before the first level that uses the type rather
+    than after every scoring tutorial, especially if any tutorials become
+    mandatory (item 43). Each tutorial also needs a completion criterion
+    based on performing the taught event, not only reaching the goal.
