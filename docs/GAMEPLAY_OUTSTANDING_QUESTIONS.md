@@ -287,3 +287,8 @@ would largely be taught through those tutorials.
     Idea only, not designed or scheduled; recorded in
     `docs/POST_V04_IMPLEMENTATION_PLAN.md` (parallel track) with the
     open design questions.
+
+49. Keyboard mapping for menus (Bill, 31 December 2026): revisit
+    keyboard mapping for the new vertical-stack menus later,
+    including a keyboard mapping on the level select screen.
+    Recorded in `docs/POST_V04_IMPLEMENTATION_PLAN.md` (Later).

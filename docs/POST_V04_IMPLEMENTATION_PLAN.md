@@ -289,6 +289,16 @@ through on resume, and whether Restart shows intro screens (Retry
 does; R quick-restart does not). R already quick-restarts on
 desktop, so the gap is mainly mobile.
 
+## Later — keyboard mapping for menus (Bill, 31 December 2026)
+
+The vertical-stack menus work well; revisit keyboard mapping for
+them later, including a keyboard mapping on the level select
+screen. Open when designed: arrow/WASD navigation and focus
+highlight in the stack and level select, Enter/Space activation
+consistent with the completion screens' primary action, Escape/Back
+behaviour per screen, and no clash with gameplay keys (thrust on
+Space, R quick-restart) or held-key click-through between screens.
+
 ## Standing checks for every step
 
 - Player-facing text in `public/js/strings.js`; debug text hard-coded
