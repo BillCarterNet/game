@@ -3,7 +3,7 @@
 // by unload(), so switching levels (or reloading the same level) does not
 // leak geometries, materials or textures.
 
-import { levels } from './levels.js?v=20261231-1121';
+import { levels } from './levels.js?v=20261231-1130';
 
 // Material slots are BoxGeometry [px, nx, py, ny, pz, nz], so the
 // face names map ft=px, bk=nx, up=py, dn=ny, rt=pz, lf=nz — the

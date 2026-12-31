@@ -2,40 +2,40 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261231-1121';
-import { cssSetup } from './cssSetup.js?v=20261231-1121';
-import { keyPresses } from './keyPresses.js?v=20261231-1121';
-import { gameConfig } from './gameConfig.js?v=20261231-1121';
-import { levels } from './levels.js?v=20261231-1121';
-import { skybox } from './skybox.js?v=20261231-1121';
-import { newGround } from './newGround.js?v=20261231-1121';
-import { gameState } from './gameState.js?v=20261231-1121';
-import { debug } from './debug.js?v=20261231-1121';
-import { gameCamera } from './gameCamera.js?v=20261231-1121';
-import { hud } from './hud.js?v=20261231-1121';
-import { t } from './strings.js?v=20261231-1121';
-import { newPlayer } from './newPlayer.js?v=20261231-1121';
-import { eventHandlers } from './eventHandlers.js?v=20261231-1121';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261231-1121';
-import { createScoringState } from './scoring.js?v=20261231-1121';
-import { createRotationTracker } from './rotation.js?v=20261231-1121';
+import { htmlSetup } from './htmlSetup.js?v=20261231-1130';
+import { cssSetup } from './cssSetup.js?v=20261231-1130';
+import { keyPresses } from './keyPresses.js?v=20261231-1130';
+import { gameConfig } from './gameConfig.js?v=20261231-1130';
+import { levels } from './levels.js?v=20261231-1130';
+import { skybox } from './skybox.js?v=20261231-1130';
+import { newGround } from './newGround.js?v=20261231-1130';
+import { gameState } from './gameState.js?v=20261231-1130';
+import { debug } from './debug.js?v=20261231-1130';
+import { gameCamera } from './gameCamera.js?v=20261231-1130';
+import { hud } from './hud.js?v=20261231-1130';
+import { t } from './strings.js?v=20261231-1130';
+import { newPlayer } from './newPlayer.js?v=20261231-1130';
+import { eventHandlers } from './eventHandlers.js?v=20261231-1130';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20261231-1130';
+import { createScoringState } from './scoring.js?v=20261231-1130';
+import { createRotationTracker } from './rotation.js?v=20261231-1130';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261231-1121';
-import { createAwardTracker } from './awards.js?v=20261231-1121';
-import { createCheckpointTracker } from './checkpoints.js?v=20261231-1121';
-import { createRecordStore, validateLevel } from './records.js?v=20261231-1121';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261231-1121';
-import { frontend } from './frontend.js?v=20261231-1121';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261231-1121';
-import { createProgressionStore, nextLevelId } from './progression.js?v=20261231-1121';
-import { createAchievementStore } from './achievements.js?v=20261231-1121';
-import { createSettingsStore } from './settings.js?v=20261231-1121';
+} from './notifications.js?v=20261231-1130';
+import { createAwardTracker } from './awards.js?v=20261231-1130';
+import { createCheckpointTracker } from './checkpoints.js?v=20261231-1130';
+import { createRecordStore, validateLevel } from './records.js?v=20261231-1130';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261231-1130';
+import { frontend } from './frontend.js?v=20261231-1130';
+import { isFrontendScreen, transition } from './frontendState.js?v=20261231-1130';
+import { createProgressionStore, nextLevelId } from './progression.js?v=20261231-1130';
+import { createAchievementStore } from './achievements.js?v=20261231-1130';
+import { createSettingsStore } from './settings.js?v=20261231-1130';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261231-1121';
+} from './loadingScreen.js?v=20261231-1130';
 
 // Set up page
 htmlSetup.addHtml();
@@ -1163,7 +1163,7 @@ function updateMessageArea() {
     const postLevelStack = document.getElementById('postLevelStack');
     if (postLevelStack) {
         const showStack = Boolean(gameState.levelComplete ||
-            gameState.gameOver);
+            gameState.gameOver || gameState.screen === 'levelIntro');
         postLevelStack.hidden = !showStack;
         if (showStack) {
             postLevelStack.style.top =

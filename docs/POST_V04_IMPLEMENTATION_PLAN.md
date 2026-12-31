@@ -107,7 +107,9 @@ Main Menu; Back still pages to screen 2. Layout revised
 vertical stack under the message panel (Next/Next Level/Retry
 first, Back last), mimicking the main menu — nothing bottom
 left/right or inside the panel. Game-over Retry/Main Menu use the
-same stack.
+same stack, as do intro screens (Next/Start first, Back
+last) since later that day; stack buttons are much darker than
+main-menu buttons because they sit over the live scene.
 Enter/Space on the final screen takes the primary action. Bill's
 playtest verdict pending; D5 may be fleshed out from it.
 

@@ -508,22 +508,6 @@ body {
 }
 
 
-.completionNavButton {
-    position: absolute;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 20;
-    min-width: 96px;
-    padding: 12px 20px;
-    font-size: 18px;
-    font-weight: bold;
-    border-radius: 10px;
-    cursor: pointer;
-}
-#introBackButton { left: max(16px, env(safe-area-inset-left)); }
-#introNextButton { right: max(16px, env(safe-area-inset-right)); }
-
-.completionNavButton[hidden] { display: none !important; }
-
 /* Post-level vertical button stack under the message panel,
    mimicking the main menu (Bill, 31 Dec 2026). Buttons reuse the
    frontendButton style; top is set in updateMessageArea. */
@@ -539,6 +523,14 @@ body {
 }
 .postLevelStack[hidden] { display: none !important; }
 .postLevelButton[hidden] { display: none !important; }
+/* Much darker than the main-menu buttons: these sit over the live
+   scene, so text must stay readable whatever is behind (Bill,
+   31 Dec 2026). */
+.postLevelButton { background: rgba(0, 0, 0, 0.85); }
+.postLevelButton:hover, .postLevelButton:focus-visible {
+    background: #fff;
+    color: #000;
+}
 
 .breakdownRow {
     display: grid;

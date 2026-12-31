@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261231-1121';
-import { gameConfig } from './gameConfig.js?v=20261231-1121';
-import { buildLabel } from './buildInfo.js?v=20261231-1121';
-import { createRecordStore } from './records.js?v=20261231-1121';
-import { t } from './strings.js?v=20261231-1121';
+import { gameState } from './gameState.js?v=20261231-1130';
+import { gameConfig } from './gameConfig.js?v=20261231-1130';
+import { buildLabel } from './buildInfo.js?v=20261231-1130';
+import { createRecordStore } from './records.js?v=20261231-1130';
+import { t } from './strings.js?v=20261231-1130';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -78,7 +78,8 @@ function populateMessageArea() {
   // the bottom left/right and nothing inside the panel. Next (or
   // Next Level / Retry) first, Back last. Positioned under the
   // panel each frame in updateMessageArea; hidden outside the
-  // completion/game-over screens.
+  // completion/game-over/intro screens (stack everywhere, Bill,
+  // 31 Dec 2026).
   const gameArea = document.getElementById('gameArea');
   const postLevelStack = document.createElement('div');
   postLevelStack.setAttribute('id', 'postLevelStack');
@@ -98,6 +99,8 @@ function populateMessageArea() {
       });
       postLevelStack.appendChild(button);
   };
+  addStackButton('introNextButton', t('controls.next'),
+      () => { gameState.introNav = 'next'; });
   addStackButton('completionNextButton', t('controls.next'),
       () => { gameState.completionNav = 'next'; });
   addStackButton('completionNextLevelButton', t('completion.nextLevel'),
@@ -112,24 +115,8 @@ function populateMessageArea() {
       () => { gameState.frontendAction = {action: 'mainMenu'}; });
   addStackButton('completionBackButton', t('controls.back'),
       () => { gameState.completionNav = 'back'; });
-
-  // Intro screens keep their Back/Start buttons for now.
-  for (const [id, label, nav] of [
-      ['introBackButton', t('controls.back'), 'introBack'],
-      ['introNextButton', t('controls.next'), 'introNext'],
-  ]) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.id = id;
-      button.className = 'completionNavButton';
-      button.innerText = label;
-      button.hidden = true;
-      button.addEventListener('click', function(event) {
-          event.stopPropagation();
-          gameState.introNav = nav === 'introBack' ? 'back' : 'next';
-      });
-      gameArea.appendChild(button);
-  }
+  addStackButton('introBackButton', t('controls.back'),
+      () => { gameState.introNav = 'back'; });
 
 }
 
