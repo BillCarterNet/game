@@ -62,6 +62,12 @@ export const strings = {
         highScore: 'High score: {score}',
         bestTime: 'Best time: {seconds}s',
         noRecord: 'No record yet',
+        requirementCompleteAllTutorials:
+            'Complete all tutorials to unlock',
+        requirementCompleteAllEasy: 'Complete all Easy levels to unlock',
+        requirementCompleteAllMedium:
+            'Complete all Medium levels to unlock',
+        requirementCompleteLevel: 'Complete {level} to unlock',
     },
     achievements: {
         title: 'ACHIEVEMENTS',

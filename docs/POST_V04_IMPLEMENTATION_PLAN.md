@@ -134,7 +134,14 @@ implementation; expect playtest-driven fleshing out.
 ## Step 2 — Mandatory tutorials + high-score unlock (item 43)
 
 The progression change everything else hangs off. D1/D2 decided;
-D3 (existing players) still open and needed before this step.
+D3 decided 31 December 2026: leave existing progress alone and
+grandfather anyone who already completed E1 (Bill: invalidating
+saves would not be a big thing, but Muse's recommendation for
+now). Split into two passes at Muse's suggestion, Bill agreed
+31 December: Pass 1 the gate (DONE 31 December), Pass 2 the
+latch/records/simple screen/announcement. High-score latch does
+not re-lock when a new tutorial is added; new tutorials gate
+only players who have not reached E1 yet.
 
 - No `coreTutorial` marker needed: per D2 the mandatory set is simply
   every level in the tutorial category.

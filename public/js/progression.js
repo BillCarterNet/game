@@ -1,7 +1,11 @@
 // Progression/unlocks: pure, storage-injected, unit-testable.
-// Rules (Bill, 24 Dec 2026): tutorials always available in any order;
-// E1 open, M1 after all Easy complete, H1 after all Medium complete;
-// within a difficulty levels unlock sequentially and stay replayable.
+// Rules: every tutorial is mandatory core (Bill, 30 Dec 2026,
+// plan D1/D2) — E1 unlocks only once all tutorials are complete;
+// M1 after all Easy complete, H1 after all Medium complete; within
+// a difficulty levels unlock sequentially and stay replayable.
+// Existing players are grandfathered (D3, Bill, 31 Dec 2026): saved
+// progress is left alone, so anyone who already completed E1 keeps
+// access via the completed check below.
 // Completion is recorded only for counted runs meeting all criteria —
 // that decision is made by the finalisation caller, never here.
 
@@ -31,8 +35,12 @@ function isUnlocked(level, catalogue, completedLevelIds) {
     if (index > 0) {
         return completed.has(sameCategory[index - 1].id);
     }
-    // First level of a difficulty.
-    if (level.category === 'easy') return true;
+    // First level of a difficulty. E1 is gated on all tutorials.
+    if (level.category === 'easy') {
+        const tutorials = catalogue.filter(
+            (item) => item.category === 'tutorial');
+        return tutorials.every((item) => completed.has(item.id));
+    }
     const prerequisiteCategory = level.category === 'medium' ? 'easy' :
         level.category === 'hard' ? 'medium' : null;
     if (!prerequisiteCategory) return false;
@@ -48,6 +56,7 @@ function unlockRequirement(level, catalogue) {
         catalogue.filter((item) => item.category === level.category));
     const index = sameCategory.findIndex((item) => item.id === level.id);
     if (index > 0) return {kind: 'completeLevel', levelId: sameCategory[index - 1].id};
+    if (level.category === 'easy') return {kind: 'completeAll', category: 'tutorial'};
     if (level.category === 'medium') return {kind: 'completeAll', category: 'easy'};
     if (level.category === 'hard') return {kind: 'completeAll', category: 'medium'};
     return null;
@@ -68,10 +77,23 @@ function normaliseState(value, catalogue) {
     const ids = new Set(catalogue.map((level) => level.id));
     const completedLevelIds = Array.isArray(value && value.completedLevelIds) ?
         [...new Set(value.completedLevelIds.filter((id) => ids.has(id)))] : [];
-    const selectedLevelId = ids.has(value && value.selectedLevelId) ?
-        value.selectedLevelId : (catalogue[0] ? catalogue[0].id : null);
-    return {completedLevelIds, selectedLevelId,
-        allUnlocked: Boolean(value && value.allUnlocked)};
+    const allUnlocked = Boolean(value && value.allUnlocked);
+    let selectedLevelId = ids.has(value && value.selectedLevelId) ?
+        value.selectedLevelId : null;
+    const selected = catalogue.find((level) => level.id === selectedLevelId);
+    if (!selected || !(allUnlocked ||
+            isUnlocked(selected, catalogue, completedLevelIds))) {
+        // New player (or a saved selection the tutorial gate now
+        // locks): start on the first incomplete tutorial.
+        const firstTutorial = bySequence(catalogue.filter(
+            (level) => level.category === 'tutorial'))
+            .find((level) => !completedLevelIds.includes(level.id));
+        const firstUnlocked = catalogue.find((level) =>
+            allUnlocked || isUnlocked(level, catalogue, completedLevelIds));
+        selectedLevelId = (firstTutorial || firstUnlocked ||
+            catalogue[0] || {}).id || null;
+    }
+    return {completedLevelIds, selectedLevelId, allUnlocked};
 }
 
 function createProgressionStore(storage, catalogue) {

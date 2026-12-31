@@ -3,7 +3,7 @@
 // change only, never per frame. All player-facing text comes from
 // strings.js; actions are reported to code.js, which owns transitions.
 
-import { t } from './strings.js?v=20261231-1132';
+import { t } from './strings.js?v=20261231-1641';
 
 let root = null;
 let onAction = null;
@@ -89,6 +89,16 @@ function levelSelectHtml(context) {
                 ' · ' + t('levelSelect.bestTime', {
                     seconds: entry.record.fastestGoalTimeSeconds.toFixed(1),
                 }) : '';
+            const requirement = !entry.unlocked && entry.requirement ?
+                '<div class="frontendLevelMeta">' + escapeHtml(
+                    entry.requirement.kind === 'completeLevel' ?
+                        t('levelSelect.requirementCompleteLevel',
+                            {level: entry.requirement.levelId}) :
+                        t('levelSelect.requirementCompleteAll' +
+                            entry.requirement.category[0].toUpperCase() +
+                            entry.requirement.category.slice(1) +
+                            (entry.requirement.category === 'tutorial' ?
+                                's' : ''))) + '</div>' : '';
             return '<div class="frontendLevelEntry">' +
                 `<div class="frontendLevelName">${escapeHtml(entry.level.id)} — ` +
                 `${escapeHtml(entry.level.name)}</div>` +
@@ -96,6 +106,7 @@ function levelSelectHtml(context) {
                 `${escapeHtml(record + bestTime)}</div>` +
                 `<div class="frontendLevelMeta">${escapeHtml(
                     t(entry.level.descriptionKey))}</div>` +
+                requirement +
                 button('selectLevel', t('levelSelect.select'), {
                     levelId: entry.level.id,
                     disabled: !entry.unlocked,

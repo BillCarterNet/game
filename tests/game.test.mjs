@@ -53,8 +53,7 @@ import {createEnvironmentMapCache} from '../public/js/environmentMap.js';
 import {
     createProgressionStore,
     isUnlocked,
-    nextLevelId,
-} from '../public/js/progression.js';
+    nextLevelId, unlockRequirement} from '../public/js/progression.js';
 import {createAchievementStore} from '../public/js/achievements.js';
 import {createSettingsStore} from '../public/js/settings.js';
 import {moveFocus, transition} from '../public/js/frontendState.js';
@@ -652,8 +651,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 31 Dec 11:32 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261231.1132.v04');
+    assert.equal(label.badgeText, 'DEV · 31 Dec 16:41 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261231.1641.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1417,7 +1416,7 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
     }
 });
 
-test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
+test('progression: mandatory tutorials gate E1, sequential rules', () => {
     const fakeLevel = (id, category) => ({id, category});
     const fakeCatalogue = [
         fakeLevel('T1', 'tutorial'), fakeLevel('T2', 'tutorial'),
@@ -1429,7 +1428,14 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
         fakeCatalogue.find((level) => level.id === id),
         fakeCatalogue, completed);
     assert.equal(unlocked('T2', []), true);
-    assert.equal(unlocked('E1', []), true);
+    // Mandatory tutorials (D1/D2): E1 locked until all T complete.
+    assert.equal(unlocked('E1', []), false);
+    assert.equal(unlocked('E1', ['T1']), false);
+    assert.equal(unlocked('E1', ['T1', 'T2']), true);
+    // Grandfathered (D3): already-completed E1 stays accessible.
+    assert.equal(unlocked('E1', ['E1']), true);
+    assert.deepEqual(unlockRequirement(fakeCatalogue[2], fakeCatalogue),
+        {kind: 'completeAll', category: 'tutorial'});
     assert.equal(unlocked('E2', []), false);
     assert.equal(unlocked('E2', ['E1']), true);
     assert.equal(unlocked('M1', ['E1']), false);
@@ -1453,11 +1459,21 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     assert.equal(store.getState().selectedLevelId, 'T1');
     assert.equal(store.isUnlocked(tutorialOne), true);
     assert.equal(store.isUnlocked(tutorialTwo), true);
+    assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T1');
+    store.completeLevel('T2');
     assert.equal(store.selectLevel('E1'), true);
     assert.equal(store.completeLevel('E1'), true);
     assert.equal(store.completeLevel('E1'), false);
     const reloaded = createProgressionStore(storage, catalogue);
-    assert.deepEqual(reloaded.getState().completedLevelIds, ['E1']);
+    assert.deepEqual(reloaded.getState().completedLevelIds,
+        ['T1', 'T2', 'E1']);
+    // Saved selection locked by the gate falls back to first
+    // incomplete tutorial.
+    data.set('block.progression.v1', JSON.stringify(
+        {completedLevelIds: ['T1'], selectedLevelId: 'E1'}));
+    assert.equal(createProgressionStore(storage, catalogue)
+        .getState().selectedLevelId, 'T2');
 
     data.clear();
     const fresh = createProgressionStore(storage, catalogue);
