@@ -276,8 +276,6 @@ body {
     font-size: 14px;
     opacity: 0.85;
 }
-#introBackButton { left: max(16px, env(safe-area-inset-left)); }
-#introNextButton { right: max(16px, env(safe-area-inset-right)); }
 
 .debugBuildInfo {
     margin: 4px 8px 8px;
@@ -521,31 +519,26 @@ body {
     border-radius: 10px;
     cursor: pointer;
 }
-#completionBackButton, #gameOverRetryButton { left: max(16px, env(safe-area-inset-left)); }
-#completionNextButton, #gameOverMenuButton { right: max(16px, env(safe-area-inset-right)); }
+#introBackButton { left: max(16px, env(safe-area-inset-left)); }
+#introNextButton { right: max(16px, env(safe-area-inset-right)); }
 
 .completionNavButton[hidden] { display: none !important; }
 
-/* Final completion screen actions (plan Step 1/D5): Next Level
-   primary on its own row, Replay/Main Menu beneath. */
-.completionActions {
+/* Post-level vertical button stack under the message panel,
+   mimicking the main menu (Bill, 31 Dec 2026). Buttons reuse the
+   frontendButton style; top is set in updateMessageArea. */
+.postLevelStack {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(340px, 86vw);
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 16px;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 20;
 }
-.completionActions[hidden] { display: none !important; }
-.completionActionButton {
-    flex: 1 1 40%;
-    padding: 12px 16px;
-    font-size: 18px;
-    font-weight: bold;
-    border-radius: 10px;
-    cursor: pointer;
-}
-.completionActionPrimary { flex-basis: 100%; }
-.completionActionButton[hidden] { display: none !important; }
-
+.postLevelStack[hidden] { display: none !important; }
+.postLevelButton[hidden] { display: none !important; }
 
 .breakdownRow {
     display: grid;

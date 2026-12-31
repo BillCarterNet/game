@@ -652,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 30 Dec 17:13 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261230.1713.v04');
+    assert.equal(label.badgeText, 'DEV · 31 Dec 11:21 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261231.1121.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1869,10 +1869,15 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     assert.ok(thrustCss.slice(0, 400).includes('flex: none;'));
     assert.ok(!thrustCss.slice(0, 400).includes('flex: 1;'));
     assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
-    // Game-over Retry/Main Menu anchored left/right (Retry was
-    // covered by Main Menu in portrait, 30 Dec 2026).
-    assert.ok(css.includes('#gameOverRetryButton { left:'));
-    assert.ok(css.includes('#gameOverMenuButton { right:'));
+    // Post-level buttons: one vertical stack under the message
+    // panel, Next first and Back last (Bill, 31 Dec 2026); game-over
+    // Retry/Main Menu in the same stack (Retry was covered in
+    // portrait before, 30 Dec 2026).
+    assert.ok(css.includes('.postLevelStack {'));
+    assert.ok(htmlSetup.includes("'postLevelStack'"));
+    assert.ok(htmlSetup.indexOf("'completionNextButton'") <
+        htmlSetup.indexOf("'completionBackButton'"));
+    assert.ok(code.includes("getElementById('postLevelStack')"));
     // Skip-to-next-checkpoint debug walks unvisited checkpoints in
     // level order, then the goal (Bill, 30 Dec 2026).
     assert.ok(code.includes("'block:skip-checkpoint'"));

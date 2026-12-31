@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20261230-1713';
-import { gameConfig } from './gameConfig.js?v=20261230-1713';
-import { buildLabel } from './buildInfo.js?v=20261230-1713';
-import { createRecordStore } from './records.js?v=20261230-1713';
-import { t } from './strings.js?v=20261230-1713';
+import { gameState } from './gameState.js?v=20261231-1121';
+import { gameConfig } from './gameConfig.js?v=20261231-1121';
+import { buildLabel } from './buildInfo.js?v=20261231-1121';
+import { createRecordStore } from './records.js?v=20261231-1121';
+import { t } from './strings.js?v=20261231-1121';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -73,41 +73,50 @@ function populateMessageArea() {
   p.setAttribute('id', 'messageAreaP');
   messageArea.appendChild(p);
 
-  // Final completion screen actions (Bill, 30 Dec 2026, plan Step
-  // 1/D5): Next Level (primary, only when the next level exists and
-  // is unlocked), Replay and Main Menu, inside the panel. Back/Next
-  // below the panel still page through the three screens.
-  const completionActions = document.createElement('div');
-  completionActions.setAttribute('id', 'completionActions');
-  completionActions.className = 'completionActions';
-  completionActions.hidden = true;
-  for (const [id, labelKey, action] of [
-      ['completionNextLevelButton', 'completion.nextLevel', 'nextLevel'],
-      ['completionReplayButton', 'completion.replay', 'replay'],
-      ['completionMenuButton', 'completion.mainMenu', 'mainMenu'],
-  ]) {
+  // Post-level buttons as one vertical stack under the message
+  // panel, mimicking the main menu (Bill, 31 Dec 2026): nothing at
+  // the bottom left/right and nothing inside the panel. Next (or
+  // Next Level / Retry) first, Back last. Positioned under the
+  // panel each frame in updateMessageArea; hidden outside the
+  // completion/game-over screens.
+  const gameArea = document.getElementById('gameArea');
+  const postLevelStack = document.createElement('div');
+  postLevelStack.setAttribute('id', 'postLevelStack');
+  postLevelStack.className = 'postLevelStack';
+  postLevelStack.hidden = true;
+  gameArea.appendChild(postLevelStack);
+  const addStackButton = (id, label, onClick) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.id = id;
-      button.className = 'completionActionButton' +
-          (action === 'nextLevel' ? ' completionActionPrimary' : '');
-      button.innerText = t(labelKey);
+      button.className = 'frontendButton postLevelButton';
+      button.innerText = label;
+      button.hidden = true;
       button.addEventListener('click', function(event) {
           event.stopPropagation();
-          gameState.completionAction = action;
+          onClick();
       });
-      completionActions.appendChild(button);
-  }
-  messageArea.appendChild(completionActions);
+      postLevelStack.appendChild(button);
+  };
+  addStackButton('completionNextButton', t('controls.next'),
+      () => { gameState.completionNav = 'next'; });
+  addStackButton('completionNextLevelButton', t('completion.nextLevel'),
+      () => { gameState.completionAction = 'nextLevel'; });
+  addStackButton('completionReplayButton', t('completion.replay'),
+      () => { gameState.completionAction = 'replay'; });
+  addStackButton('completionMenuButton', t('completion.mainMenu'),
+      () => { gameState.completionAction = 'mainMenu'; });
+  addStackButton('gameOverRetryButton', t('gameOverMenu.retry'),
+      () => { gameState.frontendAction = {action: 'retry'}; });
+  addStackButton('gameOverMenuButton', t('gameOverMenu.mainMenu'),
+      () => { gameState.frontendAction = {action: 'mainMenu'}; });
+  addStackButton('completionBackButton', t('controls.back'),
+      () => { gameState.completionNav = 'back'; });
 
-  const gameArea = document.getElementById('gameArea');
+  // Intro screens keep their Back/Start buttons for now.
   for (const [id, label, nav] of [
-      ['completionBackButton', t('controls.back'), 'back'],
-      ['completionNextButton', t('controls.next'), 'next'],
       ['introBackButton', t('controls.back'), 'introBack'],
       ['introNextButton', t('controls.next'), 'introNext'],
-      ['gameOverRetryButton', t('gameOverMenu.retry'), 'retry'],
-      ['gameOverMenuButton', t('gameOverMenu.mainMenu'), 'mainMenu'],
   ]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -117,13 +126,7 @@ function populateMessageArea() {
       button.hidden = true;
       button.addEventListener('click', function(event) {
           event.stopPropagation();
-          if (nav === 'retry' || nav === 'mainMenu') {
-              gameState.frontendAction = {action: nav};
-          } else if (nav === 'introBack' || nav === 'introNext') {
-              gameState.introNav = nav === 'introBack' ? 'back' : 'next';
-          } else {
-              gameState.completionNav = nav;
-          }
+          gameState.introNav = nav === 'introBack' ? 'back' : 'next';
       });
       gameArea.appendChild(button);
   }
@@ -522,9 +525,9 @@ function writePlayerArea(state) {
     let text = '';
     document.getElementById('messageArea').classList.remove('titleScreen');
     if (state !== 'levelComplete') {
-        const actions = document.getElementById('completionActions');
-        if (actions) actions.hidden = true;
         for (const id of ['completionBackButton', 'completionNextButton',
+            'completionNextLevelButton', 'completionReplayButton',
+            'completionMenuButton',
             'gameOverRetryButton', 'gameOverMenuButton']) {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
@@ -626,14 +629,16 @@ function writePlayerArea(state) {
                 next.hidden = screen === 3;
                 next.innerText = t('controls.next');
             }
-            const actions = document.getElementById('completionActions');
-            if (actions) {
-                actions.hidden = screen !== 3;
-                const nextLevel = document.getElementById(
-                    'completionNextLevelButton');
-                if (nextLevel) {
-                    nextLevel.hidden = !gameState.completionNextLevelId;
-                }
+            for (const id of ['completionReplayButton',
+                    'completionMenuButton']) {
+                const button = document.getElementById(id);
+                if (button) button.hidden = screen !== 3;
+            }
+            const nextLevel = document.getElementById(
+                'completionNextLevelButton');
+            if (nextLevel) {
+                nextLevel.hidden = screen !== 3 ||
+                    !gameState.completionNextLevelId;
             }
             break;
         }

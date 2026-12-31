@@ -102,7 +102,12 @@ Implemented 30 December 2026 at Bill's go-ahead, badge
 `DEV · 30 Dec 17:04 · v0.4`, tests 55/55. Final completion screen:
 Next Level (primary, only when the next catalogue level exists and
 is unlocked), Replay (intro screens show again, like Retry) and
-Main Menu inside the panel; Back still pages to screen 2;
+Main Menu; Back still pages to screen 2. Layout revised
+31 December 2026 at Bill's asking: all post-level buttons are one
+vertical stack under the message panel (Next/Next Level/Retry
+first, Back last), mimicking the main menu — nothing bottom
+left/right or inside the panel. Game-over Retry/Main Menu use the
+same stack.
 Enter/Space on the final screen takes the primary action. Bill's
 playtest verdict pending; D5 may be fleshed out from it.
 
@@ -253,6 +258,20 @@ falling, sticky, shape variety/ceilings/gates. New Easy levels
 (E5+) and eventually M1 slot into the catalogue and unlock chain
 without disturbing the tutorial steps. Music/SFX remain later: one
 of Bill's acid tracks with 808/909-hit SFX.
+
+## Later — pause menu (Bill, 31 December 2026)
+
+Not yet designed or scheduled. Bill's use case: a player who loses a
+combo may want to restart immediately without waiting for the timer
+to run down. A pause menu would also be the natural home for
+Resume / Restart / Main Menu (vertical stack, like the main menu and
+the post-level buttons). Open when designed: how it is opened on
+desktop (Escape/P?) and mobile (on-screen button, clear of joystick
+and THRUST), freezing physics/timer/moving blocks and combo window
+while open, input guards so held thrust/joystick cannot click
+through on resume, and whether Restart shows intro screens (Retry
+does; R quick-restart does not). R already quick-restarts on
+desktop, so the gap is mainly mobile.
 
 ## Standing checks for every step
 
