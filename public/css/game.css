@@ -526,8 +526,11 @@ body {
 /* Much darker than the main-menu buttons: these sit over the live
    scene, so text must stay readable whatever is behind (Bill,
    31 Dec 2026). */
-.postLevelButton { background: rgba(0, 0, 0, 0.85); }
-.postLevelButton:hover, .postLevelButton:focus-visible {
+/* Higher specificity than .frontendButton, which is defined later
+   in this file and would otherwise win at equal specificity. */
+.postLevelStack .postLevelButton { background: rgba(0, 0, 0, 0.85); }
+.postLevelStack .postLevelButton:hover,
+.postLevelStack .postLevelButton:focus-visible {
     background: #fff;
     color: #000;
 }

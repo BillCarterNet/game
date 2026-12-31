@@ -652,8 +652,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 31 Dec 11:30 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261231.1130.v04');
+    assert.equal(label.badgeText, 'DEV · 31 Dec 11:32 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20261231.1132.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1883,7 +1883,7 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
         htmlSetup.indexOf("'introBackButton'"));
     assert.ok(code.includes("gameState.screen === 'levelIntro'"));
     assert.ok(css.includes(
-        '.postLevelButton { background: rgba(0, 0, 0, 0.85); }'));
+        '.postLevelStack .postLevelButton { background: rgba(0, 0, 0, 0.85); }'));
     // Skip-to-next-checkpoint debug walks unvisited checkpoints in
     // level order, then the goal (Bill, 30 Dec 2026).
     assert.ok(code.includes("'block:skip-checkpoint'"));
