@@ -256,7 +256,21 @@ teaches it naturally (E4 → probably "Moving blocks"), and no level
 before that introduction may contain the type. Slippery and bouncy
 still need their introduction level(s) after the Step 2a E3 cleanup.
 Candidate types already discussed but **not chosen**: crumbling/
-falling, sticky, shape variety/ceilings/gates. New Easy levels
+falling, sticky, shape variety/ceilings/gates.
+
+Bill's idea (31 December 2026): blocks that move **only when the
+player interacts with them** — for example a block that rotates on
+a horizontal axis driven by the player's contact/weight/impact,
+rather than moving on its own cycle like E4's sliders/spinner.
+Recorded so it is not forgotten; not designed or scheduled. Open
+when designed: what drives it (landing position/torque, rolling
+weight, impact force), direction and limits (free spin, rocking
+range, ratchet steps), inertia/friction and whether it settles or
+keeps moving, reset behaviour on fall/respawn, visual affordance
+so players read that it is interaction-driven, kinematic vs dynamic
+physics implementation, and combo/scoring implications. Per D2/D8
+it would be introduced in an E/M/H level proper, with no instance
+in any earlier level. New Easy levels
 (E5+) and eventually M1 slot into the catalogue and unlock chain
 without disturbing the tutorial steps. Music/SFX remain later: one
 of Bill's acid tracks with 808/909-hit SFX.

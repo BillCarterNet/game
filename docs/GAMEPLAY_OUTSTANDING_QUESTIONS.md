@@ -279,3 +279,11 @@ would largely be taught through those tutorials.
     than after every scoring tutorial, especially if any tutorials become
     mandatory (item 43). Each tutorial also needs a completion criterion
     based on performing the taught event, not only reaching the goal.
+
+48. Interaction-driven moving blocks (Bill, 31 December 2026): blocks
+    that move only when the player interacts with them — e.g. a block
+    rotating on a horizontal axis based on the player's
+    contact/weight/impact, unlike E4's self-moving sliders/spinner.
+    Idea only, not designed or scheduled; recorded in
+    `docs/POST_V04_IMPLEMENTATION_PLAN.md` (parallel track) with the
+    open design questions.
