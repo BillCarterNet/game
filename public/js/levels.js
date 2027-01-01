@@ -149,28 +149,30 @@ const tutorialTwo = {
     ],
 };
 
-// Impact tutorial (Bill, 1 Jan 2027): the opposite of Thrusting
-// Up — start high, drop off the start and land on the goal below.
-// The hard landing scores an Impact and starts a combo, which is
-// why combo/notifications/score HUD elements switch on here.
-const tutorialThree = {
-    id: 'T3',
+// First Trick (Bill, 1 Jan 2027): T5 in the final order (T3 goal
+// placement and T4 checkpoints still to come, inserted before it).
+// Start high, fall off to the right onto the goal below — goal to
+// the right because straight ahead only the top of its detection
+// area is visible. The hard landing scores an Impact trick;
+// notifications/score HUD switch on here, combos not mentioned yet.
+const tutorialFive = {
+    id: 'T5',
     number: 7,
-    name: 'Dropping Down',
+    name: 'First Trick',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T3.description',
-    objectiveKey: 'levels.T3.objective',
-    introKey: 'levels.T3.intro',
+    descriptionKey: 'levels.T5.description',
+    objectiveKey: 'levels.T5.objective',
+    introKey: 'levels.T5.intro',
     introScreens: [
         {
-            headingKey: 'levels.T3.introHeading',
-            bodyKey: 'levels.T3.intro',
+            headingKey: 'levels.T5.introHeading',
+            bodyKey: 'levels.T5.intro',
         },
         {
-            headingKey: 'levels.T3.introComboHeading',
-            bodyKey: 'levels.T3.introCombo',
+            headingKey: 'levels.T5.introImpactHeading',
+            bodyKey: 'levels.T5.introImpact',
         },
     ],
     environment: 'wood',
@@ -186,13 +188,13 @@ const tutorialThree = {
     fallPenaltyMinimum: 0,
     spawnDrop: false,
     hudElements: {
-        thrust: true, combo: true, rotations: false,
+        thrust: true, combo: false, rotations: false,
         notifications: true, time: false, score: true,
     },
     spawn: {x: 0, y: 15.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 15, type: 'start'},
-        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 0, type: 'finish'},
+        {id: 'finish', x: 16, z: 3, width: 9, depth: 9, top: 0, type: 'finish'},
     ],
 };
 
@@ -365,7 +367,7 @@ const levelFour = {
 };
 
 const catalogue = [
-    tutorialOne, tutorialTwo, tutorialThree,
+    tutorialOne, tutorialTwo, tutorialFive,
     levelOne, levelTwo, levelThree, levelFour,
 ];
 
@@ -791,7 +793,7 @@ export {
     levels,
     tutorialOne,
     tutorialTwo,
-    tutorialThree,
+    tutorialFive,
     levelOne,
     levelTwo,
     levelThree,
