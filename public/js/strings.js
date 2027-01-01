@@ -126,6 +126,7 @@ export const strings = {
             introThrustMeterHeading: 'Thrust meter',
             introThrustMeter: 'Make sure to keep an eye on how much thrust you have in the segmented bar under the block. Thrust always regens but is faster when you are landed.',
             introObjectiveHeading: 'Objective',
+            completion: 'Well done!|You thrust across to the goal.',
             introObjective: 'Cross the gap to the gold finish block, tapping thrust to maintain your height. There is no timer and falling only respawns you, so take your time.',
         },
         T2: {
@@ -133,6 +134,7 @@ export const strings = {
             objective: 'Reach the gold finish block. No timer — take your time.',
             introHeading: 'Thrusting Up',
             intro: 'Rapidly tap thrust to climb vertically. Once high enough move forward onto the goal.',
+            completion: 'Great!|You thrust up to the goal.',
         },
         T3: {
             description: 'Tutorial: placing the block on the goal.',
@@ -140,6 +142,7 @@ export const strings = {
             introHeading: 'Goal Placement',
             intro: 'To finish a level, the whole block must be inside the edges of the gold goal, landed and stationary. Sliding through does not count.',
             introBonusHeading: 'Placement Bonuses',
+            completion: 'Good job!|You were {distance} from the centre and scored {centrePoints} points.|Your alignment was {degrees} and scored {alignmentPoints} points.',
             introBonus: 'You score a bonus for how close to the centre of the goal you settle, and another for how squarely aligned the block is. Each is worth up to 1,000 points.',
         },
         T5: {
@@ -148,6 +151,7 @@ export const strings = {
             introHeading: 'First Trick',
             intro: 'Interacting with blocks allows you to perform tricks. If you hit a block hard enough, you will perform an Impact trick.',
             introImpactHeading: 'Impact',
+            completion: 'Nice!|Your impact scored {points} points.',
             introImpact: 'When you perform a trick, you will see the name of the trick and the points awarded below you. Fall off the block to the right and perform an Impact on the goal.',
         },
         E1: {

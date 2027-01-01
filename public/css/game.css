@@ -543,6 +543,12 @@ body {
     font-variant-numeric: tabular-nums;
 }
 .breakdownCount, .breakdownScore { text-align: right; }
+/* Simple tutorial completion: one sentence per full-width line
+   (the breakdown grid squeezed sentences into its first column). */
+.simpleCompletionLine {
+    text-align: left;
+    margin: 0.35em 0;
+}
 .breakdownTotal {
     border-top: 2px solid currentColor;
     margin-top: 0.35em;

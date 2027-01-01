@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270101-1643';
-import { gameConfig } from './gameConfig.js?v=20270101-1643';
-import { buildLabel } from './buildInfo.js?v=20270101-1643';
-import { createRecordStore } from './records.js?v=20270101-1643';
-import { t } from './strings.js?v=20270101-1643';
+import { gameState } from './gameState.js?v=20270101-1656';
+import { gameConfig } from './gameConfig.js?v=20270101-1656';
+import { buildLabel } from './buildInfo.js?v=20270101-1656';
+import { createRecordStore } from './records.js?v=20270101-1656';
+import { t } from './strings.js?v=20270101-1656';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -548,15 +548,40 @@ function writePlayerArea(state) {
             const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
             if (gameState.simpleCompletion) {
                 // One simple screen until high scores unlock
-                // (plan Step 2 Pass 2); the last tutorial announces.
+                // (plan Step 2 Pass 2), customised per tutorial
+                // (Bill, 1 Jan 2027); each sentence on its own
+                // full-width line. The last tutorial also announces.
                 h1.innerText = gameState.highScoresJustUnlocked ?
                     t('completion.highScoresUnlocked') :
                     t('completion.tutorialComplete');
-                text = '<div class="breakdownRow"><span>' +
-                    (gameState.highScoresJustUnlocked ?
-                        t('completion.highScoresUnlockedBody') :
-                        t('completion.tutorialsRemaining')) +
-                    '</span></div>';
+                const levelId = gameState.loadedLevelId ||
+                    gameState.selectedLevelId;
+                const fmt = (value) =>
+                    Math.round(value || 0).toLocaleString('en-GB');
+                let message = '';
+                try {
+                    message = t(`levels.${levelId}.completion`, {
+                        distance: (bonus.goalCentreDistance || 0)
+                            .toFixed(1),
+                        centrePoints: fmt(bonus.goalCentreBonus),
+                        degrees: t('completion.degrees', {
+                            value: Math.round(
+                                bonus.goalRotationDegrees || 0)}),
+                        alignmentPoints: fmt(bonus.goalAlignmentBonus),
+                        points: fmt(cat('impacts').bankedPoints),
+                    });
+                } catch (error) {
+                    message = '';
+                }
+                const lines = (message && !message.includes('.completion') ?
+                    message.split('|') :
+                    [t('completion.tutorialsRemaining')]);
+                if (gameState.highScoresJustUnlocked) {
+                    lines.push(t('completion.highScoresUnlockedBody'));
+                }
+                text = lines.map((sentence) =>
+                    '<div class="simpleCompletionLine">' +
+                    sentence + '</div>').join('');
             } else if (screen === 1) {
                 h1.innerText = t('completion.scoreBreakdown');
                 text = line(t('completion.rotations'), cat('rotations').count, cat('rotations').bankedPoints);
