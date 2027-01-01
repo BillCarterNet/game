@@ -174,16 +174,14 @@ only players who have not reached E1 yet.
   text; complete T1/T2 (teleport) → unlock announcement, E1 open,
   tutorial records now register.
 
-## Step 2a — Clean unintroduced block types out of E3 (D8)
+## Step 2a — Clean unintroduced block types out of E3 (D8) — DONE 1 January 2027
 
-Small level-data change, can ride along with Step 2 or stand alone:
-E3 Sideways' slippery and bouncy blocks become normal blocks until
-slippery/bouncy are introduced in their own E/M/H level(s). Bump
-E3's level version so existing records mark as old version. Audit
-the rest of the catalogue against D8 at the same time (E2's
-`slippery-1`/`bouncy-1` ids are already normal type; E4 is the
-moving-block introduction and will probably be renamed
-"Moving blocks").
+E3 is all normal blocks at wild orientations (25° to -80°, plus a
+full 90° wall to thrust over, Bill's asking), level version 2 so
+old records mark old version; catalogue audited — no slippery/
+bouncy/step/narrow instances remain anywhere. Slippery/bouncy
+still need introduction level(s) in the parallel track.
+
 
 ## Step 3 — Timed tutorial challenge mode (item 44)
 

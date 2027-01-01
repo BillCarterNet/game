@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js?v=20270101-1102';
-import { gameState } from './gameState.js?v=20270101-1102';
-import { gameConfig } from './gameConfig.js?v=20270101-1102';
-import { getEnvironmentMap } from './environmentMap.js?v=20270101-1102';
-import { disposeResources } from './skybox.js?v=20270101-1102';
+import { levels } from './levels.js?v=20270101-1111';
+import { gameState } from './gameState.js?v=20270101-1111';
+import { gameConfig } from './gameConfig.js?v=20270101-1111';
+import { getEnvironmentMap } from './environmentMap.js?v=20270101-1111';
+import { disposeResources } from './skybox.js?v=20270101-1111';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
@@ -37,14 +37,17 @@ function degreesToRadians(degrees) {
 }
 
 function surfaceHeightAt(block, position) {
+    // Clamp the slope: at a full 90 degrees (E3's wall) tan explodes
+    // and contact matching breaks. Beyond ~80 degrees the block is
+    // effectively a wall; its top edge is what matters.
+    const slope = (degrees) => Math.tan(degreesToRadians(
+        Math.max(-80, Math.min(80, degrees || 0))));
     let height = block.top;
     if (block.rotationX) {
-        height -= Math.tan(degreesToRadians(block.rotationX)) *
-            (position.z - block.z);
+        height -= slope(block.rotationX) * (position.z - block.z);
     }
     if (block.rotationZ) {
-        height += Math.tan(degreesToRadians(block.rotationZ)) *
-            (position.x - block.x);
+        height += slope(block.rotationZ) * (position.x - block.x);
     }
     return height;
 }

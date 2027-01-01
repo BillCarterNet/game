@@ -152,7 +152,7 @@ export const strings = {
         E3: {
             description: 'A sideways route through the woodland skybox, with two checkpoints.',
             objective: 'Reach the gold finish block before the timer runs out.',
-            intro: 'The route swings left and right this time. Watch the slippery block after the first checkpoint.',
+            intro: 'The route swings left and right this time, and the blocks are at some wild angles. One of them is a wall.',
         },
     },
     completion: {
