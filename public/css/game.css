@@ -546,7 +546,7 @@ body {
 /* Simple tutorial completion: one sentence per full-width line
    (the breakdown grid squeezed sentences into its first column). */
 .simpleCompletionLine {
-    text-align: left;
+    text-align: center;
     margin: 0.35em 0;
 }
 .breakdownTotal {
