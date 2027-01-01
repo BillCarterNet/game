@@ -32,16 +32,16 @@ const categoryByPrefix = new Map(levelCategories.map((category) => [
 // reaches and slightly earlier taps do. The up goal is offset forward
 // because the finish trigger needs the whole slab inside its volume —
 // a goal directly overhead could only be bonked from underneath.
-const tutorialOne = {
-    id: 'T1',
+const tutorialTwo = {
+    id: 'T2',
     number: 5,
     name: 'Thrusting Across',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T1.description',
-    objectiveKey: 'levels.T1.objective',
-    introKey: 'levels.T1.intro',
+    descriptionKey: 'levels.T2.description',
+    objectiveKey: 'levels.T2.objective',
+    introKey: 'levels.T2.intro',
     // Staged intro screens (Bill, 29 Dec 2026): controls (one
     // movement sentence, one thrust sentence), thrust tap versus
     // hold, the thrust meter (split onto its own screen — the
@@ -51,22 +51,22 @@ const tutorialOne = {
     // string mixes desktop and mobile references.
     introScreens: [
         {
-            headingKey: 'levels.T1.introControlsHeading',
-            mobileBodyKey: 'levels.T1.introControlsMobile',
-            desktopBodyKey: 'levels.T1.introControlsDesktop',
+            headingKey: 'levels.T2.introControlsHeading',
+            mobileBodyKey: 'levels.T2.introControlsMobile',
+            desktopBodyKey: 'levels.T2.introControlsDesktop',
         },
         {
-            headingKey: 'levels.T1.introThrustHeading',
-            mobileBodyKey: 'levels.T1.introThrustMobile',
-            desktopBodyKey: 'levels.T1.introThrustDesktop',
+            headingKey: 'levels.T2.introThrustHeading',
+            mobileBodyKey: 'levels.T2.introThrustMobile',
+            desktopBodyKey: 'levels.T2.introThrustDesktop',
         },
         {
-            headingKey: 'levels.T1.introThrustMeterHeading',
-            bodyKey: 'levels.T1.introThrustMeter',
+            headingKey: 'levels.T2.introThrustMeterHeading',
+            bodyKey: 'levels.T2.introThrustMeter',
         },
         {
-            headingKey: 'levels.T1.introObjectiveHeading',
-            bodyKey: 'levels.T1.introObjective',
+            headingKey: 'levels.T2.introObjectiveHeading',
+            bodyKey: 'levels.T2.introObjective',
         },
     ],
     environment: 'arid',
@@ -103,22 +103,22 @@ const tutorialOne = {
     ],
 };
 
-const tutorialTwo = {
-    id: 'T2',
+const tutorialThree = {
+    id: 'T3',
     number: 6,
     name: 'Thrusting Up',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T2.description',
-    objectiveKey: 'levels.T2.objective',
-    introKey: 'levels.T2.intro',
+    descriptionKey: 'levels.T3.description',
+    objectiveKey: 'levels.T3.objective',
+    introKey: 'levels.T3.intro',
     // One intro screen, heading is the lesson name alone (no "T2 —"
     // prefix) and no controls line (Bill, 29 Dec 2026).
     introScreens: [
         {
-            headingKey: 'levels.T2.introHeading',
-            bodyKey: 'levels.T2.intro',
+            headingKey: 'levels.T3.introHeading',
+            bodyKey: 'levels.T3.intro',
         },
     ],
     environment: 'space',
@@ -153,24 +153,29 @@ const tutorialTwo = {
 // very close so the lesson is placement, not travel — whole block
 // inside the goal edges, landed and stationary, centre/alignment
 // bonuses. Inserted before T5 in catalogue order.
-const tutorialThree = {
-    id: 'T3',
+const tutorialOne = {
+    id: 'T1',
     number: 8,
     name: 'Goal Placement',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T3.description',
-    objectiveKey: 'levels.T3.objective',
-    introKey: 'levels.T3.intro',
+    descriptionKey: 'levels.T1.description',
+    objectiveKey: 'levels.T1.objective',
+    introKey: 'levels.T1.intro',
     introScreens: [
         {
-            headingKey: 'levels.T3.introHeading',
-            bodyKey: 'levels.T3.intro',
+            headingKey: 'levels.T2.introControlsHeading',
+            mobileBodyKey: 'levels.T2.introControlsMobile',
+            desktopBodyKey: 'levels.T2.introControlsDesktop',
         },
         {
-            headingKey: 'levels.T3.introBonusHeading',
-            bodyKey: 'levels.T3.introBonus',
+            headingKey: 'levels.T1.introHeading',
+            bodyKey: 'levels.T1.intro',
+        },
+        {
+            headingKey: 'levels.T1.introBonusHeading',
+            bodyKey: 'levels.T1.introBonus',
         },
     ],
     environment: 'space',

@@ -12,9 +12,9 @@ import {
     levels,
     levelsByCategory,
     listLevels,
-    tutorialOne,
     tutorialTwo,
     tutorialThree,
+    tutorialOne,
     tutorialFive,
     levelOne,
     levelTwo,
@@ -653,8 +653,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 19:54 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.1954.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 22:58 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.2258.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1080,10 +1080,12 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     // Tutorials: across first, then up; start and goal only, no timer,
     // no fall penalty (Bill, 28 Dec 2026).
     assert.equal(tutorialOne.id, 'T1');
-    assert.equal(tutorialOne.name, 'Thrusting Across');
+    assert.equal(tutorialOne.name, 'Goal Placement');
     assert.equal(tutorialTwo.id, 'T2');
-    assert.equal(tutorialTwo.name, 'Thrusting Up');
-    for (const tutorial of [tutorialOne, tutorialTwo]) {
+    assert.equal(tutorialTwo.name, 'Thrusting Across');
+    assert.equal(tutorialThree.id, 'T3');
+    assert.equal(tutorialThree.name, 'Thrusting Up');
+    for (const tutorial of [tutorialTwo, tutorialThree]) {
         assert.equal(tutorial.category, 'tutorial');
         assert.equal(tutorial.timeLimitSeconds, null);
         assert.equal(tutorial.fallPenaltyPercent, 0);
@@ -1114,8 +1116,8 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // sentence. The thrust material is split across two cards
     // (tap/hold, then the meter) — combined it was too much
     // information (Bill, 29 Dec 2026).
-    const mobile = introScreensForLevel(tutorialOne, true);
-    const desktop = introScreensForLevel(tutorialOne, false);
+    const mobile = introScreensForLevel(tutorialTwo, true);
+    const desktop = introScreensForLevel(tutorialTwo, false);
     assert.equal(mobile.length, 4);
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
         ['Controls', 'Thrust', 'Thrust meter', 'Objective']);
@@ -1142,7 +1144,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     }
     // Goal moved back the same distance again (Bill, 29 Dec 2026):
     // edge-to-edge gap doubled from 21 to 42 units.
-    const [t1Start, t1Finish] = tutorialOne.blocks;
+    const [t1Start, t1Finish] = tutorialTwo.blocks;
     assert.equal(t1Finish.z, -48);
     assert.equal(
         (t1Start.z - t1Start.depth / 2) -
@@ -1156,7 +1158,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // T2: one screen, heading is the lesson name alone (no "T2 —"),
     // Bill's two sentences, no controls line; goal raised 50%
     // again to top 15 (Bill, 29 Dec 2026).
-    const t2Screens = introScreensForLevel(tutorialTwo, true);
+    const t2Screens = introScreensForLevel(tutorialThree, true);
     assert.equal(t2Screens.length, 1);
     assert.equal(t(t2Screens[0].headingKey), 'Thrusting Up');
     assert.equal(t2Screens[0].includeControls, false);
@@ -1165,7 +1167,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
         'Once high enough move forward onto the goal.',
     ]);
     assert.equal(
-        tutorialTwo.blocks.find((block) => block.type === 'finish').top,
+        tutorialThree.blocks.find((block) => block.type === 'finish').top,
         15);
     // Every other level: its existing intro text as one screen, with
     // the device controls line, until Bill reviews the content.
@@ -1178,10 +1180,10 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     }
     // Malformed staged screens are rejected by catalogue validation.
     assert.ok(validateLevelDefinition({
-        ...tutorialOne, introScreens: [],
+        ...tutorialTwo, introScreens: [],
     }).some((error) => error.includes('introScreens')));
     assert.ok(validateLevelDefinition({
-        ...tutorialOne,
+        ...tutorialTwo,
         introScreens: [{headingKey: 'x', mobileBodyKey: 'y'}],
     }).some((error) => error.includes('introScreens')));
 
@@ -1879,7 +1881,7 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
         thrust: true, combo: true, rotations: true,
         notifications: true, time: true, score: true,
     });
-    for (const tutorial of [tutorialOne, tutorialTwo]) {
+    for (const tutorial of [tutorialTwo, tutorialThree]) {
         assert.deepEqual(hudElementsForLevel(tutorial), {
             thrust: true, combo: false, rotations: false,
             notifications: false, time: false, score: false,
@@ -1990,9 +1992,9 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     assert.ok(groundShadow.includes('mesh.castShadow = true'));
     assert.ok(groundShadow.includes('mesh.receiveShadow = true'));
     const spawnDefaults = gameConfig.player.spawn;
-    assert.deepEqual(spawnDropForLevel(tutorialOne, spawnDefaults),
-        {heightOffset: 0, downwardVelocity: 0});
     assert.deepEqual(spawnDropForLevel(tutorialTwo, spawnDefaults),
+        {heightOffset: 0, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(tutorialThree, spawnDefaults),
         {heightOffset: 0, downwardVelocity: 0});
     assert.deepEqual(spawnDropForLevel(levelOne, spawnDefaults),
         {heightOffset: 3, downwardVelocity: 0});

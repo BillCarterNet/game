@@ -113,7 +113,7 @@ export const strings = {
         desktopStart: '<strong>Press Enter to start</strong>',
     },
     levels: {
-        T1: {
+        T2: {
             description: 'Tutorial: cross the gap to the gold finish block.',
             objective: 'Reach the gold finish block. No timer — take your time.',
             intro: 'Move towards the gold finish and tap thrust to maintain your height. Each tap costs thrust; landing refills it faster.',
@@ -129,14 +129,14 @@ export const strings = {
             completion: 'Well done!|You thrust across to the goal.',
             introObjective: 'Cross the gap to the gold finish block, tapping thrust to maintain your height. There is no timer and falling only respawns you, so take your time.',
         },
-        T2: {
+        T3: {
             description: 'Tutorial: thrust up to the high gold finish block.',
             objective: 'Reach the gold finish block. No timer — take your time.',
             introHeading: 'Thrusting Up',
             intro: 'Rapidly tap thrust to climb vertically. Once high enough move forward onto the goal.',
             completion: 'Great!|You thrust up to the goal.',
         },
-        T3: {
+        T1: {
             description: 'Tutorial: placing the block on the goal.',
             objective: 'Settle on the gold finish block. No timer — take your time.',
             introHeading: 'Goal Placement',
