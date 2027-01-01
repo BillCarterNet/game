@@ -194,7 +194,7 @@ const tutorialFive = {
     spawn: {x: 0, y: 15.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 15, type: 'start'},
-        {id: 'finish', x: 12, z: 3, width: 9, depth: 9, top: 3, type: 'finish'},
+        {id: 'finish', x: 10, z: 3, width: 9, depth: 9, top: 4, type: 'finish'},
     ],
 };
 

@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js?v=20270101-1630';
-import { gameState } from './gameState.js?v=20270101-1630';
-import { gameConfig } from './gameConfig.js?v=20270101-1630';
-import { getEnvironmentMap } from './environmentMap.js?v=20270101-1630';
-import { disposeResources } from './skybox.js?v=20270101-1630';
+import { levels } from './levels.js?v=20270101-1632';
+import { gameState } from './gameState.js?v=20270101-1632';
+import { gameConfig } from './gameConfig.js?v=20270101-1632';
+import { getEnvironmentMap } from './environmentMap.js?v=20270101-1632';
+import { disposeResources } from './skybox.js?v=20270101-1632';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
