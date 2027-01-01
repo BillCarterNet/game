@@ -1,6 +1,6 @@
-import { htmlSetup } from './htmlSetup.js?v=20270101-1711';
-import { cssSetup } from './cssSetup.js?v=20270101-1711';
-import { gameState } from './gameState.js?v=20270101-1711';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1715';
+import { cssSetup } from './cssSetup.js?v=20270101-1715';
+import { gameState } from './gameState.js?v=20270101-1715';
 
 let debug = {
     
