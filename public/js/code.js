@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-1715';
-import { cssSetup } from './cssSetup.js?v=20270101-1715';
-import { keyPresses } from './keyPresses.js?v=20270101-1715';
-import { gameConfig } from './gameConfig.js?v=20270101-1715';
-import { levels } from './levels.js?v=20270101-1715';
-import { skybox } from './skybox.js?v=20270101-1715';
-import { newGround } from './newGround.js?v=20270101-1715';
-import { gameState } from './gameState.js?v=20270101-1715';
-import { debug } from './debug.js?v=20270101-1715';
-import { gameCamera } from './gameCamera.js?v=20270101-1715';
-import { hud } from './hud.js?v=20270101-1715';
-import { t } from './strings.js?v=20270101-1715';
-import { newPlayer } from './newPlayer.js?v=20270101-1715';
-import { eventHandlers } from './eventHandlers.js?v=20270101-1715';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1715';
-import { createScoringState } from './scoring.js?v=20270101-1715';
-import { createRotationTracker } from './rotation.js?v=20270101-1715';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1931';
+import { cssSetup } from './cssSetup.js?v=20270101-1931';
+import { keyPresses } from './keyPresses.js?v=20270101-1931';
+import { gameConfig } from './gameConfig.js?v=20270101-1931';
+import { levels } from './levels.js?v=20270101-1931';
+import { skybox } from './skybox.js?v=20270101-1931';
+import { newGround } from './newGround.js?v=20270101-1931';
+import { gameState } from './gameState.js?v=20270101-1931';
+import { debug } from './debug.js?v=20270101-1931';
+import { gameCamera, camera } from './gameCamera.js?v=20270101-1931';
+import { hud } from './hud.js?v=20270101-1931';
+import { t } from './strings.js?v=20270101-1931';
+import { newPlayer } from './newPlayer.js?v=20270101-1931';
+import { eventHandlers } from './eventHandlers.js?v=20270101-1931';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1931';
+import { createScoringState } from './scoring.js?v=20270101-1931';
+import { createRotationTracker } from './rotation.js?v=20270101-1931';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-1715';
-import { createAwardTracker } from './awards.js?v=20270101-1715';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-1715';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-1715';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1715';
-import { frontend } from './frontend.js?v=20270101-1715';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1715';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1715';
-import { createAchievementStore } from './achievements.js?v=20270101-1715';
+} from './notifications.js?v=20270101-1931';
+import { createAwardTracker } from './awards.js?v=20270101-1931';
+import { createCheckpointTracker } from './checkpoints.js?v=20270101-1931';
+import { createRecordStore, validateLevel } from './records.js?v=20270101-1931';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1931';
+import { frontend } from './frontend.js?v=20270101-1931';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1931';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1931';
+import { createAchievementStore } from './achievements.js?v=20270101-1931';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-1715';
+} from './loadingScreen.js?v=20270101-1931';
 
 // Set up page
 htmlSetup.addHtml();
@@ -123,7 +123,25 @@ function updateObjectiveArrow() {
         player.x + side.x * 3.2,
         player.y + 4.2 + Math.sin(now * 2.4) * 0.35,
         player.z + side.z * 3.2);
-    objectiveArrow.lookAt(target.x, target.top + 1, target.z);
+    // Orient in the camera plane (billboard-style): a true 3D
+    // forward arrow is end-on to this camera and reads as a square
+    // (T1/T3, Bill 1 Jan 2027). Project the objective direction
+    // onto camera right/up so the silhouette always reads, while
+    // the arrow itself stays a 3D object in the world.
+    const toTarget = new THREE.Vector3(
+        target.x - player.x,
+        (target.top + 1) - player.y,
+        target.z - player.z).normalize();
+    const camRight = new THREE.Vector3(1, 0, 0)
+        .applyQuaternion(camera.quaternion);
+    const camUp = new THREE.Vector3(0, 1, 0)
+        .applyQuaternion(camera.quaternion);
+    const axis = camRight.multiplyScalar(toTarget.dot(camRight))
+        .add(camUp.multiplyScalar(toTarget.dot(camUp)));
+    if (axis.lengthSq() < 0.001) axis.set(0, 1, 0);
+    axis.normalize();
+    objectiveArrow.lookAt(
+        objectiveArrow.position.clone().add(axis));
     const pulse = 1 + Math.sin(now * 4.8) * 0.08;
     objectiveArrow.scale.set(pulse, pulse, pulse);
 
