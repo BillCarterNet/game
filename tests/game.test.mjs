@@ -653,8 +653,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 22:59 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.2259.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 23:03 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.2303.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1126,7 +1126,8 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
         ['Thrust', 'Thrust meter', 'Objective']);
     const sentences = (text) => text.split(/(?<=[.!?])\s+/);
-    assert.equal(sentences(t(t1Mobile[0].bodyKey)).length, 2);
+    assert.equal(sentences(t(t1Mobile[0].bodyKey)).length, 1);
+    assert.ok(!t(t1Mobile[0].bodyKey).includes('THRUST'));
     assert.ok(t(t1Mobile[0].bodyKey).includes('joystick'));
     assert.ok(t(mobile[0].bodyKey).includes('Tap THRUST'));
     assert.ok(t(mobile[0].bodyKey).includes('Hold THRUST'));

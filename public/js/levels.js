@@ -161,8 +161,8 @@ const tutorialOne = {
     introScreens: [
         {
             headingKey: 'levels.T2.introControlsHeading',
-            mobileBodyKey: 'levels.T2.introControlsMobile',
-            desktopBodyKey: 'levels.T2.introControlsDesktop',
+            mobileBodyKey: 'levels.T1.introControlsMobile',
+            desktopBodyKey: 'levels.T1.introControlsDesktop',
         },
         {
             headingKey: 'levels.T1.introHeading',
@@ -186,7 +186,7 @@ const tutorialOne = {
     fallPenaltyMinimum: 0,
     spawnDrop: false,
     hudElements: {
-        thrust: true, combo: false, rotations: false,
+        thrust: false, combo: false, rotations: false,
         notifications: true, time: false, score: true,
     },
     spawn: {x: 0, y: 0.5, z: 3},

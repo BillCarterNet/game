@@ -137,6 +137,8 @@ export const strings = {
             completion: 'Great!|You thrust up to the goal.',
         },
         T1: {
+            introControlsMobile: 'Use the joystick to move the block, pushing it further to move faster.',
+            introControlsDesktop: 'Use WASD or the arrow keys to move the block.',
             description: 'Tutorial: placing the block on the goal.',
             objective: 'Settle on the gold finish block. No timer — take your time.',
             introHeading: 'Goal Placement',
