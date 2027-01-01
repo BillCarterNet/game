@@ -51,11 +51,6 @@ const tutorialTwo = {
     // string mixes desktop and mobile references.
     introScreens: [
         {
-            headingKey: 'levels.T2.introControlsHeading',
-            mobileBodyKey: 'levels.T2.introControlsMobile',
-            desktopBodyKey: 'levels.T2.introControlsDesktop',
-        },
-        {
             headingKey: 'levels.T2.introThrustHeading',
             mobileBodyKey: 'levels.T2.introThrustMobile',
             desktopBodyKey: 'levels.T2.introThrustDesktop',

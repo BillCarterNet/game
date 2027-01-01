@@ -1,4 +1,4 @@
-import { t } from './strings.js?v=20270101-2258';
+import { t } from './strings.js?v=20270101-2259';
 
 const FALLBACK_MINIMUM_DISPLAY_MS = 4000;
 const FADE_MS = 200;

@@ -1,4 +1,4 @@
-import { gameConfig } from './gameConfig.js?v=20270101-2258';
+import { gameConfig } from './gameConfig.js?v=20270101-2259';
 
 let camera = new THREE.PerspectiveCamera(
 

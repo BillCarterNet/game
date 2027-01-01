@@ -653,8 +653,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 22:58 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.2258.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 22:59 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.2259.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1116,26 +1116,25 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // sentence. The thrust material is split across two cards
     // (tap/hold, then the meter) — combined it was too much
     // information (Bill, 29 Dec 2026).
+    // Controls taught on T1 Goal Placement (renumbered 1 Jan 2027).
+    const t1Mobile = introScreensForLevel(tutorialOne, true);
+    assert.deepEqual(t1Mobile.map((screen) => t(screen.headingKey)),
+        ['Controls', 'Goal Placement', 'Placement Bonuses']);
     const mobile = introScreensForLevel(tutorialTwo, true);
     const desktop = introScreensForLevel(tutorialTwo, false);
-    assert.equal(mobile.length, 4);
+    assert.equal(mobile.length, 3);
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
-        ['Controls', 'Thrust', 'Thrust meter', 'Objective']);
+        ['Thrust', 'Thrust meter', 'Objective']);
     const sentences = (text) => text.split(/(?<=[.!?])\s+/);
+    assert.equal(sentences(t(t1Mobile[0].bodyKey)).length, 2);
+    assert.ok(t(t1Mobile[0].bodyKey).includes('joystick'));
+    assert.ok(t(mobile[0].bodyKey).includes('Tap THRUST'));
+    assert.ok(t(mobile[0].bodyKey).includes('Hold THRUST'));
+    assert.ok(t(desktop[0].bodyKey).includes('Tap Space'));
+    assert.ok(t(desktop[0].bodyKey).includes('Hold Space'));
     assert.equal(sentences(t(mobile[0].bodyKey)).length, 2);
-    assert.equal(sentences(t(desktop[0].bodyKey)).length, 2);
-    assert.ok(t(mobile[0].bodyKey).includes('joystick'));
-    assert.ok(t(mobile[0].bodyKey).includes('THRUST'));
-    assert.ok(t(desktop[0].bodyKey).includes('WASD'));
-    assert.ok(t(desktop[0].bodyKey).includes('Space'));
-    assert.ok(t(mobile[1].bodyKey).includes('Tap THRUST'));
-    assert.ok(t(mobile[1].bodyKey).includes('Hold THRUST'));
-    assert.ok(t(desktop[1].bodyKey).includes('Tap Space'));
-    assert.ok(t(desktop[1].bodyKey).includes('Hold Space'));
-    assert.equal(sentences(t(mobile[1].bodyKey)).length, 2);
-    assert.equal(sentences(t(desktop[1].bodyKey)).length, 2);
     for (const screens of [mobile, desktop]) {
-        const meterSentences = sentences(t(screens[2].bodyKey));
+        const meterSentences = sentences(t(screens[1].bodyKey));
         assert.equal(meterSentences.length, 2);
         assert.ok(meterSentences[0].startsWith(
             'Make sure to keep an eye on how much thrust you have'));
@@ -1150,7 +1149,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
         (t1Start.z - t1Start.depth / 2) -
             (t1Finish.z + t1Finish.depth / 2),
         42);
-    assert.equal(mobile[3].bodyKey, desktop[3].bodyKey);
+    assert.equal(mobile[2].bodyKey, desktop[2].bodyKey);
     for (const screen of [...mobile, ...desktop]) {
         assert.notEqual(t(screen.bodyKey), screen.bodyKey);
         assert.equal(screen.includeControls, false);
