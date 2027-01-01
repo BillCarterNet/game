@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-1931';
-import { cssSetup } from './cssSetup.js?v=20270101-1931';
-import { keyPresses } from './keyPresses.js?v=20270101-1931';
-import { gameConfig } from './gameConfig.js?v=20270101-1931';
-import { levels } from './levels.js?v=20270101-1931';
-import { skybox } from './skybox.js?v=20270101-1931';
-import { newGround } from './newGround.js?v=20270101-1931';
-import { gameState } from './gameState.js?v=20270101-1931';
-import { debug } from './debug.js?v=20270101-1931';
-import { gameCamera, camera } from './gameCamera.js?v=20270101-1931';
-import { hud } from './hud.js?v=20270101-1931';
-import { t } from './strings.js?v=20270101-1931';
-import { newPlayer } from './newPlayer.js?v=20270101-1931';
-import { eventHandlers } from './eventHandlers.js?v=20270101-1931';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1931';
-import { createScoringState } from './scoring.js?v=20270101-1931';
-import { createRotationTracker } from './rotation.js?v=20270101-1931';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1944';
+import { cssSetup } from './cssSetup.js?v=20270101-1944';
+import { keyPresses } from './keyPresses.js?v=20270101-1944';
+import { gameConfig } from './gameConfig.js?v=20270101-1944';
+import { levels } from './levels.js?v=20270101-1944';
+import { skybox } from './skybox.js?v=20270101-1944';
+import { newGround } from './newGround.js?v=20270101-1944';
+import { gameState } from './gameState.js?v=20270101-1944';
+import { debug } from './debug.js?v=20270101-1944';
+import { gameCamera, camera } from './gameCamera.js?v=20270101-1944';
+import { hud } from './hud.js?v=20270101-1944';
+import { t } from './strings.js?v=20270101-1944';
+import { newPlayer } from './newPlayer.js?v=20270101-1944';
+import { eventHandlers } from './eventHandlers.js?v=20270101-1944';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1944';
+import { createScoringState } from './scoring.js?v=20270101-1944';
+import { createRotationTracker } from './rotation.js?v=20270101-1944';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-1931';
-import { createAwardTracker } from './awards.js?v=20270101-1931';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-1931';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-1931';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1931';
-import { frontend } from './frontend.js?v=20270101-1931';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1931';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1931';
-import { createAchievementStore } from './achievements.js?v=20270101-1931';
+} from './notifications.js?v=20270101-1944';
+import { createAwardTracker } from './awards.js?v=20270101-1944';
+import { createCheckpointTracker } from './checkpoints.js?v=20270101-1944';
+import { createRecordStore, validateLevel } from './records.js?v=20270101-1944';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1944';
+import { frontend } from './frontend.js?v=20270101-1944';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1944';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1944';
+import { createAchievementStore } from './achievements.js?v=20270101-1944';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-1931';
+} from './loadingScreen.js?v=20270101-1944';
 
 // Set up page
 htmlSetup.addHtml();
@@ -120,9 +120,9 @@ function updateObjectiveArrow() {
         new THREE.Vector3(-dir.z, 0, dir.x).normalize() :
         new THREE.Vector3(1, 0, 0);
     objectiveArrow.position.set(
-        player.x + side.x * 3.2,
-        player.y + 4.2 + Math.sin(now * 2.4) * 0.35,
-        player.z + side.z * 3.2);
+        player.x + side.x * 3.8,
+        player.y + 5.0 + Math.sin(now * 2.4) * 0.35,
+        player.z + side.z * 3.8);
     // Orient in the camera plane (billboard-style): a true 3D
     // forward arrow is end-on to this camera and reads as a square
     // (T1/T3, Bill 1 Jan 2027). Project the objective direction
