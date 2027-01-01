@@ -2,40 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-1046';
-import { cssSetup } from './cssSetup.js?v=20270101-1046';
-import { keyPresses } from './keyPresses.js?v=20270101-1046';
-import { gameConfig } from './gameConfig.js?v=20270101-1046';
-import { levels } from './levels.js?v=20270101-1046';
-import { skybox } from './skybox.js?v=20270101-1046';
-import { newGround } from './newGround.js?v=20270101-1046';
-import { gameState } from './gameState.js?v=20270101-1046';
-import { debug } from './debug.js?v=20270101-1046';
-import { gameCamera } from './gameCamera.js?v=20270101-1046';
-import { hud } from './hud.js?v=20270101-1046';
-import { t } from './strings.js?v=20270101-1046';
-import { newPlayer } from './newPlayer.js?v=20270101-1046';
-import { eventHandlers } from './eventHandlers.js?v=20270101-1046';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1046';
-import { createScoringState } from './scoring.js?v=20270101-1046';
-import { createRotationTracker } from './rotation.js?v=20270101-1046';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1059';
+import { cssSetup } from './cssSetup.js?v=20270101-1059';
+import { keyPresses } from './keyPresses.js?v=20270101-1059';
+import { gameConfig } from './gameConfig.js?v=20270101-1059';
+import { levels } from './levels.js?v=20270101-1059';
+import { skybox } from './skybox.js?v=20270101-1059';
+import { newGround } from './newGround.js?v=20270101-1059';
+import { gameState } from './gameState.js?v=20270101-1059';
+import { debug } from './debug.js?v=20270101-1059';
+import { gameCamera } from './gameCamera.js?v=20270101-1059';
+import { hud } from './hud.js?v=20270101-1059';
+import { t } from './strings.js?v=20270101-1059';
+import { newPlayer } from './newPlayer.js?v=20270101-1059';
+import { eventHandlers } from './eventHandlers.js?v=20270101-1059';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1059';
+import { createScoringState } from './scoring.js?v=20270101-1059';
+import { createRotationTracker } from './rotation.js?v=20270101-1059';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-1046';
-import { createAwardTracker } from './awards.js?v=20270101-1046';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-1046';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-1046';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1046';
-import { frontend } from './frontend.js?v=20270101-1046';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1046';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1046';
-import { createAchievementStore } from './achievements.js?v=20270101-1046';
-import { createSettingsStore } from './settings.js?v=20270101-1046';
+} from './notifications.js?v=20270101-1059';
+import { createAwardTracker } from './awards.js?v=20270101-1059';
+import { createCheckpointTracker } from './checkpoints.js?v=20270101-1059';
+import { createRecordStore, validateLevel } from './records.js?v=20270101-1059';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1059';
+import { frontend } from './frontend.js?v=20270101-1059';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1059';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1059';
+import { createAchievementStore } from './achievements.js?v=20270101-1059';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-1046';
+} from './loadingScreen.js?v=20270101-1059';
 
 // Set up page
 htmlSetup.addHtml();
@@ -119,8 +118,8 @@ achievementStore.evaluate({
     catalogue: levels.listLevels(),
     completedLevelIds: progressionStore.getState().completedLevelIds,
 });
-const settingsStore = createSettingsStore(window.localStorage);
-gameState.objectFocus = settingsStore.get().cameraFollow;
+// Camera always follows the player (toggle removed, Bill,
+// 1 Jan 2027); gameState.objectFocus defaults true.
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
@@ -610,10 +609,8 @@ function frontendContext() {
             catalogue,
             completedLevelIds: completed,
         }),
-        settings: settingsStore.get(),
         allUnlocked: progressionStore.getState().allUnlocked,
         confirmResetProgress: Boolean(gameState.confirmResetProgress),
-        thrustMode: gameConfig.player.thrust.mode,
     };
 
 }
@@ -699,24 +696,8 @@ window.addEventListener('block:reset-progress', function() {
 
 function handleFrontendAction(action, dataset = {}) {
 
-    if (action === 'toggleCameraFollow') {
-        const settings = settingsStore.update({
-            cameraFollow: !settingsStore.get().cameraFollow,
-        });
-        gameState.objectFocus = settings.cameraFollow;
-        gameState.frontendVersion++;
-        return;
-    }
     if (action === 'unlockAll') {
         progressionStore.unlockAll();
-        gameState.confirmResetProgress = false;
-        gameState.frontendVersion++;
-        return;
-    }
-    if (action === 'thrustMode') {
-        gameConfig.player.thrust.mode =
-            gameConfig.player.thrust.mode === 'impulse' ?
-                'velocity' : 'impulse';
         gameState.confirmResetProgress = false;
         gameState.frontendVersion++;
         return;

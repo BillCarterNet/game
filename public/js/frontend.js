@@ -3,7 +3,7 @@
 // change only, never per frame. All player-facing text comes from
 // strings.js; actions are reported to code.js, which owns transitions.
 
-import { t } from './strings.js?v=20270101-1046';
+import { t } from './strings.js?v=20270101-1059';
 
 let root = null;
 let onAction = null;
@@ -145,14 +145,10 @@ function achievementsHtml(context) {
 }
 
 function optionsHtml(context) {
-    const camera = context.settings.cameraFollow ?
-        t('options.on') : t('options.off');
+    // No camera/thrust toggles (Bill, 1 Jan 2027): camera always
+    // follows, impulse thrust is staying.
     return '<div class="frontendPanel">' +
         `<h1 class="frontendHeading">${escapeHtml(t('options.title'))}</h1>` +
-        '<nav class="frontendMenu">' +
-        button('toggleCameraFollow',
-            `${t('options.cameraFollow')}: ${camera}`) +
-        '</nav>' +
         `<div class="frontendSelected">${escapeHtml(
             t('options.audioLater'))}</div>` +
         `<div class="frontendGroupHeading">${escapeHtml(
@@ -161,9 +157,6 @@ function optionsHtml(context) {
         button('unlockAll', context.allUnlocked ?
             t('options.allUnlocked') : t('options.unlockAll'),
             {disabled: context.allUnlocked}) +
-        button('thrustMode', context.thrustMode === 'impulse' ?
-            t('options.thrustModeImpulse') :
-            t('options.thrustModeVelocity')) +
         button('resetProgress', context.confirmResetProgress ?
             t('options.resetProgressConfirm') :
             t('options.resetProgress')) +

@@ -651,8 +651,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 10:46 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.1046.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 10:59 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.1059.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1899,6 +1899,10 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     assert.ok(htmlSetup.indexOf("'completionNextButton'") <
         htmlSetup.indexOf("'completionBackButton'"));
     assert.ok(code.includes("getElementById('postLevelStack')"));
+    // Options has no thrust/camera toggles (Bill, 1 Jan 2027).
+    const frontend = read('public/js/frontend.js');
+    assert.ok(!frontend.includes('toggleCameraFollow'));
+    assert.ok(!frontend.includes("button('thrustMode'"));
     // Stack everywhere incl. intros, dark over the scene.
     assert.ok(htmlSetup.indexOf("'introNextButton'") <
         htmlSetup.indexOf("'introBackButton'"));

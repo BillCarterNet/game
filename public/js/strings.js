@@ -37,8 +37,6 @@ export const strings = {
         resetProgress: 'Reset progress',
         resetProgressConfirm: 'Tap again to reset progress',
         progressReset: 'Progress reset',
-        thrustModeVelocity: 'Thrust: velocity (tap for impulse)',
-        thrustModeImpulse: 'Thrust: impulse (tap for velocity)',
     },
     menu: {
         play: 'PLAY {level}',
@@ -85,7 +83,6 @@ export const strings = {
     },
     options: {
         title: 'OPTIONS',
-        cameraFollow: 'Camera follow',
         on: 'On',
         off: 'Off',
         audioLater: 'Music and sound options will arrive with the audio.',
@@ -97,8 +94,6 @@ export const strings = {
         resetProgress: 'Reset progress',
         resetProgressConfirm: 'Tap again to reset progress',
         progressReset: 'Progress reset',
-        thrustModeVelocity: 'Thrust: velocity (tap for impulse)',
-        thrustModeImpulse: 'Thrust: impulse (tap for velocity)',
     },
     gameOverMenu: {
         retry: 'Retry',
