@@ -76,6 +76,14 @@ function nextLevelId(level, catalogue) {
         catalogue[index + 1].id : null;
 }
 
+function tutorialsComplete(catalogue, completedLevelIds) {
+    const completed = new Set(completedLevelIds || []);
+    const tutorials = catalogue.filter(
+        (level) => level.category === 'tutorial');
+    return tutorials.length > 0 &&
+        tutorials.every((level) => completed.has(level.id));
+}
+
 function normaliseState(value, catalogue) {
     const ids = new Set(catalogue.map((level) => level.id));
     const completedLevelIds = Array.isArray(value && value.completedLevelIds) ?
@@ -96,7 +104,18 @@ function normaliseState(value, catalogue) {
         selectedLevelId = (firstTutorial || firstUnlocked ||
             catalogue[0] || {}).id || null;
     }
-    return {completedLevelIds, selectedLevelId, allUnlocked};
+    // High-score latch (plan Step 2 Pass 2): once all tutorials are
+    // complete, tutorial high scores unlock for good — adding a new
+    // tutorial later does not re-lock it. Grandfathered for players
+    // who already completed all tutorials, or E1, before the latch
+    // existed.
+    const firstEasy = bySequence(catalogue.filter(
+        (level) => level.category === 'easy'))[0];
+    const highScoresUnlocked = Boolean(value && value.highScoresUnlocked) ||
+        tutorialsComplete(catalogue, completedLevelIds) ||
+        Boolean(firstEasy && completedLevelIds.includes(firstEasy.id));
+    return {completedLevelIds, selectedLevelId, allUnlocked,
+        highScoresUnlocked};
 }
 
 function createProgressionStore(storage, catalogue) {
@@ -123,18 +142,32 @@ function createProgressionStore(storage, catalogue) {
             completedLevelIds: [...state.completedLevelIds],
             selectedLevelId: state.selectedLevelId,
             allUnlocked: state.allUnlocked,
+            highScoresUnlocked: state.highScoresUnlocked,
         }),
+        isHighScoresUnlocked: () => state.highScoresUnlocked,
         isCompleted: (levelId) => state.completedLevelIds.includes(levelId),
         isUnlocked: (level) => state.allUnlocked ||
             isUnlocked(level, catalogue, state.completedLevelIds),
+        // Returns {newlyCompleted, highScoresJustUnlocked}.
         completeLevel(levelId) {
-            if (!catalogue.some((level) => level.id === levelId)) return false;
+            const result = {newlyCompleted: false,
+                highScoresJustUnlocked: false};
+            if (!catalogue.some((level) => level.id === levelId)) {
+                return result;
+            }
             if (!state.completedLevelIds.includes(levelId)) {
                 state.completedLevelIds.push(levelId);
-                save();
-                return true;
+                result.newlyCompleted = true;
             }
-            return false;
+            if (!state.highScoresUnlocked &&
+                    tutorialsComplete(catalogue, state.completedLevelIds)) {
+                state.highScoresUnlocked = true;
+                result.highScoresJustUnlocked = true;
+            }
+            if (result.newlyCompleted || result.highScoresJustUnlocked) {
+                save();
+            }
+            return result;
         },
         selectLevel(levelId) {
             const level = catalogue.find((item) => item.id === levelId);
@@ -151,6 +184,7 @@ function createProgressionStore(storage, catalogue) {
         // completion status and records stay truthful.
         unlockAll() {
             state.allUnlocked = true;
+            state.highScoresUnlocked = true;
             save();
             return true;
         },
@@ -172,6 +206,11 @@ function createProgressionStore(storage, catalogue) {
                     changed = true;
                 }
             }
+            if (!state.highScoresUnlocked &&
+                    tutorialsComplete(catalogue, state.completedLevelIds)) {
+                state.highScoresUnlocked = true;
+                changed = true;
+            }
             if (changed) save();
             return changed;
         },
@@ -184,5 +223,6 @@ export {
     isUnlocked,
     nextLevelId,
     sequenceOf,
+    tutorialsComplete,
     unlockRequirement,
 };

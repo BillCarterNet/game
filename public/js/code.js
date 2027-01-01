@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-1059';
-import { cssSetup } from './cssSetup.js?v=20270101-1059';
-import { keyPresses } from './keyPresses.js?v=20270101-1059';
-import { gameConfig } from './gameConfig.js?v=20270101-1059';
-import { levels } from './levels.js?v=20270101-1059';
-import { skybox } from './skybox.js?v=20270101-1059';
-import { newGround } from './newGround.js?v=20270101-1059';
-import { gameState } from './gameState.js?v=20270101-1059';
-import { debug } from './debug.js?v=20270101-1059';
-import { gameCamera } from './gameCamera.js?v=20270101-1059';
-import { hud } from './hud.js?v=20270101-1059';
-import { t } from './strings.js?v=20270101-1059';
-import { newPlayer } from './newPlayer.js?v=20270101-1059';
-import { eventHandlers } from './eventHandlers.js?v=20270101-1059';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1059';
-import { createScoringState } from './scoring.js?v=20270101-1059';
-import { createRotationTracker } from './rotation.js?v=20270101-1059';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1102';
+import { cssSetup } from './cssSetup.js?v=20270101-1102';
+import { keyPresses } from './keyPresses.js?v=20270101-1102';
+import { gameConfig } from './gameConfig.js?v=20270101-1102';
+import { levels } from './levels.js?v=20270101-1102';
+import { skybox } from './skybox.js?v=20270101-1102';
+import { newGround } from './newGround.js?v=20270101-1102';
+import { gameState } from './gameState.js?v=20270101-1102';
+import { debug } from './debug.js?v=20270101-1102';
+import { gameCamera } from './gameCamera.js?v=20270101-1102';
+import { hud } from './hud.js?v=20270101-1102';
+import { t } from './strings.js?v=20270101-1102';
+import { newPlayer } from './newPlayer.js?v=20270101-1102';
+import { eventHandlers } from './eventHandlers.js?v=20270101-1102';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1102';
+import { createScoringState } from './scoring.js?v=20270101-1102';
+import { createRotationTracker } from './rotation.js?v=20270101-1102';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-1059';
-import { createAwardTracker } from './awards.js?v=20270101-1059';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-1059';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-1059';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1059';
-import { frontend } from './frontend.js?v=20270101-1059';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1059';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1059';
-import { createAchievementStore } from './achievements.js?v=20270101-1059';
+} from './notifications.js?v=20270101-1102';
+import { createAwardTracker } from './awards.js?v=20270101-1102';
+import { createCheckpointTracker } from './checkpoints.js?v=20270101-1102';
+import { createRecordStore, validateLevel } from './records.js?v=20270101-1102';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1102';
+import { frontend } from './frontend.js?v=20270101-1102';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1102';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1102';
+import { createAchievementStore } from './achievements.js?v=20270101-1102';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-1059';
+} from './loadingScreen.js?v=20270101-1102';
 
 // Set up page
 htmlSetup.addHtml();
@@ -601,8 +601,10 @@ function frontendContext() {
                     completed: completed.includes(level.id),
                     unlocked: progressionStore.isUnlocked(level),
                     requirement: unlockRequirement(level, catalogue),
-                    record: recordStore.loadAnyVersion(
-                        level.number, level.version),
+                    record: level.category === 'tutorial' &&
+                            !progressionStore.isHighScoresUnlocked() ?
+                        null : recordStore.loadAnyVersion(
+                            level.number, level.version),
                 })),
         })),
         achievements: achievementStore.list({
@@ -751,14 +753,49 @@ frontend.setup((action, dataset) => {
 function recordCountedCompletion(level, result) {
 
     if (!result || !result.counts) {
-        return;
+        return {highScoresJustUnlocked: false};
     }
-    progressionStore.completeLevel(level.id);
+    const completion = progressionStore.completeLevel(level.id);
     achievementStore.evaluate({
         catalogue: levels.listLevels(),
         completedLevelIds: progressionStore.getState().completedLevelIds,
         result,
     });
+    return completion;
+
+}
+
+// Simple tutorial completion (plan Step 2 Pass 2): until the
+// high-score latch flips, tutorial runs register no records and
+// show one simple screen instead of the breakdown/bonus/records
+// pages. The run that finishes the last tutorial announces the
+// unlock and itself registers no record; replays do.
+function prepareCompletion(level, result) {
+
+    const simple = level.category === 'tutorial' &&
+        !progressionStore.isHighScoresUnlocked();
+    gameState.simpleCompletion = simple;
+    gameState.highScoresJustUnlocked = false;
+    return simple;
+
+}
+
+function storeCompletionRecord(level, result) {
+
+    if (gameState.simpleCompletion) {
+        gameState.record = null;
+        gameState.newRecords = [];
+        gameState.newRecordFields = [];
+        return;
+    }
+    const stored = recordStore.update(level, {
+        ...result,
+        finalScore: gameState.finalBreakdown.totalScore,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+    });
+    gameState.record = stored.record;
+    gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
 
 }
 
@@ -846,6 +883,8 @@ function resetLevel(startImmediately, options = {}) {
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = 0;
     gameState.completionNextLevelId = null;
+    gameState.simpleCompletion = false;
+    gameState.highScoresJustUnlocked = false;
     gameState.completionAction = null;
     gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
@@ -1041,15 +1080,11 @@ function finishLevel() {
     gameState.score = gameState.finalBreakdown.sessionScore;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = performance.now() + 700;
-    const stored = recordStore.update(currentLevel(), {
-        ...result,
-        finalScore: gameState.finalBreakdown.totalScore,
-        completionTimeSeconds: gameState.completionTimeSeconds,
-    });
-    gameState.record = stored.record;
-    gameState.newRecords = stored.newRecords;
-    gameState.newRecordFields = stored.newRecordFields || [];
-    recordCountedCompletion(currentLevel(), result);
+    prepareCompletion(currentLevel(), result);
+    storeCompletionRecord(currentLevel(), result);
+    gameState.highScoresJustUnlocked =
+        recordCountedCompletion(currentLevel(), result)
+            .highScoresJustUnlocked;
     refreshCompletionNextLevel(currentLevel());
     gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
@@ -1080,15 +1115,11 @@ function timeOut() {
         gameState.score = gameState.finalBreakdown.sessionScore;
         gameState.completionScreen = 1;
         gameState.completionNavReadyAt = performance.now() + 700;
-        const stored = recordStore.update(level, {
-            ...result,
-            finalScore: gameState.finalBreakdown.totalScore,
-            completionTimeSeconds: gameState.completionTimeSeconds,
-        });
-        gameState.record = stored.record;
-        gameState.newRecords = stored.newRecords;
-    gameState.newRecordFields = stored.newRecordFields || [];
-        recordCountedCompletion(level, result);
+        prepareCompletion(level, result);
+        storeCompletionRecord(level, result);
+        gameState.highScoresJustUnlocked =
+            recordCountedCompletion(level, result)
+                .highScoresJustUnlocked;
         refreshCompletionNextLevel(level);
         gameState.levelComplete = true;
         gameState.pausePhysics = true;
@@ -1331,7 +1362,10 @@ let renderFrame = function () {
         if (gameState.levelComplete &&
             performance.now() >= (gameState.completionNavReadyAt || 0)) {
             gameState.completionNavReadyAt = performance.now() + 350;
-            if (nav === 'back') {
+            if (gameState.simpleCompletion) {
+                handleCompletionAction(gameState.completionNextLevelId ?
+                    'nextLevel' : 'mainMenu');
+            } else if (nav === 'back') {
                 gameState.completionScreen = Math.max(
                     1, (gameState.completionScreen || 1) - 1
                 );
@@ -1353,7 +1387,8 @@ let renderFrame = function () {
         // Same input guard as completion navigation, so a held
         // THRUST/Enter cannot click through into the next level.
         if (gameState.levelComplete &&
-            (gameState.completionScreen || 1) === 3 &&
+            (gameState.simpleCompletion ||
+                (gameState.completionScreen || 1) === 3) &&
             performance.now() >= (gameState.completionNavReadyAt || 0)) {
             gameState.completionNavReadyAt = performance.now() + 350;
             handleCompletionAction(action);

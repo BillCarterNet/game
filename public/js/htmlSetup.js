@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270101-1059';
-import { gameConfig } from './gameConfig.js?v=20270101-1059';
-import { buildLabel } from './buildInfo.js?v=20270101-1059';
-import { createRecordStore } from './records.js?v=20270101-1059';
-import { t } from './strings.js?v=20270101-1059';
+import { gameState } from './gameState.js?v=20270101-1102';
+import { gameConfig } from './gameConfig.js?v=20270101-1102';
+import { buildLabel } from './buildInfo.js?v=20270101-1102';
+import { createRecordStore } from './records.js?v=20270101-1102';
+import { t } from './strings.js?v=20270101-1102';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -546,7 +546,18 @@ function writePlayerArea(state) {
                 `<span class="breakdownScore">${Math.round(score || 0).toLocaleString('en-GB')}</span>` +
                 '</div>';
             const cat = (name) => stats[name] || {count: 0, bankedPoints: 0};
-            if (screen === 1) {
+            if (gameState.simpleCompletion) {
+                // One simple screen until high scores unlock
+                // (plan Step 2 Pass 2); the last tutorial announces.
+                h1.innerText = gameState.highScoresJustUnlocked ?
+                    t('completion.highScoresUnlocked') :
+                    t('completion.tutorialComplete');
+                text = '<div class="breakdownRow"><span>' +
+                    (gameState.highScoresJustUnlocked ?
+                        t('completion.highScoresUnlockedBody') :
+                        t('completion.tutorialsRemaining')) +
+                    '</span></div>';
+            } else if (screen === 1) {
                 h1.innerText = t('completion.scoreBreakdown');
                 text = line(t('completion.rotations'), cat('rotations').count, cat('rotations').bankedPoints);
                 text += line(t('completion.faceTouches'), cat('faceTouches').count, cat('faceTouches').bankedPoints);
@@ -609,22 +620,23 @@ function writePlayerArea(state) {
                         'highestBankedMultiplier');
                 }
             }
+            const simple = Boolean(gameState.simpleCompletion);
             const back = document.getElementById('completionBackButton');
             const next = document.getElementById('completionNextButton');
-            if (back) back.hidden = screen === 1;
+            if (back) back.hidden = simple || screen === 1;
             if (next) {
-                next.hidden = screen === 3;
+                next.hidden = simple || screen === 3;
                 next.innerText = t('controls.next');
             }
             for (const id of ['completionReplayButton',
                     'completionMenuButton']) {
                 const button = document.getElementById(id);
-                if (button) button.hidden = screen !== 3;
+                if (button) button.hidden = !simple && screen !== 3;
             }
             const nextLevel = document.getElementById(
                 'completionNextLevelButton');
             if (nextLevel) {
-                nextLevel.hidden = screen !== 3 ||
+                nextLevel.hidden = (!simple && screen !== 3) ||
                     !gameState.completionNextLevelId;
             }
             break;

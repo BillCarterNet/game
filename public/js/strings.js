@@ -175,6 +175,13 @@ export const strings = {
         totalScore: 'Total score',
         seconds: '{value}s',
         multiplier: 'x{value}',
+        tutorialComplete: 'Tutorial complete!',
+        highScoresUnlocked: 'High scores unlocked!',
+        highScoresUnlockedBody:
+            'All tutorials complete. Tutorial replays now count ' +
+            'towards high scores.',
+        tutorialsRemaining:
+            'Complete all tutorials to unlock high scores.',
         nextLevel: 'Next Level',
         replay: 'Replay',
         mainMenu: 'Main Menu',

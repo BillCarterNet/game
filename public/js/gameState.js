@@ -14,6 +14,8 @@ let gameState = {
     startRequested: false,
     frontendAction: null,
     completionNav: null,
+    simpleCompletion: false,
+    highScoresJustUnlocked: false,
     introNav: null,
     introScreens: [],
     introScreenIndex: 0,

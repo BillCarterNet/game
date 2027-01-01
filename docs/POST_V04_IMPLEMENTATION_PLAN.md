@@ -140,7 +140,11 @@ saves would not be a big thing, but Muse's recommendation for
 now). Split into two passes at Muse's suggestion, Bill agreed
 31 December: Pass 1 the gate (DONE 31 December; tutorials also unlock in
 order, only T1 open at the start, Bill 1 January 2027), Pass 2 the
-latch/records/simple screen/announcement. High-score latch does
+latch/records/simple screen/announcement (DONE 1 January 2027:
+no tutorial records or breakdown pages pre-latch, last tutorial
+announces high scores unlocked and itself registers no record,
+replays register; latch never re-locks, grandfathered for
+all-tutorial/E1 completers). Step 2 complete. High-score latch does
 not re-lock when a new tutorial is added; new tutorials gate
 only players who have not reached E1 yet.
 

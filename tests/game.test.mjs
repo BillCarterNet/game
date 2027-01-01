@@ -651,8 +651,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 10:59 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.1059.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 11:02 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.1102.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1468,8 +1468,8 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     store.completeLevel('T1');
     store.completeLevel('T2');
     assert.equal(store.selectLevel('E1'), true);
-    assert.equal(store.completeLevel('E1'), true);
-    assert.equal(store.completeLevel('E1'), false);
+    assert.equal(store.completeLevel('E1').newlyCompleted, true);
+    assert.equal(store.completeLevel('E1').newlyCompleted, false);
     const reloaded = createProgressionStore(storage, catalogue);
     assert.deepEqual(reloaded.getState().completedLevelIds,
         ['T1', 'T2', 'E1']);
@@ -1479,6 +1479,24 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
         {completedLevelIds: ['T1'], selectedLevelId: 'E1'}));
     assert.equal(createProgressionStore(storage, catalogue)
         .getState().selectedLevelId, 'T2');
+
+    // High-score latch: flips on last tutorial, never re-locks.
+    data.clear();
+    const latch = createProgressionStore(storage, catalogue);
+    assert.equal(latch.isHighScoresUnlocked(), false);
+    assert.equal(latch.completeLevel('T1').highScoresJustUnlocked, false);
+    assert.equal(latch.isHighScoresUnlocked(), false);
+    assert.equal(latch.completeLevel('T2').highScoresJustUnlocked, true);
+    assert.equal(latch.isHighScoresUnlocked(), true);
+    const latchReloaded = createProgressionStore(storage, catalogue);
+    assert.equal(latchReloaded.isHighScoresUnlocked(), true);
+    latchReloaded.resetProgress();
+    assert.equal(latchReloaded.isHighScoresUnlocked(), false);
+    // Grandfathered: E1 already completed before the latch existed.
+    data.set('block.progression.v1', JSON.stringify(
+        {completedLevelIds: ['E1'], selectedLevelId: 'E1'}));
+    assert.equal(createProgressionStore(storage, catalogue)
+        .isHighScoresUnlocked(), true);
 
     data.clear();
     const fresh = createProgressionStore(storage, catalogue);
