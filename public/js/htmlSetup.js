@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270101-2307';
-import { gameConfig } from './gameConfig.js?v=20270101-2307';
-import { buildLabel } from './buildInfo.js?v=20270101-2307';
-import { createRecordStore } from './records.js?v=20270101-2307';
-import { t } from './strings.js?v=20270101-2307';
+import { gameState } from './gameState.js?v=20270101-2319';
+import { gameConfig } from './gameConfig.js?v=20270101-2319';
+import { buildLabel } from './buildInfo.js?v=20270101-2319';
+import { createRecordStore } from './records.js?v=20270101-2319';
+import { t } from './strings.js?v=20270101-2319';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -703,7 +703,14 @@ function writePlayerArea(state) {
             }
             const back = document.getElementById('introBackButton');
             const next = document.getElementById('introNextButton');
-            if (back) back.hidden = false;
+            if (back) {
+                back.hidden = false;
+                // Label by destination (Bill, 1 Jan 2027): first
+                // screen returns to the main menu, later screens
+                // go back one intro screen.
+                back.innerText = index === 0 ?
+                    t('completion.mainMenu') : t('controls.back');
+            }
             if (next) {
                 next.hidden = false;
                 next.innerText = index >= screens.length - 1 ?

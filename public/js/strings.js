@@ -43,7 +43,7 @@ export const strings = {
         levelSelect: 'LEVEL SELECT',
         achievements: 'ACHIEVEMENTS',
         options: 'OPTIONS',
-        back: 'Back',
+        back: 'Main Menu',
         selectedLevel: '{level} — {name}',
     },
     levelSelect: {
