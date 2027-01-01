@@ -149,6 +149,53 @@ const tutorialTwo = {
     ],
 };
 
+// Goal placement (plan Step 5, Bill 1 Jan 2027): start and goal
+// very close so the lesson is placement, not travel — whole block
+// inside the goal edges, landed and stationary, centre/alignment
+// bonuses. Inserted before T5 in catalogue order.
+const tutorialThree = {
+    id: 'T3',
+    number: 8,
+    name: 'Goal Placement',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T3.description',
+    objectiveKey: 'levels.T3.objective',
+    introKey: 'levels.T3.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T3.introHeading',
+            bodyKey: 'levels.T3.intro',
+        },
+        {
+            headingKey: 'levels.T3.introBonusHeading',
+            bodyKey: 'levels.T3.introBonus',
+        },
+    ],
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['goalPlaced'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 0.5, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'finish', x: 0, z: -8, width: 9, depth: 9, top: 0, type: 'finish'},
+    ],
+};
+
 // First Trick (Bill, 1 Jan 2027): T5 in the final order (T3 goal
 // placement and T4 checkpoints still to come, inserted before it).
 // Start high, fall off to the right onto the goal below — goal to
@@ -367,7 +414,7 @@ const levelFour = {
 };
 
 const catalogue = [
-    tutorialOne, tutorialTwo, tutorialFive,
+    tutorialOne, tutorialTwo, tutorialThree, tutorialFive,
     levelOne, levelTwo, levelThree, levelFour,
 ];
 
@@ -793,6 +840,7 @@ export {
     levels,
     tutorialOne,
     tutorialTwo,
+    tutorialThree,
     tutorialFive,
     levelOne,
     levelTwo,

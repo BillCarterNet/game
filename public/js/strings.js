@@ -134,6 +134,14 @@ export const strings = {
             introHeading: 'Thrusting Up',
             intro: 'Rapidly tap thrust to climb vertically. Once high enough move forward onto the goal.',
         },
+        T3: {
+            description: 'Tutorial: placing the block on the goal.',
+            objective: 'Settle on the gold finish block. No timer — take your time.',
+            introHeading: 'Goal Placement',
+            intro: 'To finish a level, the whole block must be inside the edges of the gold goal, landed and stationary. Sliding through does not count.',
+            introBonusHeading: 'Placement Bonuses',
+            introBonus: 'You score a bonus for how close to the centre of the goal you settle, and another for how squarely aligned the block is. Each is worth up to 1,000 points.',
+        },
         T5: {
             description: 'Tutorial: your first trick — an impact landing.',
             objective: 'Fall onto the gold finish block. No timer — take your time.',

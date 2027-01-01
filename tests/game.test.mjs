@@ -14,6 +14,7 @@ import {
     listLevels,
     tutorialOne,
     tutorialTwo,
+    tutorialThree,
     tutorialFive,
     levelOne,
     levelTwo,
@@ -652,8 +653,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 1 Jan 16:32 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270101.1632.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 16:43 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.1643.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1072,7 +1073,7 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [tutorialOne, tutorialTwo, tutorialFive],
+        tutorial: [tutorialOne, tutorialTwo, tutorialThree, tutorialFive],
         easy: [levelOne, levelTwo, levelThree, levelFour],
         medium: [], hard: [],
     });
@@ -1169,7 +1170,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // Every other level: its existing intro text as one screen, with
     // the device controls line, until Bill reviews the content.
     for (const level of catalogue.filter(
-        (entry) => entry.id !== 'T1' && entry.id !== 'T2' && entry.id !== 'T5')) {
+        (entry) => entry.id !== 'T1' && entry.id !== 'T2' && entry.id !== 'T3' && entry.id !== 'T5')) {
         const screens = introScreensForLevel(level, true);
         assert.equal(screens.length, 1, level.id);
         assert.equal(screens[0].bodyKey, level.introKey);
@@ -1481,13 +1482,15 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     store.completeLevel('T1');
     store.completeLevel('T2');
     assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T3');
+    assert.equal(store.selectLevel('E1'), false);
     store.completeLevel('T5');
     assert.equal(store.selectLevel('E1'), true);
     assert.equal(store.completeLevel('E1').newlyCompleted, true);
     assert.equal(store.completeLevel('E1').newlyCompleted, false);
     const reloaded = createProgressionStore(storage, catalogue);
     assert.deepEqual(reloaded.getState().completedLevelIds,
-        ['T1', 'T2', 'T5', 'E1']);
+        ['T1', 'T2', 'T3', 'T5', 'E1']);
     // Saved selection locked by the gate falls back to first
     // incomplete tutorial.
     data.set('block.progression.v1', JSON.stringify(
@@ -1502,6 +1505,7 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     assert.equal(latch.completeLevel('T1').highScoresJustUnlocked, false);
     assert.equal(latch.isHighScoresUnlocked(), false);
     assert.equal(latch.completeLevel('T2').highScoresJustUnlocked, false);
+    assert.equal(latch.completeLevel('T3').highScoresJustUnlocked, false);
     assert.equal(latch.completeLevel('T5').highScoresJustUnlocked, true);
     assert.equal(latch.isHighScoresUnlocked(), true);
     const latchReloaded = createProgressionStore(storage, catalogue);
