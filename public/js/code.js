@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-1656';
-import { cssSetup } from './cssSetup.js?v=20270101-1656';
-import { keyPresses } from './keyPresses.js?v=20270101-1656';
-import { gameConfig } from './gameConfig.js?v=20270101-1656';
-import { levels } from './levels.js?v=20270101-1656';
-import { skybox } from './skybox.js?v=20270101-1656';
-import { newGround } from './newGround.js?v=20270101-1656';
-import { gameState } from './gameState.js?v=20270101-1656';
-import { debug } from './debug.js?v=20270101-1656';
-import { gameCamera } from './gameCamera.js?v=20270101-1656';
-import { hud } from './hud.js?v=20270101-1656';
-import { t } from './strings.js?v=20270101-1656';
-import { newPlayer } from './newPlayer.js?v=20270101-1656';
-import { eventHandlers } from './eventHandlers.js?v=20270101-1656';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1656';
-import { createScoringState } from './scoring.js?v=20270101-1656';
-import { createRotationTracker } from './rotation.js?v=20270101-1656';
+import { htmlSetup } from './htmlSetup.js?v=20270101-1711';
+import { cssSetup } from './cssSetup.js?v=20270101-1711';
+import { keyPresses } from './keyPresses.js?v=20270101-1711';
+import { gameConfig } from './gameConfig.js?v=20270101-1711';
+import { levels } from './levels.js?v=20270101-1711';
+import { skybox } from './skybox.js?v=20270101-1711';
+import { newGround } from './newGround.js?v=20270101-1711';
+import { gameState } from './gameState.js?v=20270101-1711';
+import { debug } from './debug.js?v=20270101-1711';
+import { gameCamera } from './gameCamera.js?v=20270101-1711';
+import { hud } from './hud.js?v=20270101-1711';
+import { t } from './strings.js?v=20270101-1711';
+import { newPlayer } from './newPlayer.js?v=20270101-1711';
+import { eventHandlers } from './eventHandlers.js?v=20270101-1711';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-1711';
+import { createScoringState } from './scoring.js?v=20270101-1711';
+import { createRotationTracker } from './rotation.js?v=20270101-1711';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-1656';
-import { createAwardTracker } from './awards.js?v=20270101-1656';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-1656';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-1656';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1656';
-import { frontend } from './frontend.js?v=20270101-1656';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1656';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1656';
-import { createAchievementStore } from './achievements.js?v=20270101-1656';
+} from './notifications.js?v=20270101-1711';
+import { createAwardTracker } from './awards.js?v=20270101-1711';
+import { createCheckpointTracker } from './checkpoints.js?v=20270101-1711';
+import { createRecordStore, validateLevel } from './records.js?v=20270101-1711';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-1711';
+import { frontend } from './frontend.js?v=20270101-1711';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270101-1711';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-1711';
+import { createAchievementStore } from './achievements.js?v=20270101-1711';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-1656';
+} from './loadingScreen.js?v=20270101-1711';
 
 // Set up page
 htmlSetup.addHtml();
@@ -68,6 +68,59 @@ sunlight.shadow.bias = -0.001;
 sunlight.shadow.normalBias = 0.05;
 scene.add(sunlight);
 scene.add(sunlight.target);
+
+// Objective arrow (Bill, 1 Jan 2027): one bold red 3D arrow
+// floating above the block, always pointing at the next objective
+// (first unvisited checkpoint, else the goal). Tutorials only for
+// now — E levels are read by eye. Built from boxes/cone to match
+// the blocky look; points along +Z for lookAt.
+const objectiveArrow = new THREE.Group();
+{
+    const material = new THREE.MeshPhongMaterial({
+        color: 0xe02020, emissive: 0x8f0000, emissiveIntensity: 0.55,
+        shininess: 60,
+    });
+    const shaft = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.55, 2.2), material);
+    shaft.position.z = -0.4;
+    const head = new THREE.Mesh(
+        new THREE.ConeGeometry(1.05, 1.7, 4), material);
+    head.rotation.x = Math.PI / 2;
+    head.rotation.y = Math.PI / 4;
+    head.position.z = 1.55;
+    objectiveArrow.add(shaft);
+    objectiveArrow.add(head);
+    objectiveArrow.visible = false;
+    scene.add(objectiveArrow);
+}
+
+function updateObjectiveArrow() {
+
+    const level = currentLevel();
+    const show = Boolean(level && level.category === 'tutorial' &&
+        gameState.gameRunning && !gameState.levelComplete &&
+        !gameState.gameOver);
+    objectiveArrow.visible = show;
+    if (!show) return;
+    const missingId = checkpoints.getState().missingIds[0];
+    const target = (missingId ?
+        level.blocks.find((block) => block.id === missingId) :
+        level.blocks.find((block) => block.type === 'finish'));
+    if (!target) {
+        objectiveArrow.visible = false;
+        return;
+    }
+    const player = newPlayer.getPosVector();
+    const now = performance.now() / 1000;
+    objectiveArrow.position.set(
+        player.x,
+        player.y + 4.2 + Math.sin(now * 2.4) * 0.35,
+        player.z);
+    objectiveArrow.lookAt(target.x, target.top + 1, target.z);
+    const pulse = 1 + Math.sin(now * 4.8) * 0.08;
+    objectiveArrow.scale.set(pulse, pulse, pulse);
+
+}
 
 let renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.shadowMap.enabled = true;
@@ -1623,6 +1676,7 @@ let renderFrame = function () {
         scoring.update(gameState.levelElapsedSeconds, {stableLanding});
         gameState.score = scoring.getState().bankedScore;
     }
+    updateObjectiveArrow();
     updateRespawnMessage();
     updateNotificationsAndComboHud();
     debug.write(gameplayEvents, scoring, rotation, awards);
