@@ -1,6 +1,8 @@
 // Progression/unlocks: pure, storage-injected, unit-testable.
 // Rules: every tutorial is mandatory core (Bill, 30 Dec 2026,
-// plan D1/D2) — E1 unlocks only once all tutorials are complete;
+// plan D1/D2) and tutorials unlock in order — only T1 is open at
+// the start (Bill, 1 Jan 2027); E1 unlocks only once all tutorials
+// are complete;
 // M1 after all Easy complete, H1 after all Medium complete; within
 // a difficulty levels unlock sequentially and stay replayable.
 // Existing players are grandfathered (D3, Bill, 31 Dec 2026): saved
@@ -26,7 +28,6 @@ function isUnlocked(level, catalogue, completedLevelIds) {
     if (!level) return false;
     const completed = new Set(completedLevelIds || []);
     if (completed.has(level.id)) return true;
-    if (level.category === 'tutorial') return true;
 
     const sameCategory = bySequence(
         catalogue.filter((item) => item.category === level.category));
@@ -35,7 +36,9 @@ function isUnlocked(level, catalogue, completedLevelIds) {
     if (index > 0) {
         return completed.has(sameCategory[index - 1].id);
     }
-    // First level of a difficulty. E1 is gated on all tutorials.
+    // First level of a category. T1 is always open; E1 is gated on
+    // all tutorials.
+    if (level.category === 'tutorial') return true;
     if (level.category === 'easy') {
         const tutorials = catalogue.filter(
             (item) => item.category === 'tutorial');
@@ -51,7 +54,7 @@ function isUnlocked(level, catalogue, completedLevelIds) {
 }
 
 function unlockRequirement(level, catalogue) {
-    if (!level || level.category === 'tutorial') return null;
+    if (!level) return null;
     const sameCategory = bySequence(
         catalogue.filter((item) => item.category === level.category));
     const index = sameCategory.findIndex((item) => item.id === level.id);

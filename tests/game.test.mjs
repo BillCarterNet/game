@@ -651,8 +651,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 31 Dec 16:41 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261231.1641.v04');
+    assert.equal(label.badgeText, 'DEV · 1 Jan 10:46 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270101.1046.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1427,7 +1427,12 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     const unlocked = (id, completed) => isUnlocked(
         fakeCatalogue.find((level) => level.id === id),
         fakeCatalogue, completed);
-    assert.equal(unlocked('T2', []), true);
+    // Tutorials in order: only T1 open at the start (Bill, 1 Jan 2027).
+    assert.equal(unlocked('T1', []), true);
+    assert.equal(unlocked('T2', []), false);
+    assert.equal(unlocked('T2', ['T1']), true);
+    assert.deepEqual(unlockRequirement(fakeCatalogue[1], fakeCatalogue),
+        {kind: 'completeLevel', levelId: 'T1'});
     // Mandatory tutorials (D1/D2): E1 locked until all T complete.
     assert.equal(unlocked('E1', []), false);
     assert.equal(unlocked('E1', ['T1']), false);
@@ -1458,7 +1463,7 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     // New players start on the first tutorial.
     assert.equal(store.getState().selectedLevelId, 'T1');
     assert.equal(store.isUnlocked(tutorialOne), true);
-    assert.equal(store.isUnlocked(tutorialTwo), true);
+    assert.equal(store.isUnlocked(tutorialTwo), false);
     assert.equal(store.selectLevel('E1'), false);
     store.completeLevel('T1');
     store.completeLevel('T2');
