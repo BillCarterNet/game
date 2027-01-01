@@ -1,15 +1,15 @@
 // Imports
-import { levels } from './levels.js?v=20270101-1944';
-import { gameState } from './gameState.js?v=20270101-1944';
-import { gameConfig } from './gameConfig.js?v=20270101-1944';
-import { newGround } from './newGround.js?v=20270101-1944';
+import { levels } from './levels.js?v=20270101-1949';
+import { gameState } from './gameState.js?v=20270101-1949';
+import { gameConfig } from './gameConfig.js?v=20270101-1949';
+import { newGround } from './newGround.js?v=20270101-1949';
 import {
     createThrustState,
     horizontalVelocity,
     regenerateThrust,
     updateThrust,
-} from './playerMovement.js?v=20270101-1944';
-import { getEnvironmentMap } from './environmentMap.js?v=20270101-1944';
+} from './playerMovement.js?v=20270101-1949';
+import { getEnvironmentMap } from './environmentMap.js?v=20270101-1949';
 
 // Private properties
 let playerGraphics = {};
