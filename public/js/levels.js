@@ -149,6 +149,53 @@ const tutorialTwo = {
     ],
 };
 
+// Impact tutorial (Bill, 1 Jan 2027): the opposite of Thrusting
+// Up — start high, drop off the start and land on the goal below.
+// The hard landing scores an Impact and starts a combo, which is
+// why combo/notifications/score HUD elements switch on here.
+const tutorialThree = {
+    id: 'T3',
+    number: 7,
+    name: 'Dropping Down',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T3.description',
+    objectiveKey: 'levels.T3.objective',
+    introKey: 'levels.T3.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T3.introHeading',
+            bodyKey: 'levels.T3.intro',
+        },
+        {
+            headingKey: 'levels.T3.introComboHeading',
+            bodyKey: 'levels.T3.introCombo',
+        },
+    ],
+    environment: 'wood',
+    environmentFormat: 'jpg',
+    timeLimitSeconds: null,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['impact'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: true, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 15.5, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 15, type: 'start'},
+        {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 0, type: 'finish'},
+    ],
+};
+
 const levelOne = {
     id: 'E1',
     // Records identity is the legacy number, kept with each level when
@@ -318,7 +365,7 @@ const levelFour = {
 };
 
 const catalogue = [
-    tutorialOne, tutorialTwo,
+    tutorialOne, tutorialTwo, tutorialThree,
     levelOne, levelTwo, levelThree, levelFour,
 ];
 
@@ -744,6 +791,7 @@ export {
     levels,
     tutorialOne,
     tutorialTwo,
+    tutorialThree,
     levelOne,
     levelTwo,
     levelThree,

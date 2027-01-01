@@ -134,6 +134,14 @@ export const strings = {
             introHeading: 'Thrusting Up',
             intro: 'Rapidly tap thrust to climb vertically. Once high enough move forward onto the goal.',
         },
+        T3: {
+            description: 'Tutorial: drop from the start onto the goal below.',
+            objective: 'Land on the gold finish block. No timer — take your time.',
+            introHeading: 'Dropping Down',
+            intro: 'Move off the edge of the start block and drop onto the goal below. Landing hard scores an Impact — the bigger the drop, the bigger the impact.',
+            introComboHeading: 'Combos',
+            introCombo: 'An Impact starts a combo. Keep scoring tricks to grow it before the timer bar runs out, then settle to bank the points.',
+        },
         E1: {
             description: 'Three flat blocks in space. A gentle start.',
             objective: 'Reach the gold finish block before the timer runs out.',
