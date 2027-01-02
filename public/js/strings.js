@@ -213,10 +213,11 @@ export const strings = {
             'All tutorials complete.|Tutorial replays now count towards high scores and have time limits.',
         tutorialsRemaining:
             'Complete all tutorials to unlock high scores.',
-        checkpointLine: 'Checkpoint {visited}/{required}: +{points}',
-        checkpointContributions:
-            'Base {base} · Distance {distance} · Speed {speed} · Spin {spin}',
-        checkpointTotal: 'Total checkpoint points: +{points}',
+        checkpointColumn: 'Checkpoint',
+        distanceColumn: 'Distance',
+        speedColumn: 'Speed',
+        spinColumn: 'Spin',
+        totalColumn: 'Total',
         nextLevel: 'Next Level',
         replay: 'Replay',
         mainMenu: 'Main Menu',

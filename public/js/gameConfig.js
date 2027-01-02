@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.5.0',
         baseRelease: 'v0.5',
         dateLabel: '2 Jan',
-        timeLabel: '16:03',
+        timeLabel: '16:09',
         dateCompact: '20270102',
-        timeCompact: '1603',
+        timeCompact: '1609',
         stepLabel: 'v0.5',
         stepCompact: 'v05',
 
@@ -98,9 +98,9 @@ let gameConfig = {
 
     checkpoints: {
 
-        // Step 10 playtest defaults. Bonuses are uncapped and enter the
-        // combo, so they are multiplied when the combo banks.
-        basePoints: 500,
+        // Contributions are uncapped and enter the combo, so they
+        // are multiplied when the combo banks. No base value
+        // (Bill, 2 Jan 2027): distance, speed and spin only.
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
         spinPointsPerRadPerSec: 150,

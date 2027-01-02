@@ -550,6 +550,25 @@ body {
     text-align: center;
     margin: 0.35em 0;
 }
+/* Tutorial checkpoint breakdown table (Bill, 2 Jan 2027). */
+.checkpointBreakdown {
+    margin: 0.6em auto 0.2em;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+.checkpointBreakdown th, .checkpointBreakdown td {
+    padding: 0.15em 0.55em;
+    text-align: right;
+}
+.checkpointBreakdown th:first-child,
+.checkpointBreakdown td:first-child { text-align: left; }
+.checkpointBreakdown thead th {
+    border-bottom: 2px solid currentColor;
+}
+.checkpointBreakdownTotal td {
+    border-top: 2px solid currentColor;
+    font-weight: bold;
+}
 .breakdownTotal {
     border-top: 2px solid currentColor;
     margin-top: 0.35em;

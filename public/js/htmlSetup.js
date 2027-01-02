@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-1603';
-import { gameConfig } from './gameConfig.js?v=20270102-1603';
-import { buildLabel } from './buildInfo.js?v=20270102-1603';
-import { createRecordStore } from './records.js?v=20270102-1603';
-import { t } from './strings.js?v=20270102-1603';
+import { gameState } from './gameState.js?v=20270102-1609';
+import { gameConfig } from './gameConfig.js?v=20270102-1609';
+import { buildLabel } from './buildInfo.js?v=20270102-1609';
+import { createRecordStore } from './records.js?v=20270102-1609';
+import { t } from './strings.js?v=20270102-1609';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -235,7 +235,6 @@ function populateTuningControls(container) {
         ['Impact min impulse', () => gameConfig.awards.impactMinImpulse, v => gameConfig.awards.impactMinImpulse = v, 0, 3000, 50],
         ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
         ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
-        ['Checkpoint base (next reset)', () => gameConfig.checkpoints.basePoints, v => gameConfig.checkpoints.basePoints = v, 0, 5000, 100],
         ['Checkpoint height/unit (next reset)', () => gameConfig.checkpoints.heightPointsPerUnit, v => gameConfig.checkpoints.heightPointsPerUnit = v, 0, 200, 5],
         ['Checkpoint speed/unit (next reset)', () => gameConfig.checkpoints.speedPointsPerUnit, v => gameConfig.checkpoints.speedPointsPerUnit = v, 0, 500, 10],
         ['Time bonus/sec', () => gameConfig.checkpoints.timeBonusPointsPerSecond, v => gameConfig.checkpoints.timeBonusPointsPerSecond = v, 0, 2000, 50],
@@ -578,39 +577,56 @@ function writePlayerArea(state) {
                 const lines = (message && !message.includes('.completion') ?
                     message.split('|') :
                     [t('completion.tutorialsRemaining')]);
+                let checkpointTable = '';
                 if (announce) {
                     lines.length = 0;
                     lines.push(...t('completion.highScoresUnlockedBody').split('|'));
                 } else if (gameState.checkpointBreakdown &&
                         gameState.checkpointBreakdown.length) {
                     // Tutorial mode checkpoint breakdown (Bill,
-                    // 2 Jan 2027): each checkpoint in the order
-                    // passed, with every contribution, reconciling
-                    // to the +NNN its notification showed.
-                    let checkpointTotal = 0;
-                    for (const entry of
-                            gameState.checkpointBreakdown) {
-                        checkpointTotal += entry.totalPoints;
-                        lines.push(t('completion.checkpointLine', {
-                            visited: entry.visitedCount,
-                            required: entry.requiredCount,
-                            points: fmt(entry.totalPoints),
-                        }));
-                        lines.push(t(
-                            'completion.checkpointContributions', {
-                                base: fmt(entry.basePoints),
-                                distance: fmt(entry.distancePoints),
-                                speed: fmt(entry.speedPoints),
-                                spin: fmt(entry.spinPoints),
-                            }));
-                    }
-                    lines.push(t('completion.checkpointTotal', {
-                        points: fmt(checkpointTotal),
-                    }));
+                    // 2 Jan 2027): a table, each checkpoint in the
+                    // order passed, every contribution in its own
+                    // column, reconciling to the +NNN its
+                    // notification showed; totals row sums each
+                    // column.
+                    const totals = {
+                        distancePoints: 0, speedPoints: 0,
+                        spinPoints: 0, totalPoints: 0,
+                    };
+                    const rows = gameState.checkpointBreakdown
+                        .map((entry) => {
+                            for (const key of Object.keys(totals)) {
+                                totals[key] += entry[key];
+                            }
+                            return '<tr>' +
+                                `<td>${entry.visitedCount}/` +
+                                `${entry.requiredCount}</td>` +
+                                `<td>${fmt(entry.distancePoints)}</td>` +
+                                `<td>${fmt(entry.speedPoints)}</td>` +
+                                `<td>${fmt(entry.spinPoints)}</td>` +
+                                `<td>+${fmt(entry.totalPoints)}</td>` +
+                                '</tr>';
+                        }).join('');
+                    checkpointTable =
+                        '<table class="checkpointBreakdown">' +
+                        '<thead><tr>' +
+                        `<th>${t('completion.checkpointColumn')}</th>` +
+                        `<th>${t('completion.distanceColumn')}</th>` +
+                        `<th>${t('completion.speedColumn')}</th>` +
+                        `<th>${t('completion.spinColumn')}</th>` +
+                        `<th>${t('completion.totalColumn')}</th>` +
+                        '</tr></thead><tbody>' + rows +
+                        '<tr class="checkpointBreakdownTotal">' +
+                        `<td>${t('completion.totalColumn')}</td>` +
+                        `<td>${fmt(totals.distancePoints)}</td>` +
+                        `<td>${fmt(totals.speedPoints)}</td>` +
+                        `<td>${fmt(totals.spinPoints)}</td>` +
+                        `<td>+${fmt(totals.totalPoints)}</td>` +
+                        '</tr></tbody></table>';
                 }
                 text = lines.map((sentence) =>
                     '<div class="simpleCompletionLine">' +
-                    sentence + '</div>').join('');
+                    sentence + '</div>').join('') + checkpointTable;
             } else if (screen === 1) {
                 h1.innerText = t('completion.scoreBreakdown');
                 text = line(t('completion.rotations'), cat('rotations').count, cat('rotations').bankedPoints);

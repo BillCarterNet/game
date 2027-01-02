@@ -216,7 +216,6 @@ function playerSettledOnFinal(position, final, sample, options) {
 }
 
 function createCheckpointTracker(level, options = {}) {
-    const basePoints = options.basePoints ?? 500;
     const heightPointsPerUnit = options.heightPointsPerUnit ?? 20;
     const speedPointsPerUnit = options.speedPointsPerUnit ?? 50;
     const spinPointsPerRadPerSec = options.spinPointsPerRadPerSec ?? 150;
@@ -296,8 +295,7 @@ function createCheckpointTracker(level, options = {}) {
                 crossingPoint: hit.point,
                 centreSeparation,
                 overallSpeed,
-                basePoints: basePoints + heightBonus + speedBonus + spinBonus,
-                checkpointBasePoints: basePoints,
+                basePoints: heightBonus + speedBonus + spinBonus,
                 heightBonus,
                 speedBonus,
                 spinBonus,
