@@ -1,16 +1,16 @@
 // Imports
-import { levels } from './levels.js?v=20270102-1727';
-import { gameState } from './gameState.js?v=20270102-1727';
-import { gameConfig } from './gameConfig.js?v=20270102-1727';
-import { newGround } from './newGround.js?v=20270102-1727';
+import { levels } from './levels.js?v=20270102-1730';
+import { gameState } from './gameState.js?v=20270102-1730';
+import { gameConfig } from './gameConfig.js?v=20270102-1730';
+import { newGround } from './newGround.js?v=20270102-1730';
 import {
     createThrustState,
     horizontalVelocity,
     preservedHorizontalVelocity,
     regenerateThrust,
     updateThrust,
-} from './playerMovement.js?v=20270102-1727';
-import { getEnvironmentMap } from './environmentMap.js?v=20270102-1727';
+} from './playerMovement.js?v=20270102-1730';
+import { getEnvironmentMap } from './environmentMap.js?v=20270102-1730';
 
 // Private properties
 let playerGraphics = {};
@@ -276,6 +276,10 @@ let newPlayer = {
             {
                 hasInput: hasHorizontalInput,
                 grounded: groundedTimer > 0,
+                slippery: supportingBlock?.type === 'slippery',
+                slopeDegrees: supportingBlock ? Math.hypot(
+                    supportingBlock.rotationX ?? 0,
+                    supportingBlock.rotationZ ?? 0) : 0,
                 deltaTime,
             },
             gameConfig.player.movement

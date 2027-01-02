@@ -338,6 +338,24 @@ test('speed preservation keeps excess speed, toggle restores cap', () => {
         fast, {x: 0, z: 0},
         {hasInput: false, grounded: true, deltaTime: 1 / 60}, off);
     assert.ok(-damped.z < 14);
+    // Slope/slippery surface drives the slab (T4 chute): hands-off
+    // velocity is preserved below the cap so gravity can build
+    // speed, and steering past the target blends instead of
+    // snapping. Flat normal ground keeps the old damping.
+    const slope = {hasInput: false, grounded: true,
+        slippery: true, slopeDegrees: 24, deltaTime: 1 / 60};
+    assert.deepEqual(preservedHorizontalVelocity(
+        {x: 0, z: -3}, {x: 0, z: 0}, slope, movement),
+        {x: 0, z: -3});
+    const steered = preservedHorizontalVelocity(
+        {x: 0, z: -9}, target,
+        {...slope, hasInput: true}, movement);
+    assert.ok(-steered.z > 8.5 && -steered.z < 9);
+    const flatDamped = preservedHorizontalVelocity(
+        {x: 0, z: -3}, {x: 0, z: 0},
+        {hasInput: false, grounded: true, slopeDegrees: 0,
+            deltaTime: 1 / 60}, movement);
+    assert.ok(-flatDamped.z < 3);
     // Options toggle is player-facing and persisted.
     const frontend = readFileSync('public/js/frontend.js', 'utf8');
     const code = readFileSync('public/js/code.js', 'utf8');
@@ -689,8 +707,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 17:27 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.1727.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 17:30 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1730.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting

@@ -45,14 +45,26 @@ function preservedHorizontalVelocity(current, target, input, movement) {
     }
     const decay = Math.exp(
         -(movement.overspeedDecayPerSecond ?? 0.8) * input.deltaTime);
+    // On a slope or a slippery surface the ground itself is meant
+    // to move the slab (Bill's T4 chute, 2 Jan 2027): hands-off
+    // damping below the cap was cancelling gravity's acceleration
+    // before speed could build, and steering snapped velocity to
+    // the target each frame. There, preserve velocity hands-off
+    // and only blend excess speed back towards the target.
+    const surfaceDriven = input.grounded &&
+        (input.slippery || (input.slopeDegrees ?? 0) >= 10);
     if (input.hasInput) {
-        if (speed <= cap) return {x: target.x, z: target.z};
+        const exceedingTarget = speed > cap || (surfaceDriven &&
+            (current.x * target.x + current.z * target.z >
+                target.x * target.x + target.z * target.z));
+        if (!exceedingTarget) return {x: target.x, z: target.z};
         return {
             x: target.x + (current.x - target.x) * decay,
             z: target.z + (current.z - target.z) * decay,
         };
     }
     if (input.grounded) {
+        if (surfaceDriven) return {x: current.x, z: current.z};
         if (speed <= cap) {
             const damping = Math.exp(-7 * input.deltaTime);
             return {x: current.x * damping, z: current.z * damping};
