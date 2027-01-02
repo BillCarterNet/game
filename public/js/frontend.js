@@ -3,7 +3,7 @@
 // change only, never per frame. All player-facing text comes from
 // strings.js; actions are reported to code.js, which owns transitions.
 
-import { t } from './strings.js?v=20270102-1639';
+import { t } from './strings.js?v=20270102-1653';
 
 let root = null;
 let onAction = null;
@@ -146,11 +146,21 @@ function achievementsHtml(context) {
 
 function optionsHtml(context) {
     // No camera/thrust toggles (Bill, 1 Jan 2027): camera always
-    // follows, impulse thrust is staying.
+    // follows, impulse thrust is staying. Speed preservation
+    // toggle added for mobile playtesting (Bill, 2 Jan 2027);
+    // it may stay player-facing.
     return '<div class="frontendPanel">' +
         `<h1 class="frontendHeading">${escapeHtml(t('options.title'))}</h1>` +
         `<div class="frontendSelected">${escapeHtml(
             t('options.audioLater'))}</div>` +
+        `<div class="frontendGroupHeading">${escapeHtml(
+            t('options.gameplay'))}</div>` +
+        '<nav class="frontendMenu">' +
+        button('toggleSpeedPreservation',
+            t('options.speedPreservation') + ': ' +
+            t(context.speedPreservation ?
+                'options.on' : 'options.off')) +
+        '</nav>' +
         `<div class="frontendGroupHeading">${escapeHtml(
             t('options.testing'))}</div>` +
         '<nav class="frontendMenu">' +

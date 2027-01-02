@@ -23,6 +23,49 @@ function horizontalVelocity(moveDirection, speed) {
 
 }
 
+// Overspeed preservation (Bill, 2 Jan 2027): joystick input used to
+// set horizontal velocity directly to the target, capped at the
+// movement speed, erasing any extra speed a slope or drop had given
+// the slab the moment the player steered; letting go while grounded
+// damped it away. With preservation on, behaviour below the cap is
+// identical, but excess speed above the cap decays slowly towards
+// the target instead of snapping to it, so slopes and drops build
+// real speed and steering bends it rather than cancelling it.
+// Toggleable in Options for playtest comparison.
+function preservedHorizontalVelocity(current, target, input, movement) {
+    const cap = movement.speed;
+    const speed = Math.hypot(current.x, current.z);
+    if (!movement.overspeedPreservation) {
+        if (input.hasInput) return {x: target.x, z: target.z};
+        if (input.grounded) {
+            const damping = Math.exp(-7 * input.deltaTime);
+            return {x: current.x * damping, z: current.z * damping};
+        }
+        return {x: current.x, z: current.z};
+    }
+    const decay = Math.exp(
+        -(movement.overspeedDecayPerSecond ?? 0.8) * input.deltaTime);
+    if (input.hasInput) {
+        if (speed <= cap) return {x: target.x, z: target.z};
+        return {
+            x: target.x + (current.x - target.x) * decay,
+            z: target.z + (current.z - target.z) * decay,
+        };
+    }
+    if (input.grounded) {
+        if (speed <= cap) {
+            const damping = Math.exp(-7 * input.deltaTime);
+            return {x: current.x * damping, z: current.z * damping};
+        }
+        // Hands off on a slope: bleed only the excess, so gravity
+        // can keep feeding speed instead of damping cancelling it.
+        const nextSpeed = cap + (speed - cap) * decay;
+        const scale = nextSpeed / speed;
+        return {x: current.x * scale, z: current.z * scale};
+    }
+    return {x: current.x, z: current.z};
+}
+
 function thrustDurationSeconds(thrust) {
 
     const usableThrust = Math.max(0, thrust.initial);
@@ -136,6 +179,7 @@ function regenerateThrust(state, input, deltaTime, thrust) {
 
 export {
     horizontalVelocity,
+    preservedHorizontalVelocity,
     thrustDurationSeconds,
     thrustHeightGain,
     scoreForCompletion,

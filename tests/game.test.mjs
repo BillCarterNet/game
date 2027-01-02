@@ -31,6 +31,7 @@ import {
 import {
     createThrustState,
     horizontalVelocity,
+    preservedHorizontalVelocity,
     regenerateThrust,
     scoreForCompletion,
     thrustDurationSeconds,
@@ -309,6 +310,39 @@ test('analogue movement preserves magnitude below full speed', () => {
     assert.equal(halfRight.z, 0);
     assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - (speed / 2)) <
         0.001609);
+});
+
+test('speed preservation keeps excess speed, toggle restores cap', () => {
+    const movement = {...gameConfig.player.movement};
+    const target = {x: 0, z: -movement.speed};
+    const fast = {x: 0, z: -15};
+    const input = {hasInput: true, grounded: true, deltaTime: 1 / 60};
+    // On: steering no longer snaps 15 down to the 7.5 cap.
+    const kept = preservedHorizontalVelocity(
+        fast, target, input, movement);
+    assert.ok(-kept.z > 14.5 && -kept.z < 15);
+    // Below the cap, identical to the old direct velocity set.
+    assert.deepEqual(preservedHorizontalVelocity(
+        {x: 1, z: -2}, target, input, movement), target);
+    // Hands off grounded: only the excess bleeds away.
+    const coast = preservedHorizontalVelocity(
+        fast, {x: 0, z: 0},
+        {hasInput: false, grounded: true, deltaTime: 1 / 60},
+        movement);
+    assert.ok(-coast.z > 14.5);
+    // Off: legacy behaviour, snap to cap and hard grounded damping.
+    const off = {...movement, overspeedPreservation: false};
+    assert.deepEqual(preservedHorizontalVelocity(
+        fast, target, input, off), target);
+    const damped = preservedHorizontalVelocity(
+        fast, {x: 0, z: 0},
+        {hasInput: false, grounded: true, deltaTime: 1 / 60}, off);
+    assert.ok(-damped.z < 14);
+    // Options toggle is player-facing and persisted.
+    const frontend = readFileSync('public/js/frontend.js', 'utf8');
+    const code = readFileSync('public/js/code.js', 'utf8');
+    assert.ok(frontend.includes('toggleSpeedPreservation'));
+    assert.ok(code.includes('block.settings.v1'));
 });
 
 test('completion time bonus rewards remaining time', () => {
@@ -655,8 +689,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 16:39 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.1639.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 16:53 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1653.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting

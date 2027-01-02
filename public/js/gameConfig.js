@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.5.0',
         baseRelease: 'v0.5',
         dateLabel: '2 Jan',
-        timeLabel: '16:39',
+        timeLabel: '16:53',
         dateCompact: '20270102',
-        timeCompact: '1639',
+        timeCompact: '1653',
         stepLabel: 'v0.5',
         stepCompact: 'v05',
 
@@ -204,6 +204,12 @@ let gameConfig = {
         movement: {
 
             speed: 7.5,
+            // Excess speed above the cap decays at this rate
+            // instead of being erased by steering (Bill,
+            // 2 Jan 2027). Toggle in Options; decay in debug
+            // Tuning.
+            overspeedPreservation: true,
+            overspeedDecayPerSecond: 0.8,
             fallY: -14,
 
         },

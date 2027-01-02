@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-1639';
-import { gameConfig } from './gameConfig.js?v=20270102-1639';
-import { buildLabel } from './buildInfo.js?v=20270102-1639';
-import { createRecordStore } from './records.js?v=20270102-1639';
-import { t } from './strings.js?v=20270102-1639';
+import { gameState } from './gameState.js?v=20270102-1653';
+import { gameConfig } from './gameConfig.js?v=20270102-1653';
+import { buildLabel } from './buildInfo.js?v=20270102-1653';
+import { createRecordStore } from './records.js?v=20270102-1653';
+import { t } from './strings.js?v=20270102-1653';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -236,6 +236,7 @@ function populateTuningControls(container) {
         ['Impact points/impulse', () => gameConfig.awards.impactPointsPerImpulse, v => gameConfig.awards.impactPointsPerImpulse = v, 0, 3, 0.1],
         ['Edge landing points', () => gameConfig.awards.edgeLandingPoints, v => gameConfig.awards.edgeLandingPoints = v, 0, 10000, 100],
         ['Checkpoint height/unit (next reset)', () => gameConfig.checkpoints.heightPointsPerUnit, v => gameConfig.checkpoints.heightPointsPerUnit = v, 0, 200, 5],
+        ['Overspeed decay/sec', () => gameConfig.player.movement.overspeedDecayPerSecond, v => gameConfig.player.movement.overspeedDecayPerSecond = v, 0, 5, 0.1],
         ['Checkpoint speed/unit (next reset)', () => gameConfig.checkpoints.speedPointsPerUnit, v => gameConfig.checkpoints.speedPointsPerUnit = v, 0, 500, 10],
         ['Time bonus/sec', () => gameConfig.checkpoints.timeBonusPointsPerSecond, v => gameConfig.checkpoints.timeBonusPointsPerSecond = v, 0, 2000, 50],
     ];

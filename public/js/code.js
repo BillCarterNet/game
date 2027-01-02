@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270102-1639';
-import { cssSetup } from './cssSetup.js?v=20270102-1639';
-import { keyPresses } from './keyPresses.js?v=20270102-1639';
-import { gameConfig } from './gameConfig.js?v=20270102-1639';
-import { levels } from './levels.js?v=20270102-1639';
-import { skybox } from './skybox.js?v=20270102-1639';
-import { newGround } from './newGround.js?v=20270102-1639';
-import { gameState } from './gameState.js?v=20270102-1639';
-import { debug } from './debug.js?v=20270102-1639';
-import { gameCamera, camera } from './gameCamera.js?v=20270102-1639';
-import { hud } from './hud.js?v=20270102-1639';
-import { t } from './strings.js?v=20270102-1639';
-import { newPlayer } from './newPlayer.js?v=20270102-1639';
-import { eventHandlers } from './eventHandlers.js?v=20270102-1639';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-1639';
-import { createScoringState } from './scoring.js?v=20270102-1639';
-import { createRotationTracker } from './rotation.js?v=20270102-1639';
+import { htmlSetup } from './htmlSetup.js?v=20270102-1653';
+import { cssSetup } from './cssSetup.js?v=20270102-1653';
+import { keyPresses } from './keyPresses.js?v=20270102-1653';
+import { gameConfig } from './gameConfig.js?v=20270102-1653';
+import { levels } from './levels.js?v=20270102-1653';
+import { skybox } from './skybox.js?v=20270102-1653';
+import { newGround } from './newGround.js?v=20270102-1653';
+import { gameState } from './gameState.js?v=20270102-1653';
+import { debug } from './debug.js?v=20270102-1653';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-1653';
+import { hud } from './hud.js?v=20270102-1653';
+import { t } from './strings.js?v=20270102-1653';
+import { newPlayer } from './newPlayer.js?v=20270102-1653';
+import { eventHandlers } from './eventHandlers.js?v=20270102-1653';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-1653';
+import { createScoringState } from './scoring.js?v=20270102-1653';
+import { createRotationTracker } from './rotation.js?v=20270102-1653';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270102-1639';
-import { createAwardTracker } from './awards.js?v=20270102-1639';
-import { createCheckpointTracker } from './checkpoints.js?v=20270102-1639';
-import { createRecordStore, validateLevel } from './records.js?v=20270102-1639';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-1639';
-import { frontend } from './frontend.js?v=20270102-1639';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270102-1639';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-1639';
-import { createAchievementStore } from './achievements.js?v=20270102-1639';
+} from './notifications.js?v=20270102-1653';
+import { createAwardTracker } from './awards.js?v=20270102-1653';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-1653';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-1653';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-1653';
+import { frontend } from './frontend.js?v=20270102-1653';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-1653';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-1653';
+import { createAchievementStore } from './achievements.js?v=20270102-1653';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270102-1639';
+} from './loadingScreen.js?v=20270102-1653';
 
 // Set up page
 htmlSetup.addHtml();
@@ -173,6 +173,20 @@ if (levels.getLevelById(progressionStore.getState().selectedLevelId)) {
     gameState.selectedLevelId = progressionStore.getState().selectedLevelId;
 }
 const achievementStore = createAchievementStore(window.localStorage);
+// Speed preservation setting (Options toggle, Bill 2 Jan 2027):
+// persisted per browser, applied over the config default.
+const SETTINGS_KEY = 'block.settings.v1';
+function loadSettings() {
+    try {
+        return JSON.parse(window.localStorage.getItem(SETTINGS_KEY)) || {};
+    } catch (error) {
+        return {};
+    }
+}
+if (typeof loadSettings().speedPreservation === 'boolean') {
+    gameConfig.player.movement.overspeedPreservation =
+        loadSettings().speedPreservation;
+}
 achievementStore.evaluate({
     catalogue: levels.listLevels(),
     completedLevelIds: progressionStore.getState().completedLevelIds,
@@ -679,6 +693,8 @@ function frontendContext() {
             completedLevelIds: completed,
         }),
         allUnlocked: progressionStore.getState().allUnlocked,
+        speedPreservation:
+            gameConfig.player.movement.overspeedPreservation,
         confirmResetProgress: Boolean(gameState.confirmResetProgress),
     };
 
@@ -765,6 +781,22 @@ window.addEventListener('block:reset-progress', function() {
 
 function handleFrontendAction(action, dataset = {}) {
 
+    if (action === 'toggleSpeedPreservation') {
+        gameConfig.player.movement.overspeedPreservation =
+            !gameConfig.player.movement.overspeedPreservation;
+        try {
+            window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+                ...loadSettings(),
+                speedPreservation:
+                    gameConfig.player.movement.overspeedPreservation,
+            }));
+        } catch (error) {
+            // Setting still applies for this session.
+        }
+        gameState.confirmResetProgress = false;
+        gameState.frontendVersion++;
+        return;
+    }
     if (action === 'unlockAll') {
         progressionStore.unlockAll();
         gameState.confirmResetProgress = false;

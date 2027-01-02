@@ -1,15 +1,16 @@
 // Imports
-import { levels } from './levels.js?v=20270102-1639';
-import { gameState } from './gameState.js?v=20270102-1639';
-import { gameConfig } from './gameConfig.js?v=20270102-1639';
-import { newGround } from './newGround.js?v=20270102-1639';
+import { levels } from './levels.js?v=20270102-1653';
+import { gameState } from './gameState.js?v=20270102-1653';
+import { gameConfig } from './gameConfig.js?v=20270102-1653';
+import { newGround } from './newGround.js?v=20270102-1653';
 import {
     createThrustState,
     horizontalVelocity,
+    preservedHorizontalVelocity,
     regenerateThrust,
     updateThrust,
-} from './playerMovement.js?v=20270102-1639';
-import { getEnvironmentMap } from './environmentMap.js?v=20270102-1639';
+} from './playerMovement.js?v=20270102-1653';
+import { getEnvironmentMap } from './environmentMap.js?v=20270102-1653';
 
 // Private properties
 let playerGraphics = {};
@@ -267,19 +268,20 @@ let newPlayer = {
             moveDirection.left || moveDirection.right ||
             moveDirection.forward || moveDirection.back;
 
-        // Preserve momentum in the air if the player lets go of the keys.
-        // On a block, damp movement rather than cancelling it outright:
-        // slopes, edges and tipping should still be able to move the slab.
-        let nextX = current.x;
-        let nextZ = current.z;
-        if (hasHorizontalInput) {
-            nextX = target.x;
-            nextZ = target.z;
-        } else if (groundedTimer > 0) {
-            const damping = Math.exp(-7 * deltaTime);
-            nextX = current.x * damping;
-            nextZ = current.z * damping;
-        }
+        // Steering sets velocity up to the movement cap; excess
+        // speed from slopes/drops is preserved and decays slowly
+        // when speed preservation is on (Options toggle).
+        const next = preservedHorizontalVelocity(
+            current, target,
+            {
+                hasInput: hasHorizontalInput,
+                grounded: groundedTimer > 0,
+                deltaTime,
+            },
+            gameConfig.player.movement
+        );
+        const nextX = next.x;
+        const nextZ = next.z;
         let nextY = current.y;
 
         const thrustResult = updateThrust(

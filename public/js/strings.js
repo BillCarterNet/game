@@ -88,6 +88,8 @@ export const strings = {
         audioLater: 'Music and sound options will arrive with the audio.',
         mobileControls: 'Joystick to move · hold THRUST to thrust',
         desktopControls: 'WASD / arrow keys to move · Space to thrust · R to restart',
+        gameplay: 'Gameplay',
+        speedPreservation: 'Speed preservation',
         testing: 'Testing',
         unlockAll: 'Unlock all levels',
         allUnlocked: 'All levels unlocked',
