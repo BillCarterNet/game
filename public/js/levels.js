@@ -818,6 +818,7 @@ let levels = {
     introScreensForLevel,
     spawnDropForLevel,
     hudElementsForLevel,
+    hudElementNames,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
