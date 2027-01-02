@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270101-2319';
-import { cssSetup } from './cssSetup.js?v=20270101-2319';
-import { keyPresses } from './keyPresses.js?v=20270101-2319';
-import { gameConfig } from './gameConfig.js?v=20270101-2319';
-import { levels } from './levels.js?v=20270101-2319';
-import { skybox } from './skybox.js?v=20270101-2319';
-import { newGround } from './newGround.js?v=20270101-2319';
-import { gameState } from './gameState.js?v=20270101-2319';
-import { debug } from './debug.js?v=20270101-2319';
-import { gameCamera, camera } from './gameCamera.js?v=20270101-2319';
-import { hud } from './hud.js?v=20270101-2319';
-import { t } from './strings.js?v=20270101-2319';
-import { newPlayer } from './newPlayer.js?v=20270101-2319';
-import { eventHandlers } from './eventHandlers.js?v=20270101-2319';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270101-2319';
-import { createScoringState } from './scoring.js?v=20270101-2319';
-import { createRotationTracker } from './rotation.js?v=20270101-2319';
+import { htmlSetup } from './htmlSetup.js?v=20270102-0005';
+import { cssSetup } from './cssSetup.js?v=20270102-0005';
+import { keyPresses } from './keyPresses.js?v=20270102-0005';
+import { gameConfig } from './gameConfig.js?v=20270102-0005';
+import { levels } from './levels.js?v=20270102-0005';
+import { skybox } from './skybox.js?v=20270102-0005';
+import { newGround } from './newGround.js?v=20270102-0005';
+import { gameState } from './gameState.js?v=20270102-0005';
+import { debug } from './debug.js?v=20270102-0005';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-0005';
+import { hud } from './hud.js?v=20270102-0005';
+import { t } from './strings.js?v=20270102-0005';
+import { newPlayer } from './newPlayer.js?v=20270102-0005';
+import { eventHandlers } from './eventHandlers.js?v=20270102-0005';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0005';
+import { createScoringState } from './scoring.js?v=20270102-0005';
+import { createRotationTracker } from './rotation.js?v=20270102-0005';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270101-2319';
-import { createAwardTracker } from './awards.js?v=20270101-2319';
-import { createCheckpointTracker } from './checkpoints.js?v=20270101-2319';
-import { createRecordStore, validateLevel } from './records.js?v=20270101-2319';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270101-2319';
-import { frontend } from './frontend.js?v=20270101-2319';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270101-2319';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270101-2319';
-import { createAchievementStore } from './achievements.js?v=20270101-2319';
+} from './notifications.js?v=20270102-0005';
+import { createAwardTracker } from './awards.js?v=20270102-0005';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-0005';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-0005';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0005';
+import { frontend } from './frontend.js?v=20270102-0005';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0005';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0005';
+import { createAchievementStore } from './achievements.js?v=20270102-0005';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270101-2319';
+} from './loadingScreen.js?v=20270102-0005';
 
 // Set up page
 htmlSetup.addHtml();
@@ -938,6 +938,15 @@ function resetLevel(startImmediately, options = {}) {
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
     gameState.hudElements = levels.hudElementsForLevel(level);
+    if (level.category === 'tutorial' &&
+        progressionStore.isHighScoresUnlocked()) {
+        // Replaying tutorials for high scores: full UI back,
+        // including T1's thrust button/bar (Bill, 2 Jan 2027).
+        // Time stays off: tutorials have no time limit yet.
+        for (const name of levels.hudElementNames) {
+            if (name !== 'time') gameState.hudElements[name] = true;
+        }
+    }
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = 0;
