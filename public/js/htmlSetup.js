@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-0124';
-import { gameConfig } from './gameConfig.js?v=20270102-0124';
-import { buildLabel } from './buildInfo.js?v=20270102-0124';
-import { createRecordStore } from './records.js?v=20270102-0124';
-import { t } from './strings.js?v=20270102-0124';
+import { gameState } from './gameState.js?v=20270102-0126';
+import { gameConfig } from './gameConfig.js?v=20270102-0126';
+import { buildLabel } from './buildInfo.js?v=20270102-0126';
+import { createRecordStore } from './records.js?v=20270102-0126';
+import { t } from './strings.js?v=20270102-0126';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -580,7 +580,7 @@ function writePlayerArea(state) {
                     [t('completion.tutorialsRemaining')]);
                 if (announce) {
                     lines.length = 0;
-                    lines.push(t('completion.highScoresUnlockedBody'));
+                    lines.push(...t('completion.highScoresUnlockedBody').split('|'));
                 }
                 text = lines.map((sentence) =>
                     '<div class="simpleCompletionLine">' +
