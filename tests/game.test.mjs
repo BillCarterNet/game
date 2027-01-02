@@ -654,8 +654,8 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 01:55 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20270102.0155.v04');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 01:56 · v0.4');
+    assert.equal(label.buildId, '0.4.0+dev.20270102.0156.v04');
     assert.ok(label.detailLines.includes('Base release: v0.4'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1511,6 +1511,7 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
     assert.equal(latch.isHighScoresUnlocked(), false);
     assert.equal(latch.completeLevel('T2').highScoresJustUnlocked, false);
     assert.equal(latch.completeLevel('T3').highScoresJustUnlocked, false);
+    assert.equal(latch.completeLevel('T4').highScoresJustUnlocked, false);
     assert.equal(latch.completeLevel('T5').highScoresJustUnlocked, true);
     assert.equal(latch.isHighScoresUnlocked(), true);
     const latchReloaded = createProgressionStore(storage, catalogue);
