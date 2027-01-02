@@ -183,7 +183,9 @@ bouncy/step/narrow instances remain anywhere. Slippery/bouncy
 still need introduction level(s) in the parallel track.
 
 
-## Step 3 — Timed tutorial challenge mode (item 44)
+## Step 3 — Timed tutorial challenge mode (item 44) — CORE DONE 2 January 2027
+
+Arbitrary starting limits (Bill: stop farming): T1 20s, T2 40s, T3 30s, T5 20s; full UI, fall penalty on. Practice-mode selection and unlock announcement wording still to do.
 
 Depends on Step 2's latch: challenge mode is what a tutorial becomes
 once its high scores are unlocked. D4 decided: fall penalty on in

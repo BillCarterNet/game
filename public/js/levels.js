@@ -67,6 +67,7 @@ const tutorialTwo = {
     environment: 'arid',
     environmentFormat: 'png',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 40,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -119,6 +120,7 @@ const tutorialThree = {
     environment: 'space',
     environmentFormat: 'png',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 30,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -176,6 +178,7 @@ const tutorialOne = {
     environment: 'space',
     environmentFormat: 'png',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 20,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -225,6 +228,7 @@ const tutorialFive = {
     environment: 'wood',
     environmentFormat: 'jpg',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 20,
     completion: {
         requiresGoal: true,
         minimumScore: null,
