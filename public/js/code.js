@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270102-0121';
-import { cssSetup } from './cssSetup.js?v=20270102-0121';
-import { keyPresses } from './keyPresses.js?v=20270102-0121';
-import { gameConfig } from './gameConfig.js?v=20270102-0121';
-import { levels } from './levels.js?v=20270102-0121';
-import { skybox } from './skybox.js?v=20270102-0121';
-import { newGround } from './newGround.js?v=20270102-0121';
-import { gameState } from './gameState.js?v=20270102-0121';
-import { debug } from './debug.js?v=20270102-0121';
-import { gameCamera, camera } from './gameCamera.js?v=20270102-0121';
-import { hud } from './hud.js?v=20270102-0121';
-import { t } from './strings.js?v=20270102-0121';
-import { newPlayer } from './newPlayer.js?v=20270102-0121';
-import { eventHandlers } from './eventHandlers.js?v=20270102-0121';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0121';
-import { createScoringState } from './scoring.js?v=20270102-0121';
-import { createRotationTracker } from './rotation.js?v=20270102-0121';
+import { htmlSetup } from './htmlSetup.js?v=20270102-0124';
+import { cssSetup } from './cssSetup.js?v=20270102-0124';
+import { keyPresses } from './keyPresses.js?v=20270102-0124';
+import { gameConfig } from './gameConfig.js?v=20270102-0124';
+import { levels } from './levels.js?v=20270102-0124';
+import { skybox } from './skybox.js?v=20270102-0124';
+import { newGround } from './newGround.js?v=20270102-0124';
+import { gameState } from './gameState.js?v=20270102-0124';
+import { debug } from './debug.js?v=20270102-0124';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-0124';
+import { hud } from './hud.js?v=20270102-0124';
+import { t } from './strings.js?v=20270102-0124';
+import { newPlayer } from './newPlayer.js?v=20270102-0124';
+import { eventHandlers } from './eventHandlers.js?v=20270102-0124';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0124';
+import { createScoringState } from './scoring.js?v=20270102-0124';
+import { createRotationTracker } from './rotation.js?v=20270102-0124';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270102-0121';
-import { createAwardTracker } from './awards.js?v=20270102-0121';
-import { createCheckpointTracker } from './checkpoints.js?v=20270102-0121';
-import { createRecordStore, validateLevel } from './records.js?v=20270102-0121';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0121';
-import { frontend } from './frontend.js?v=20270102-0121';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0121';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0121';
-import { createAchievementStore } from './achievements.js?v=20270102-0121';
+} from './notifications.js?v=20270102-0124';
+import { createAwardTracker } from './awards.js?v=20270102-0124';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-0124';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-0124';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0124';
+import { frontend } from './frontend.js?v=20270102-0124';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0124';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0124';
+import { createAchievementStore } from './achievements.js?v=20270102-0124';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270102-0121';
+} from './loadingScreen.js?v=20270102-0124';
 
 // Set up page
 htmlSetup.addHtml();
@@ -1450,7 +1450,15 @@ let renderFrame = function () {
         if (gameState.levelComplete &&
             performance.now() >= (gameState.completionNavReadyAt || 0)) {
             gameState.completionNavReadyAt = performance.now() + 350;
-            if (gameState.simpleCompletion) {
+            if (gameState.simpleCompletion &&
+                gameState.highScoresJustUnlocked &&
+                (gameState.completionScreen || 1) === 1 &&
+                nav !== 'back') {
+                gameState.completionScreen = 2;
+            } else if (gameState.simpleCompletion &&
+                gameState.highScoresJustUnlocked && nav === 'back') {
+                gameState.completionScreen = 1;
+            } else if (gameState.simpleCompletion) {
                 handleCompletionAction(gameState.completionNextLevelId ?
                     'nextLevel' : 'mainMenu');
             } else if (nav === 'back') {
