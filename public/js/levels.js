@@ -274,7 +274,7 @@ const tutorialFour = {
         {id: 'checkpoint-spin', x: 7, z: -26, width: 9, depth: 9, top: 0, type: 'checkpoint'},
         {id: 'launch-ramp', x: 18.6, z: -26, width: 16, depth: 6, top: 3.76, rotationZ: 28, type: 'normal'},
         {id: 'checkpoint-height', x: 34, z: -26, width: 9, depth: 9, top: 2, type: 'checkpoint'},
-        {id: 'bridge-2', x: 34, z: -38.7, width: 7, depth: 18, top: -1.66, rotationX: 24, type: 'slippery'},
+        {id: 'bridge-2', x: 34, z: -38.7, width: 7, depth: 18, top: -1.66, rotationX: -24, type: 'slippery'},
         {id: 'checkpoint-speed', x: 34, z: -51.5, width: 9, depth: 9, top: -7, type: 'checkpoint'},
         {id: 'bridge-3', x: 34, z: -60.5, width: 4.5, depth: 10, top: -7, type: 'normal'},
         {id: 'finish', x: 34, z: -70, width: 9, depth: 9, top: -7, type: 'finish'},
