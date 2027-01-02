@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js?v=20270102-0138';
-import { gameState } from './gameState.js?v=20270102-0138';
-import { gameConfig } from './gameConfig.js?v=20270102-0138';
-import { getEnvironmentMap } from './environmentMap.js?v=20270102-0138';
-import { disposeResources } from './skybox.js?v=20270102-0138';
+import { levels } from './levels.js?v=20270102-0143';
+import { gameState } from './gameState.js?v=20270102-0143';
+import { gameConfig } from './gameConfig.js?v=20270102-0143';
+import { getEnvironmentMap } from './environmentMap.js?v=20270102-0143';
+import { disposeResources } from './skybox.js?v=20270102-0143';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
@@ -50,6 +50,44 @@ function surfaceHeightAt(block, position) {
         height += slope(block.rotationZ) * (position.x - block.x);
     }
     return height;
+}
+
+// Tapered block (Bill, 2 Jan 2027): width at the near (+z) end,
+// widthFar at the far (-z) end. Physics is a convex hull of the
+// eight corners, so the slab really falls off the narrowing sides.
+function widthAtZ(block, z) {
+    if (!block.widthFar) return block.width;
+    const t = Math.max(0, Math.min(1,
+        (block.z + block.depth / 2 - z) / block.depth));
+    return block.width + (block.widthFar - block.width) * t;
+}
+
+function taperedCorners(block, thickness) {
+    const near = block.width / 2;
+    const far = (block.widthFar || block.width) / 2;
+    const hd = block.depth / 2;
+    const ht = thickness / 2;
+    return [
+        [-near, ht, hd], [near, ht, hd], [far, ht, -hd], [-far, ht, -hd],
+        [-near, -ht, hd], [near, -ht, hd], [far, -ht, -hd], [-far, -ht, -hd],
+    ];
+}
+
+function taperedGeometry(THREE, block, thickness) {
+    const c = taperedCorners(block, thickness);
+    const faces = [
+        [0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7],
+        [1, 5, 6, 2], [4, 5, 1, 0], [3, 2, 6, 7],
+    ];
+    const positions = [];
+    for (const [a, b, cc, d] of faces) {
+        for (const i of [a, b, cc, a, cc, d]) positions.push(...c[i]);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',
+        new THREE.Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    return geometry;
 }
 
 function createNewGround(dependencies = {}) {
@@ -130,8 +168,10 @@ function createNewGround(dependencies = {}) {
         levelGroup = new THREE.Group();
         levelBlocks = level.blocks.map(function(block, index) {
             const style = styleFor(block);
-            const geometry = new THREE.BoxGeometry(
-                block.width, thickness, block.depth);
+            const geometry = block.widthFar ?
+                taperedGeometry(THREE, block, thickness) :
+                new THREE.BoxGeometry(
+                    block.width, thickness, block.depth);
             const material = new THREE.MeshPhongMaterial({
                 color: style.color,
                 emissive: style.color,
@@ -220,7 +260,18 @@ function createNewGround(dependencies = {}) {
                 thickness / 2,
                 block.depth / 2
             );
-            const colShape = new Ammo.btBoxShape(halfExtents);
+            let colShape;
+            if (block.widthFar &&
+                typeof Ammo.btConvexHullShape === 'function') {
+                colShape = new Ammo.btConvexHullShape();
+                for (const [x, y, z] of taperedCorners(block, thickness)) {
+                    const point = new Ammo.btVector3(x, y, z);
+                    colShape.addPoint(point, true);
+                    Ammo.destroy(point);
+                }
+            } else {
+                colShape = new Ammo.btBoxShape(halfExtents);
+            }
             colShape.setMargin(0.04);
 
             const localInertia = new Ammo.btVector3(0, 0, 0);
@@ -529,7 +580,8 @@ function createNewGround(dependencies = {}) {
             levelBlocks.forEach(function(levelBlock) {
                 const block = levelBlock.definition;
                 const centre = levelBlock.centre || block;
-                const withinX = Math.abs(position.x - centre.x) <= block.width / 2;
+                const withinX = Math.abs(position.x - centre.x) <=
+                    widthAtZ(block, position.z) / 2;
                 const withinZ = Math.abs(position.z - centre.z) <= block.depth / 2;
                 const surfaceHeight = surfaceHeightAt(block, position);
                 const justAboveTop =

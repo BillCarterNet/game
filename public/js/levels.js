@@ -198,7 +198,7 @@ const tutorialOne = {
         // Narrow bridge (Bill, 2 Jan 2027): twice as long and half
         // as wide as start/goal, 2-unit gaps either side, so the
         // placement lesson has a journey with some care needed.
-        {id: 'bridge', x: 0, z: -8, width: 4.5, depth: 18, top: 0, type: 'normal'},
+        {id: 'bridge', x: 0, z: -8, width: 4.5, widthFar: 2.25, depth: 18, top: 0, type: 'normal'},
         {id: 'finish', x: 0, z: -23.5, width: 9, depth: 9, top: 0, type: 'finish'},
     ],
 };
