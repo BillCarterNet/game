@@ -215,13 +215,17 @@ const tutorialOne = {
 // Checkpoints (Bill, 2 Jan 2027): three checkpoints, spin then
 // speed then height, joined by diagonal tapered bridges like T1.
 // A tumble ramp before the first (works well, Bill's playtest), a
-// steep straight 24-degree downhill chute aimed at the second
-// checkpoint for speed (ride it hands-off; overspeed preservation
-// lets the slope build speed past the movement cap), then a
-// launch ramp up and over the third, which sits low beyond the
-// lip so a good pass flies high above it — height is vertical
-// height above the checkpoint, so the old climb-to-a-high-block
-// layout earned almost none. Checkpoints restore thrust.
+// steep straight slippery 24-degree downhill chute aimed at the
+// second checkpoint for speed (normal friction made it sticky,
+// Bill's playtest; ride it hands-off, overspeed preservation lets
+// the slope build speed past the movement cap), then a launch
+// ramp swung 90 degrees to run right, side-on to the camera for
+// a better view of the flight (Bill, 2 Jan 2027), up and over
+// the third checkpoint, which sits low beyond the lip so a good
+// pass flies high above it — height is vertical height above
+// the checkpoint, so the old climb-to-a-high-block layout earned
+// almost none. Bridge and goal continue right at that low level.
+// Checkpoints restore thrust.
 const tutorialFour = {
     id: 'T4',
     number: 9,
@@ -269,12 +273,12 @@ const tutorialFour = {
         {id: 'bridge-1', x: -2.25, xFar: 4.5, z: -6, width: 4.5, widthFar: 3, depth: 14, top: 0, type: 'normal'},
         {id: 'tumble-ramp', x: 4, z: -16, width: 6, depth: 8, top: 1, rotationX: -30, type: 'normal'},
         {id: 'checkpoint-spin', x: 7, z: -26, width: 9, depth: 9, top: 0, type: 'checkpoint'},
-        {id: 'bridge-2', x: 7, z: -40, width: 7, depth: 18, top: -3.66, rotationX: 24, type: 'normal'},
+        {id: 'bridge-2', x: 7, z: -40, width: 7, depth: 18, top: -3.66, rotationX: 24, type: 'slippery'},
         {id: 'checkpoint-speed', x: 7, z: -54, width: 9, depth: 9, top: -9, type: 'checkpoint'},
-        {id: 'launch-ramp', x: 7, xFar: -3, z: -66.5, width: 6, widthFar: 4, depth: 16, top: -5.24, rotationX: -28, type: 'normal'},
-        {id: 'checkpoint-height', x: 4, z: -84, width: 9, depth: 9, top: -7, type: 'checkpoint'},
-        {id: 'bridge-3', x: 4, xFar: -3, z: -94, width: 4.5, widthFar: 3, depth: 10, top: -7, type: 'normal'},
-        {id: 'finish', x: -2, z: -104, width: 9, depth: 9, top: -7, type: 'finish'},
+        {id: 'launch-ramp', x: 18.6, z: -54, width: 16, depth: 6, top: -5.24, rotationZ: 28, type: 'normal'},
+        {id: 'checkpoint-height', x: 34, z: -54, width: 9, depth: 9, top: -7, type: 'checkpoint'},
+        {id: 'bridge-3', x: 43.5, z: -54, width: 10, depth: 4.5, top: -7, type: 'normal'},
+        {id: 'finish', x: 53, z: -54, width: 9, depth: 9, top: -7, type: 'finish'},
     ],
 };
 

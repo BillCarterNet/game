@@ -689,8 +689,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 16:53 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.1653.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 17:03 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1703.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1480,12 +1480,17 @@ test('progression: mandatory tutorials gate E1, sequential rules', () => {
         fakeCatalogue, completed);
     // Tutorials in order: only T1 open at the start (Bill, 1 Jan 2027).
     // Step 2a/D8: no unintroduced block types in the catalogue;
-    // E3 is all normal blocks with a full 90-degree wall.
+    // E3 is all normal blocks with a full 90-degree wall. Slippery
+    // debuts on T4's speed chute (Bill, 2 Jan 2027) and nowhere
+    // else yet.
     for (const level of catalogue) {
         for (const block of level.blocks) {
-            assert.ok(!['slippery', 'bouncy', 'step', 'narrow']
+            assert.ok(!['bouncy', 'step', 'narrow']
                 .includes(block.type),
                 `${level.id} ${block.id} type ${block.type}`);
+            if (block.type === 'slippery') {
+                assert.equal(level.id, 'T4');
+            }
         }
     }
     assert.ok(levelThree.blocks.some(
