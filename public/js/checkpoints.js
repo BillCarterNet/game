@@ -216,7 +216,7 @@ function playerSettledOnFinal(position, final, sample, options) {
 }
 
 function createCheckpointTracker(level, options = {}) {
-    const heightPointsPerUnit = options.heightPointsPerUnit ?? 20;
+    const heightPointsPerUnit = options.heightPointsPerUnit ?? 100;
     const speedPointsPerUnit = options.speedPointsPerUnit ?? 50;
     const spinPointsPerRadPerSec = options.spinPointsPerRadPerSec ?? 150;
     const thickness = options.tileThickness ?? 2;

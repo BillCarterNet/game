@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.5.0',
         baseRelease: 'v0.5',
         dateLabel: '2 Jan',
-        timeLabel: '16:22',
+        timeLabel: '16:24',
         dateCompact: '20270102',
-        timeCompact: '1622',
+        timeCompact: '1624',
         stepLabel: 'v0.5',
         stepCompact: 'v05',
 
@@ -101,7 +101,7 @@ let gameConfig = {
         // Contributions are uncapped and enter the combo, so they
         // are multiplied when the combo banks. No base value
         // (Bill, 2 Jan 2027): distance, speed and spin only.
-        heightPointsPerUnit: 20,
+        heightPointsPerUnit: 100,
         speedPointsPerUnit: 50,
         spinPointsPerRadPerSec: 150,
         triggerHeight: 5,

@@ -655,8 +655,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 16:22 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.1622.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 16:24 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1624.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -963,9 +963,10 @@ test('checkpoints are any-order, once-only and score bonuses', () => {
     assert.equal(first[0].heightBonus + first[0].speedBonus +
         first[0].spinBonus, first[0].basePoints);
     // Height is vertical only: centre 4 above the checkpoint top
-    // at 20/unit, however far horizontally from its centre.
+    // at 100/unit (Bill, 2 Jan 2027), however far horizontally
+    // from its centre.
     assert.equal(first[0].height, 4);
-    assert.equal(first[0].heightBonus, 80);
+    assert.equal(first[0].heightBonus, 400);
     assert.equal(gameConfig.checkpoints.basePoints, undefined);
     assert.equal(tracker.getState().respawnCheckpointId, 'checkpoint-2');
     // Once only.

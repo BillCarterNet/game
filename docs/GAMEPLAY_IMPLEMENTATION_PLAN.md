@@ -73,7 +73,7 @@ meaningful push so what is on screen can be tracked against GitHub.
   landings (balanced on an edge, 2500 points, Bill 19 Dec 2026).
 - Step 8 is implemented: checkpoints have explicit trigger volumes and
   segment-crossing detection, all ordinary checkpoints are required in any
-  order, scoring is once-only into the combo (20/unit height above
+  order, scoring is once-only into the combo (100/unit height above
   the checkpoint + 50/unit overall speed + 150 per rad/s spin, no base
   value since 2 Jan 2027, uncapped), respawn
   follows the most recently passed checkpoint, visited checkpoints turn
