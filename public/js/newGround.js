@@ -10,11 +10,11 @@
 // The factory form lets tests inject fake THREE/Ammo/document objects and
 // prove load -> unload -> load repeatedly without a browser.
 
-import { levels } from './levels.js?v=20270102-0143';
-import { gameState } from './gameState.js?v=20270102-0143';
-import { gameConfig } from './gameConfig.js?v=20270102-0143';
-import { getEnvironmentMap } from './environmentMap.js?v=20270102-0143';
-import { disposeResources } from './skybox.js?v=20270102-0143';
+import { levels } from './levels.js?v=20270102-0147';
+import { gameState } from './gameState.js?v=20270102-0147';
+import { gameConfig } from './gameConfig.js?v=20270102-0147';
+import { getEnvironmentMap } from './environmentMap.js?v=20270102-0147';
+import { disposeResources } from './skybox.js?v=20270102-0147';
 
 const blockStyles = {
     start:      {color: 0x2eaf4f, friction: 1.2, restitution: 0},
@@ -67,10 +67,22 @@ function taperedCorners(block, thickness) {
     const far = (block.widthFar || block.width) / 2;
     const hd = block.depth / 2;
     const ht = thickness / 2;
+    // xFar shifts the far end sideways: a diagonal bridge from
+    // one side of the start to the other side of the goal.
+    const fx = block.xFar || 0;
     return [
-        [-near, ht, hd], [near, ht, hd], [far, ht, -hd], [-far, ht, -hd],
-        [-near, -ht, hd], [near, -ht, hd], [far, -ht, -hd], [-far, -ht, -hd],
+        [-near, ht, hd], [near, ht, hd],
+        [fx + far, ht, -hd], [fx - far, ht, -hd],
+        [-near, -ht, hd], [near, -ht, hd],
+        [fx + far, -ht, -hd], [fx - far, -ht, -hd],
     ];
+}
+
+function centreXAtZ(block, z) {
+    if (!block.xFar) return block.x;
+    const t = Math.max(0, Math.min(1,
+        (block.z + block.depth / 2 - z) / block.depth));
+    return block.x + block.xFar * t;
 }
 
 function taperedGeometry(THREE, block, thickness) {
@@ -580,7 +592,8 @@ function createNewGround(dependencies = {}) {
             levelBlocks.forEach(function(levelBlock) {
                 const block = levelBlock.definition;
                 const centre = levelBlock.centre || block;
-                const withinX = Math.abs(position.x - centre.x) <=
+                const withinX = Math.abs(position.x -
+                    centreXAtZ(block, position.z)) <=
                     widthAtZ(block, position.z) / 2;
                 const withinZ = Math.abs(position.z - centre.z) <= block.depth / 2;
                 const surfaceHeight = surfaceHeightAt(block, position);
