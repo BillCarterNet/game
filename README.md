@@ -32,9 +32,15 @@ costs a minimum activation charge (six taps from a full meter by default,
 shown by the ticks on the thrust bar), holding drains the meter, and
 thrust cannot engage at all below one activation charge. The meter
 regenerates slowly in the air and faster in contact with a block, so
-landing is also refuelling. The thrust meter tracks below the player on
-screen, immediately above the trick notifications, rather than sitting
-in the top HUD.
+landing is also refuelling. The HUD is player-centred: the thrust meter
+tracks below the player on screen, immediately above the trick
+notifications, with session score under its left end and remaining time under
+its right end (white, scaling to red in the last 15 seconds; swapped
+so a red bar is not misread as the time);
+combo and pending rotations sit beside the player. There is no top HUD.
+Levels can switch individual HUD elements off (`hudElements` in the
+level definition) so they arrive gradually through the tutorials —
+T1/T2 show only the thrust meter.
 
 ## Loading screen
 
@@ -58,8 +64,7 @@ message and a reload button.
 
 On touch devices, use the analogue joystick at the bottom left to steer and
 hold the large THRUST button at the bottom right to thrust. They can be used
-simultaneously. The mobile HUD rearranges into a compact strip, and the debug
-display remains desktop-only.
+simultaneously. The debug display remains desktop-only.
 
 ## Installation
 
@@ -134,5 +139,7 @@ future localisation. Debug text remains en-GB in code.
 - `docs/GAMEPLAY_IMPLEMENTATION_PLAN.md` — implementation steps and tracker.
 - `docs/GAMEPLAY_OUTSTANDING_QUESTIONS.md` — unresolved decisions.
 - `docs/FRONTEND_IMPLEMENTATION_PLAN.md` — front-end plan and status.
+- `docs/POST_V04_IMPLEMENTATION_PLAN.md` — ordered post-v0.4 steps
+  (from outstanding-questions items 43–47) and decisions needed.
 - `docs/LEVELS_AND_BLOCKS.md` — how to add levels and block types.
 - `docs/archive/` — historical snapshots, not current guidance.

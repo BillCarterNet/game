@@ -1,3 +1,4 @@
+button { text-transform: uppercase; }
 /* Most layout rules are added by cssSetup.js. These rules cover the page
    itself and the optional touch controls. */
 
@@ -276,8 +277,6 @@ body {
     font-size: 14px;
     opacity: 0.85;
 }
-#introBackButton { left: max(16px, env(safe-area-inset-left)); }
-#introNextButton { right: max(16px, env(safe-area-inset-right)); }
 
 .debugBuildInfo {
     margin: 4px 8px 8px;
@@ -329,37 +328,6 @@ body {
         display: none !important;
     }
 
-    div#playerHud {
-        top: max(8px, env(safe-area-inset-top));
-        right: max(8px, env(safe-area-inset-right));
-        left: max(8px, env(safe-area-inset-left));
-        box-sizing: border-box;
-        width: auto;
-        padding: 7px 10px;
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        column-gap: 10px;
-        row-gap: 3px;
-        align-items: center;
-        font-size: 12px;
-        line-height: 1.25;
-    }
-
-    div#playerHud p {
-        margin: 0;
-        min-width: 0;
-    }
-
-    .hudStatLabel {
-        text-align: left;
-        white-space: nowrap;
-    }
-
-    .hudStatValue {
-        font-weight: 700;
-        text-align: right;
-    }
-
     div#messageArea {
         top: 122px;
         width: min(520px, calc(100vw - 24px));
@@ -394,8 +362,9 @@ body {
     }
 
     .buildBadge {
-        /* Portrait: below the HUD, clear of joystick and THRUST. */
-        top: calc(max(8px, env(safe-area-inset-top)) + 64px);
+        /* Portrait: top centre, clear of joystick and THRUST.
+           (Was below the top HUD; that HUD is gone, 30 Dec 2026.) */
+        top: max(8px, env(safe-area-inset-top));
         bottom: auto;
         font-size: 10px;
         padding: 2px 7px;
@@ -500,13 +469,6 @@ body {
 }
 
 @media (pointer: coarse) and (orientation: landscape) {
-    div#playerHud {
-        right: auto;
-        width: min(430px, 52vw);
-        padding: 6px 9px;
-        font-size: 11px;
-    }
-
     div#messageArea {
         top: max(8px, env(safe-area-inset-top));
         right: max(8px, env(safe-area-inset-right));
@@ -547,22 +509,32 @@ body {
 }
 
 
-.completionNavButton {
+/* Post-level vertical button stack under the message panel,
+   mimicking the main menu (Bill, 31 Dec 2026). Buttons reuse the
+   frontendButton style; top is set in updateMessageArea. */
+.postLevelStack {
     position: absolute;
-    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(340px, 86vw);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     z-index: 20;
-    min-width: 96px;
-    padding: 12px 20px;
-    font-size: 18px;
-    font-weight: bold;
-    border-radius: 10px;
-    cursor: pointer;
 }
-#completionBackButton { left: max(16px, env(safe-area-inset-left)); }
-#completionNextButton { right: max(16px, env(safe-area-inset-right)); }
-
-.completionNavButton[hidden] { display: none !important; }
-
+.postLevelStack[hidden] { display: none !important; }
+.postLevelButton[hidden] { display: none !important; }
+/* Much darker than the main-menu buttons: these sit over the live
+   scene, so text must stay readable whatever is behind (Bill,
+   31 Dec 2026). */
+/* Higher specificity than .frontendButton, which is defined later
+   in this file and would otherwise win at equal specificity. */
+.postLevelStack .postLevelButton { background: rgba(0, 0, 0, 0.85); }
+.postLevelStack .postLevelButton:hover,
+.postLevelStack .postLevelButton:focus-visible {
+    background: #fff;
+    color: #000;
+}
 
 .breakdownRow {
     display: grid;
@@ -572,6 +544,12 @@ body {
     font-variant-numeric: tabular-nums;
 }
 .breakdownCount, .breakdownScore { text-align: right; }
+/* Simple tutorial completion: one sentence per full-width line
+   (the breakdown grid squeezed sentences into its first column). */
+.simpleCompletionLine {
+    text-align: center;
+    margin: 0.35em 0;
+}
 .breakdownTotal {
     border-top: 2px solid currentColor;
     margin-top: 0.35em;
@@ -595,6 +573,7 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
     z-index: 12;
     transform: translateY(-50%);
     color: #fff;
+    font-size: 16px;
     font-weight: bold;
     text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
     pointer-events: none;
@@ -615,19 +594,26 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
 .comboSide.finishedLost { color: #ff5252; }
 .comboSide.finished .comboSideTimer { visibility: hidden; }
 
-/* Thrust meter tracking below the player, above trick notifications. */
+/* Thrust meter tracking below the player, above trick
+   notifications, with time/score underneath (Bill, 30 Dec 2026). */
 .thrustIndicator {
     position: absolute;
     z-index: 12;
     transform: translateX(-50%);
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     width: 180px;
     pointer-events: none;
 }
 .thrustIndicator[hidden] { display: none !important; }
 .thrustIndicator #thrustBarContainer {
-    flex: 1;
+    /* No flex: 1 here: the cluster is a column now (bar over
+       time/score), so flex-basis 0 would collapse the bar to its
+       border — the white line Bill spotted 30 Dec 2026. */
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
     /* Same height as the combo timer bar (.comboSideTimer). */
     height: 7px;
     border: 1px solid rgba(255,255,255,0.85);
@@ -636,6 +622,25 @@ div#messageArea { background: rgba(0, 0, 0, 0.82); }
     overflow: hidden;
 }
 .thrustIndicator #thrustBar { height: 100%; }
+.thrustIndicator #thrustBarContainer[hidden] { display: none !important; }
+/* Session score at the left end, time at the right end, slightly
+   smaller than the combo/rotations text (Bill, 30 Dec 2026). */
+.hudStats {
+    display: flex;
+    margin-top: 3px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8);
+}
+.hudStats[hidden], .hudTime[hidden], .hudScore[hidden] {
+    display: none !important;
+}
+.hudScore { margin-right: auto; text-align: left; }
+.hudTime { margin-left: auto; text-align: right; }
+.notifications[hidden] { display: none !important; }
 
 .recordRow {
     display: grid;
@@ -826,7 +831,7 @@ div#messageArea.titleScreen h1 {
 }
 
 /* Debug teleport button, only in the DOM with ?teleport=1. */
-.teleportGoalButton {
+.teleportGoalButton, .skipCheckpointButton {
     position: absolute;
     top: 96px;
     right: 8px;
@@ -838,6 +843,8 @@ div#messageArea.titleScreen h1 {
     color: #fff;
     font-weight: 700;
 }
+
+.skipCheckpointButton { top: 148px; }
 
 /* Last-error readout, only in the DOM with ?teleport=1. */
 .debugErrorBox {

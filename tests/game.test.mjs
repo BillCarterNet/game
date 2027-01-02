@@ -12,8 +12,11 @@ import {
     levels,
     levelsByCategory,
     listLevels,
-    tutorialOne,
     tutorialTwo,
+    tutorialThree,
+    tutorialOne,
+    tutorialFour,
+    tutorialFive,
     levelOne,
     levelTwo,
     levelThree,
@@ -22,6 +25,7 @@ import {
     validateLevelDefinition,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
 } from '../public/js/levels.js';
 import {
     createThrustState,
@@ -52,8 +56,7 @@ import {createEnvironmentMapCache} from '../public/js/environmentMap.js';
 import {
     createProgressionStore,
     isUnlocked,
-    nextLevelId,
-} from '../public/js/progression.js';
+    nextLevelId, unlockRequirement} from '../public/js/progression.js';
 import {createAchievementStore} from '../public/js/achievements.js';
 import {createSettingsStore} from '../public/js/settings.js';
 import {moveFocus, transition} from '../public/js/frontendState.js';
@@ -636,7 +639,7 @@ test('scoring event after expiry banks previous combo first', () => {
 });
 
 
-test('build label identifies environment for v0.4', () => {
+test('build label identifies environment for v0.5', () => {
     assert.equal(
         environmentForHostname('development.block-8mx.pages.dev').name,
         'development'
@@ -651,9 +654,9 @@ test('build label identifies environment for v0.4', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 29 Dec 23:41 · v0.4');
-    assert.equal(label.buildId, '0.4.0+dev.20261229.2341.v04');
-    assert.ok(label.detailLines.includes('Base release: v0.4'));
+    assert.equal(label.badgeText, 'DEV · 2 Jan 02:09 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.0209.v05');
+    assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting
     // query, so a deploy cannot be served as a mix of old and new
@@ -1071,17 +1074,19 @@ test('level catalogue identifies shifted E1 E2 E3 with criteria', () => {
     assert.equal(levels.getLevel(99), null);
     assert.deepEqual(listLevels(), catalogue);
     assert.deepEqual(levelsByCategory(), {
-        tutorial: [tutorialOne, tutorialTwo],
+        tutorial: [tutorialOne, tutorialTwo, tutorialThree, tutorialFour, tutorialFive],
         easy: [levelOne, levelTwo, levelThree, levelFour],
         medium: [], hard: [],
     });
     // Tutorials: across first, then up; start and goal only, no timer,
     // no fall penalty (Bill, 28 Dec 2026).
     assert.equal(tutorialOne.id, 'T1');
-    assert.equal(tutorialOne.name, 'Thrusting Across');
+    assert.equal(tutorialOne.name, 'Goal Placement');
     assert.equal(tutorialTwo.id, 'T2');
-    assert.equal(tutorialTwo.name, 'Thrusting Up');
-    for (const tutorial of [tutorialOne, tutorialTwo]) {
+    assert.equal(tutorialTwo.name, 'Thrusting Across');
+    assert.equal(tutorialThree.id, 'T3');
+    assert.equal(tutorialThree.name, 'Thrusting Up');
+    for (const tutorial of [tutorialTwo, tutorialThree]) {
         assert.equal(tutorial.category, 'tutorial');
         assert.equal(tutorial.timeLimitSeconds, null);
         assert.equal(tutorial.fallPenaltyPercent, 0);
@@ -1112,26 +1117,26 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // sentence. The thrust material is split across two cards
     // (tap/hold, then the meter) — combined it was too much
     // information (Bill, 29 Dec 2026).
-    const mobile = introScreensForLevel(tutorialOne, true);
-    const desktop = introScreensForLevel(tutorialOne, false);
-    assert.equal(mobile.length, 4);
+    // Controls taught on T1 Goal Placement (renumbered 1 Jan 2027).
+    const t1Mobile = introScreensForLevel(tutorialOne, true);
+    assert.deepEqual(t1Mobile.map((screen) => t(screen.headingKey)),
+        ['Controls', 'Goal Placement', 'Placement Bonuses']);
+    const mobile = introScreensForLevel(tutorialTwo, true);
+    const desktop = introScreensForLevel(tutorialTwo, false);
+    assert.equal(mobile.length, 3);
     assert.deepEqual(mobile.map((screen) => t(screen.headingKey)),
-        ['Controls', 'Thrust', 'Thrust meter', 'Objective']);
+        ['Thrust', 'Thrust meter', 'Objective']);
     const sentences = (text) => text.split(/(?<=[.!?])\s+/);
+    assert.equal(sentences(t(t1Mobile[0].bodyKey)).length, 1);
+    assert.ok(!t(t1Mobile[0].bodyKey).includes('THRUST'));
+    assert.ok(t(t1Mobile[0].bodyKey).includes('joystick'));
+    assert.ok(t(mobile[0].bodyKey).includes('Tap THRUST'));
+    assert.ok(t(mobile[0].bodyKey).includes('Hold THRUST'));
+    assert.ok(t(desktop[0].bodyKey).includes('Tap Space'));
+    assert.ok(t(desktop[0].bodyKey).includes('Hold Space'));
     assert.equal(sentences(t(mobile[0].bodyKey)).length, 2);
-    assert.equal(sentences(t(desktop[0].bodyKey)).length, 2);
-    assert.ok(t(mobile[0].bodyKey).includes('joystick'));
-    assert.ok(t(mobile[0].bodyKey).includes('THRUST'));
-    assert.ok(t(desktop[0].bodyKey).includes('WASD'));
-    assert.ok(t(desktop[0].bodyKey).includes('Space'));
-    assert.ok(t(mobile[1].bodyKey).includes('Tap THRUST'));
-    assert.ok(t(mobile[1].bodyKey).includes('Hold THRUST'));
-    assert.ok(t(desktop[1].bodyKey).includes('Tap Space'));
-    assert.ok(t(desktop[1].bodyKey).includes('Hold Space'));
-    assert.equal(sentences(t(mobile[1].bodyKey)).length, 2);
-    assert.equal(sentences(t(desktop[1].bodyKey)).length, 2);
     for (const screens of [mobile, desktop]) {
-        const meterSentences = sentences(t(screens[2].bodyKey));
+        const meterSentences = sentences(t(screens[1].bodyKey));
         assert.equal(meterSentences.length, 2);
         assert.ok(meterSentences[0].startsWith(
             'Make sure to keep an eye on how much thrust you have'));
@@ -1140,13 +1145,13 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     }
     // Goal moved back the same distance again (Bill, 29 Dec 2026):
     // edge-to-edge gap doubled from 21 to 42 units.
-    const [t1Start, t1Finish] = tutorialOne.blocks;
+    const [t1Start, t1Finish] = tutorialTwo.blocks;
     assert.equal(t1Finish.z, -48);
     assert.equal(
         (t1Start.z - t1Start.depth / 2) -
             (t1Finish.z + t1Finish.depth / 2),
         42);
-    assert.equal(mobile[3].bodyKey, desktop[3].bodyKey);
+    assert.equal(mobile[2].bodyKey, desktop[2].bodyKey);
     for (const screen of [...mobile, ...desktop]) {
         assert.notEqual(t(screen.bodyKey), screen.bodyKey);
         assert.equal(screen.includeControls, false);
@@ -1154,7 +1159,7 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     // T2: one screen, heading is the lesson name alone (no "T2 —"),
     // Bill's two sentences, no controls line; goal raised 50%
     // again to top 15 (Bill, 29 Dec 2026).
-    const t2Screens = introScreensForLevel(tutorialTwo, true);
+    const t2Screens = introScreensForLevel(tutorialThree, true);
     assert.equal(t2Screens.length, 1);
     assert.equal(t(t2Screens[0].headingKey), 'Thrusting Up');
     assert.equal(t2Screens[0].includeControls, false);
@@ -1163,12 +1168,12 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
         'Once high enough move forward onto the goal.',
     ]);
     assert.equal(
-        tutorialTwo.blocks.find((block) => block.type === 'finish').top,
+        tutorialThree.blocks.find((block) => block.type === 'finish').top,
         15);
     // Every other level: its existing intro text as one screen, with
     // the device controls line, until Bill reviews the content.
     for (const level of catalogue.filter(
-        (entry) => entry.id !== 'T1' && entry.id !== 'T2')) {
+        (entry) => entry.id !== 'T1' && entry.id !== 'T2' && entry.id !== 'T3' && entry.id !== 'T4' && entry.id !== 'T5')) {
         const screens = introScreensForLevel(level, true);
         assert.equal(screens.length, 1, level.id);
         assert.equal(screens[0].bodyKey, level.introKey);
@@ -1176,10 +1181,10 @@ test('intro screens gate the start, T1 staged controls/thrust/objective', () => 
     }
     // Malformed staged screens are rejected by catalogue validation.
     assert.ok(validateLevelDefinition({
-        ...tutorialOne, introScreens: [],
+        ...tutorialTwo, introScreens: [],
     }).some((error) => error.includes('introScreens')));
     assert.ok(validateLevelDefinition({
-        ...tutorialOne,
+        ...tutorialTwo,
         introScreens: [{headingKey: 'x', mobileBodyKey: 'y'}],
     }).some((error) => error.includes('introScreens')));
 
@@ -1416,7 +1421,7 @@ test('level load/unload/load repeatedly disposes graphics and physics', () => {
     }
 });
 
-test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
+test('progression: mandatory tutorials gate E1, sequential rules', () => {
     const fakeLevel = (id, category) => ({id, category});
     const fakeCatalogue = [
         fakeLevel('T1', 'tutorial'), fakeLevel('T2', 'tutorial'),
@@ -1427,8 +1432,32 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     const unlocked = (id, completed) => isUnlocked(
         fakeCatalogue.find((level) => level.id === id),
         fakeCatalogue, completed);
-    assert.equal(unlocked('T2', []), true);
-    assert.equal(unlocked('E1', []), true);
+    // Tutorials in order: only T1 open at the start (Bill, 1 Jan 2027).
+    // Step 2a/D8: no unintroduced block types in the catalogue;
+    // E3 is all normal blocks with a full 90-degree wall.
+    for (const level of catalogue) {
+        for (const block of level.blocks) {
+            assert.ok(!['slippery', 'bouncy', 'step', 'narrow']
+                .includes(block.type),
+                `${level.id} ${block.id} type ${block.type}`);
+        }
+    }
+    assert.ok(levelThree.blocks.some(
+        (block) => Math.abs(block.rotationZ) === 90));
+    assert.equal(levelThree.version, 2);
+    assert.equal(unlocked('T1', []), true);
+    assert.equal(unlocked('T2', []), false);
+    assert.equal(unlocked('T2', ['T1']), true);
+    assert.deepEqual(unlockRequirement(fakeCatalogue[1], fakeCatalogue),
+        {kind: 'completeLevel', levelId: 'T1'});
+    // Mandatory tutorials (D1/D2): E1 locked until all T complete.
+    assert.equal(unlocked('E1', []), false);
+    assert.equal(unlocked('E1', ['T1']), false);
+    assert.equal(unlocked('E1', ['T1', 'T2']), true);
+    // Grandfathered (D3): already-completed E1 stays accessible.
+    assert.equal(unlocked('E1', ['E1']), true);
+    assert.deepEqual(unlockRequirement(fakeCatalogue[2], fakeCatalogue),
+        {kind: 'completeAll', category: 'tutorial'});
     assert.equal(unlocked('E2', []), false);
     assert.equal(unlocked('E2', ['E1']), true);
     assert.equal(unlocked('M1', ['E1']), false);
@@ -1437,6 +1466,10 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     assert.equal(unlocked('H1', ['E1', 'E2', 'M1']), false);
     assert.equal(unlocked('H1', ['E1', 'E2', 'M1', 'M2']), true);
     assert.equal(nextLevelId(fakeCatalogue[2], fakeCatalogue), 'E2');
+    // Next follows catalogue order across categories (plan Step 1/D5).
+    assert.equal(nextLevelId(fakeCatalogue[1], fakeCatalogue), 'E1');
+    assert.equal(nextLevelId(fakeCatalogue[3], fakeCatalogue), 'M1');
+    assert.equal(nextLevelId(fakeCatalogue[6], fakeCatalogue), null);
 
     const data = new Map();
     const storage = {
@@ -1447,12 +1480,49 @@ test('progression unlocks follow E1/M1/H1 and sequential rules', () => {
     // New players start on the first tutorial.
     assert.equal(store.getState().selectedLevelId, 'T1');
     assert.equal(store.isUnlocked(tutorialOne), true);
-    assert.equal(store.isUnlocked(tutorialTwo), true);
+    assert.equal(store.isUnlocked(tutorialTwo), false);
+    assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T1');
+    store.completeLevel('T2');
+    assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T3');
+    assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T4');
+    assert.equal(store.selectLevel('E1'), false);
+    store.completeLevel('T5');
     assert.equal(store.selectLevel('E1'), true);
-    assert.equal(store.completeLevel('E1'), true);
-    assert.equal(store.completeLevel('E1'), false);
+    assert.equal(store.completeLevel('E1').newlyCompleted, true);
+    assert.equal(store.completeLevel('E1').newlyCompleted, false);
     const reloaded = createProgressionStore(storage, catalogue);
-    assert.deepEqual(reloaded.getState().completedLevelIds, ['E1']);
+    assert.deepEqual(reloaded.getState().completedLevelIds,
+        ['T1', 'T2', 'T3', 'T4', 'T5', 'E1']);
+    // Saved selection locked by the gate falls back to first
+    // incomplete tutorial.
+    data.set('block.progression.v1', JSON.stringify(
+        {completedLevelIds: ['T1'], selectedLevelId: 'E1'}));
+    assert.equal(createProgressionStore(storage, catalogue)
+        .getState().selectedLevelId, 'T2');
+
+    // High-score latch: flips on last tutorial, never re-locks.
+    data.clear();
+    const latch = createProgressionStore(storage, catalogue);
+    assert.equal(latch.isHighScoresUnlocked(), false);
+    assert.equal(latch.completeLevel('T1').highScoresJustUnlocked, false);
+    assert.equal(latch.isHighScoresUnlocked(), false);
+    assert.equal(latch.completeLevel('T2').highScoresJustUnlocked, false);
+    assert.equal(latch.completeLevel('T3').highScoresJustUnlocked, false);
+    assert.equal(latch.completeLevel('T4').highScoresJustUnlocked, false);
+    assert.equal(latch.completeLevel('T5').highScoresJustUnlocked, true);
+    assert.equal(latch.isHighScoresUnlocked(), true);
+    const latchReloaded = createProgressionStore(storage, catalogue);
+    assert.equal(latchReloaded.isHighScoresUnlocked(), true);
+    latchReloaded.resetProgress();
+    assert.equal(latchReloaded.isHighScoresUnlocked(), false);
+    // Grandfathered: E1 already completed before the latch existed.
+    data.set('block.progression.v1', JSON.stringify(
+        {completedLevelIds: ['E1'], selectedLevelId: 'E1'}));
+    assert.equal(createProgressionStore(storage, catalogue)
+        .isHighScoresUnlocked(), true);
 
     data.clear();
     const fresh = createProgressionStore(storage, catalogue);
@@ -1779,7 +1849,7 @@ test('title screen waits for Enter or tap, then main menu', async () => {
 });
 
 
-test('HUD score is whole and thrust meter tracks the player', () => {
+test('player-centred HUD: time/score under thrust bar, per-level switches', () => {
     const read = (path) => readFileSync(
         new URL(`../${path}`, import.meta.url), 'utf8');
     const hud = read('public/js/hud.js');
@@ -1794,12 +1864,60 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(!htmlSetup.includes('hudThrustMeter'));
     const code = read('public/js/code.js');
     assert.ok(code.includes("getElementById('thrustIndicator')"));
-    assert.ok(code.includes('thrustIndicator.hidden = !gameState.gameRunning'));
+    assert.ok(code.includes('thrustIndicator.hidden = !showCluster'));
+    // Top HUD gone (Bill, 30 Dec 2026): session score at the left
+    // end of the thrust bar, time at the right end (swapped so a red
+    // bar is not misread as the time), no level readout.
+    for (const source of [htmlSetup, code, read('public/js/cssSetup.js')]) {
+        assert.ok(!source.includes('playerHud'));
+    }
+    assert.ok(htmlSetup.includes("'hudStats'"));
+    assert.ok(htmlSetup.indexOf("'playerScore'") <
+        htmlSetup.indexOf("'timeRemaining'"));
+    assert.ok(!htmlSetup.includes('playerLevel'));
+    // Time scales white to red over the warning window.
+    assert.equal(gameConfig.hud.timeWarningSeconds, 15);
+    assert.ok(hud.includes('gameConfig.hud.timeWarningSeconds'));
+    assert.ok(hud.includes('rgb(255, ${greenBlue}, ${greenBlue})'));
+    // Per-level HUD element switches: defaults all on, T1/T2 thrust
+    // only, partial overrides merge, invalid declarations rejected.
+    assert.deepEqual(hudElementsForLevel(levelOne), {
+        thrust: true, combo: true, rotations: true,
+        notifications: true, time: true, score: true,
+    });
+    for (const tutorial of [tutorialTwo, tutorialThree]) {
+        assert.deepEqual(hudElementsForLevel(tutorial), {
+            thrust: true, combo: false, rotations: false,
+            notifications: false, time: false, score: false,
+        });
+    }
+    assert.equal(hudElementsForLevel(
+        {...levelOne, hudElements: {combo: false}}).combo, false);
+    assert.equal(hudElementsForLevel(
+        {...levelOne, hudElements: {combo: false}}).score, true);
+    assert.ok(validateLevelDefinition(
+        {...levelOne, hudElements: {bogus: true}}).some(
+        (error) => error.includes('hudElements')));
+    assert.ok(validateLevelDefinition(
+        {...levelOne, hudElements: {combo: 'yes'}}).some(
+        (error) => error.includes('hudElements')));
+    assert.ok(code.includes(
+        'gameState.hudElements = levels.hudElementsForLevel(level)'));
+    assert.ok(code.includes('hudElements.combo && state.comboActive'));
+    assert.ok(code.includes('!hudElements.rotations'));
+    assert.ok(code.includes('!hudElements.notifications'));
     // No "Thrust" word on the indicator, and both it and the trick
     // notifications sit clear below the slab (Bill, 28 Dec 2026).
     assert.ok(!htmlSetup.includes('thrustIndicatorLabel'));
-    assert.ok(code.includes('projected.y + 46'));
-    assert.ok(code.includes('projected.normalizedY + 0.115'));
+    assert.ok(code.includes('projected.y + 58'));
+    assert.ok(code.includes('projected.normalizedY + 0.135'));
+    // Nothing draws over the slab, even diagonal: HUD positions
+    // against the slab's projected corner bounding box.
+    assert.ok(code.includes('function playerScreenBounds('));
+    assert.ok(code.includes('bounds.bottom + 12'));
+    assert.ok(code.includes('bounds.bottom + 62'));
+    assert.ok(code.includes('bounds.left - 84'));
+    assert.ok(code.includes('bounds.right + 8'));
     // Tick segments are even: six taps at cost 16 means 100/6% each,
     // not 16% segments plus a narrow remainder notch.
     const cssSetup = read('public/js/cssSetup.js');
@@ -1810,8 +1928,41 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(!css.includes('.hudThrustMeter'));
     // Thrust bar is the same height as the combo timer bar (7px).
     const thrustCss = css.slice(css.indexOf('.thrustIndicator #thrustBarContainer'));
-    assert.ok(thrustCss.slice(0, 200).includes('height: 7px'));
+    assert.ok(thrustCss.slice(0, 400).includes('height: 7px'));
+    // Column cluster: flex: 1 on the bar container would collapse
+    // it to a white border line (Bill, 30 Dec 2026).
+    assert.ok(thrustCss.slice(0, 400).includes('flex: none;'));
+    assert.ok(!thrustCss.slice(0, 400).includes('flex: 1;'));
     assert.ok(css.includes('.comboSideTimer {\n    height: 7px;'));
+    // Post-level buttons: one vertical stack under the message
+    // panel, Next first and Back last (Bill, 31 Dec 2026); game-over
+    // Retry/Main Menu in the same stack (Retry was covered in
+    // portrait before, 30 Dec 2026).
+    assert.ok(css.includes('.postLevelStack {'));
+    assert.ok(htmlSetup.includes("'postLevelStack'"));
+    assert.ok(htmlSetup.indexOf("'completionNextButton'") <
+        htmlSetup.indexOf("'completionBackButton'"));
+    assert.ok(code.includes("getElementById('postLevelStack')"));
+    // Options has no thrust/camera toggles (Bill, 1 Jan 2027).
+    const frontend = read('public/js/frontend.js');
+    assert.ok(!frontend.includes('toggleCameraFollow'));
+    assert.ok(!frontend.includes("button('thrustMode'"));
+    // Stack everywhere incl. intros, dark over the scene.
+    assert.ok(htmlSetup.indexOf("'introNextButton'") <
+        htmlSetup.indexOf("'introBackButton'"));
+    assert.ok(code.includes("gameState.screen === 'levelIntro'"));
+    assert.ok(css.includes(
+        '.postLevelStack .postLevelButton { background: rgba(0, 0, 0, 0.85); }'));
+    // Skip-to-next-checkpoint debug walks unvisited checkpoints in
+    // level order, then the goal (Bill, 30 Dec 2026).
+    assert.ok(code.includes("'block:skip-checkpoint'"));
+    assert.ok(code.includes('checkpoints.getState().missingIds[0]'));
+    assert.ok(htmlSetup.includes('SKIP TO NEXT CHECKPOINT'));
+    // Time/score slightly smaller than combo/rotations text.
+    assert.ok(css.includes('.hudStats {'));
+    assert.ok(css.includes('font-size: 13px;'));
+    assert.ok(css.includes('font-size: 16px;'));
+    assert.ok(!css.includes('playerHud'));
     // Spawn drop: on level start only, per-level configurable
     // (Bill, 29 Dec 2026): tutorials off, defaults elsewhere, a
     // level may override height/velocity (e.g. a combo tutorial).
@@ -1845,9 +1996,9 @@ test('HUD score is whole and thrust meter tracks the player', () => {
     assert.ok(groundShadow.includes('mesh.castShadow = true'));
     assert.ok(groundShadow.includes('mesh.receiveShadow = true'));
     const spawnDefaults = gameConfig.player.spawn;
-    assert.deepEqual(spawnDropForLevel(tutorialOne, spawnDefaults),
-        {heightOffset: 0, downwardVelocity: 0});
     assert.deepEqual(spawnDropForLevel(tutorialTwo, spawnDefaults),
+        {heightOffset: 0, downwardVelocity: 0});
+    assert.deepEqual(spawnDropForLevel(tutorialThree, spawnDefaults),
         {heightOffset: 0, downwardVelocity: 0});
     assert.deepEqual(spawnDropForLevel(levelOne, spawnDefaults),
         {heightOffset: 3, downwardVelocity: 0});

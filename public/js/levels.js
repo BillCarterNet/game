@@ -32,16 +32,16 @@ const categoryByPrefix = new Map(levelCategories.map((category) => [
 // reaches and slightly earlier taps do. The up goal is offset forward
 // because the finish trigger needs the whole slab inside its volume —
 // a goal directly overhead could only be bonked from underneath.
-const tutorialOne = {
-    id: 'T1',
+const tutorialTwo = {
+    id: 'T2',
     number: 5,
     name: 'Thrusting Across',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T1.description',
-    objectiveKey: 'levels.T1.objective',
-    introKey: 'levels.T1.intro',
+    descriptionKey: 'levels.T2.description',
+    objectiveKey: 'levels.T2.objective',
+    introKey: 'levels.T2.intro',
     // Staged intro screens (Bill, 29 Dec 2026): controls (one
     // movement sentence, one thrust sentence), thrust tap versus
     // hold, the thrust meter (split onto its own screen — the
@@ -51,27 +51,23 @@ const tutorialOne = {
     // string mixes desktop and mobile references.
     introScreens: [
         {
-            headingKey: 'levels.T1.introControlsHeading',
-            mobileBodyKey: 'levels.T1.introControlsMobile',
-            desktopBodyKey: 'levels.T1.introControlsDesktop',
+            headingKey: 'levels.T2.introThrustHeading',
+            mobileBodyKey: 'levels.T2.introThrustMobile',
+            desktopBodyKey: 'levels.T2.introThrustDesktop',
         },
         {
-            headingKey: 'levels.T1.introThrustHeading',
-            mobileBodyKey: 'levels.T1.introThrustMobile',
-            desktopBodyKey: 'levels.T1.introThrustDesktop',
+            headingKey: 'levels.T2.introThrustMeterHeading',
+            bodyKey: 'levels.T2.introThrustMeter',
         },
         {
-            headingKey: 'levels.T1.introThrustMeterHeading',
-            bodyKey: 'levels.T1.introThrustMeter',
-        },
-        {
-            headingKey: 'levels.T1.introObjectiveHeading',
-            bodyKey: 'levels.T1.introObjective',
+            headingKey: 'levels.T2.introObjectiveHeading',
+            bodyKey: 'levels.T2.introObjective',
         },
     ],
     environment: 'arid',
     environmentFormat: 'png',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 40,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -85,6 +81,14 @@ const tutorialOne = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
+    // HUD elements switch on gradually through the tutorials
+    // (Bill, 30 Dec 2026): T1/T2 teach movement and thrust, so only
+    // the thrust meter shows; combo/rotations/notifications/time/
+    // score arrive with the lessons that explain them.
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: false, time: false, score: false,
+    },
     spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
@@ -95,27 +99,28 @@ const tutorialOne = {
     ],
 };
 
-const tutorialTwo = {
-    id: 'T2',
+const tutorialThree = {
+    id: 'T3',
     number: 6,
     name: 'Thrusting Up',
     category: 'tutorial',
     difficulty: 'tutorial',
     version: 1,
-    descriptionKey: 'levels.T2.description',
-    objectiveKey: 'levels.T2.objective',
-    introKey: 'levels.T2.intro',
+    descriptionKey: 'levels.T3.description',
+    objectiveKey: 'levels.T3.objective',
+    introKey: 'levels.T3.intro',
     // One intro screen, heading is the lesson name alone (no "T2 —"
     // prefix) and no controls line (Bill, 29 Dec 2026).
     introScreens: [
         {
-            headingKey: 'levels.T2.introHeading',
-            bodyKey: 'levels.T2.intro',
+            headingKey: 'levels.T3.introHeading',
+            bodyKey: 'levels.T3.intro',
         },
     ],
     environment: 'space',
     environmentFormat: 'png',
     timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 30,
     completion: {
         requiresGoal: true,
         minimumScore: null,
@@ -129,11 +134,178 @@ const tutorialTwo = {
     // setting — a combo tutorial can declare spawnDrop true or
     // {heightOffset, downwardVelocity} instead.
     spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: false, time: false, score: false,
+    },
     spawn: {x: 0, y: 0.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
         // Raised 50% again (Bill, 29 Dec 2026): top 10 -> 15.
         {id: 'finish', x: 0, z: -13, width: 9, depth: 9, top: 15, type: 'finish'},
+    ],
+};
+
+// Goal placement (plan Step 5, Bill 1 Jan 2027): start and goal
+// very close so the lesson is placement, not travel — whole block
+// inside the goal edges, landed and stationary, centre/alignment
+// bonuses. Inserted before T5 in catalogue order.
+const tutorialOne = {
+    id: 'T1',
+    number: 8,
+    name: 'Goal Placement',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 2,
+    descriptionKey: 'levels.T1.description',
+    objectiveKey: 'levels.T1.objective',
+    introKey: 'levels.T1.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T2.introControlsHeading',
+            mobileBodyKey: 'levels.T1.introControlsMobile',
+            desktopBodyKey: 'levels.T1.introControlsDesktop',
+        },
+        {
+            headingKey: 'levels.T1.introHeading',
+            bodyKey: 'levels.T1.intro',
+        },
+        {
+            headingKey: 'levels.T1.introBonusHeading',
+            bodyKey: 'levels.T1.introBonus',
+        },
+    ],
+    environment: 'space',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 20,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['goalPlaced'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: false, combo: false, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 0.5, z: 6},
+    blocks: [
+        {id: 'start', x: 0, z: 6, width: 9, depth: 9, top: 0, type: 'start'},
+        // Narrow bridge (Bill, 2 Jan 2027): twice as long and half
+        // as wide as start/goal, 2-unit gaps either side, so the
+        // placement lesson has a journey with some care needed.
+        {id: 'bridge', x: -2.25, xFar: 4.5, z: -8, width: 4.5, widthFar: 2.25, depth: 18, top: 0, type: 'normal'},
+        {id: 'finish', x: 0, z: -23.5, width: 9, depth: 9, top: 0, type: 'finish'},
+    ],
+};
+
+// First Trick (Bill, 1 Jan 2027): T5 in the final order (T3 goal
+// placement and T4 checkpoints still to come, inserted before it).
+// Start high, fall off to the right onto the goal below — goal to
+// the right because straight ahead only the top of its detection
+// area is visible. The hard landing scores an Impact trick;
+// notifications/score HUD switch on here, combos not mentioned yet.
+// Checkpoints (Bill, 2 Jan 2027): three checkpoints, spin then
+// speed then height, joined by diagonal tapered bridges like T1.
+// A tumble ramp before the first, a long downhill run to the
+// second, a climb to the third. Checkpoints restore thrust.
+const tutorialFour = {
+    id: 'T4',
+    number: 9,
+    name: 'Checkpoints',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T4.description',
+    objectiveKey: 'levels.T4.objective',
+    introKey: 'levels.T4.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T4.introHeading',
+            bodyKey: 'levels.T4.intro',
+        },
+        {
+            headingKey: 'levels.T4.introScoringHeading',
+            bodyKey: 'levels.T4.introScoring',
+        },
+    ],
+    environment: 'arid',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 60,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 0.5, z: 6},
+    blocks: [
+        {id: 'start', x: 0, z: 6, width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'bridge-1', x: -2.25, xFar: 4.5, z: -6, width: 4.5, widthFar: 3, depth: 14, top: 0, type: 'normal'},
+        {id: 'tumble-ramp', x: 4, z: -16, width: 6, depth: 8, top: 1, rotationX: -30, type: 'normal'},
+        {id: 'checkpoint-spin', x: 7, z: -26, width: 9, depth: 9, top: 0, type: 'checkpoint'},
+        {id: 'bridge-2', x: 5, xFar: -9, z: -40, width: 5, widthFar: 3.5, depth: 18, top: -2, rotationX: 12, type: 'normal'},
+        {id: 'checkpoint-speed', x: -7, z: -54, width: 9, depth: 9, top: -6, type: 'checkpoint'},
+        {id: 'climb-ramp', x: -3, z: -64, width: 6, depth: 10, top: 0, rotationX: -35, type: 'normal'},
+        {id: 'checkpoint-height', x: 4, z: -76, width: 9, depth: 9, top: 8, type: 'checkpoint'},
+        {id: 'bridge-3', x: 3, xFar: -4, z: -86, width: 4.5, widthFar: 3, depth: 10, top: 8, type: 'normal'},
+        {id: 'finish', x: -2, z: -96, width: 9, depth: 9, top: 8, type: 'finish'},
+    ],
+};
+
+const tutorialFive = {
+    id: 'T5',
+    number: 7,
+    name: 'First Trick',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T5.description',
+    objectiveKey: 'levels.T5.objective',
+    introKey: 'levels.T5.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T5.introHeading',
+            bodyKey: 'levels.T5.intro',
+        },
+        {
+            headingKey: 'levels.T5.introImpactHeading',
+            bodyKey: 'levels.T5.introImpact',
+        },
+    ],
+    environment: 'wood',
+    environmentFormat: 'jpg',
+    timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 20,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['impact'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 15.5, z: 3},
+    blocks: [
+        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 15, type: 'start'},
+        {id: 'finish', x: 10, z: 3, width: 9, depth: 9, top: 4, type: 'finish'},
     ],
 };
 
@@ -223,7 +395,10 @@ const levelThree = {
     name: 'Sideways',
     category: 'easy',
     difficulty: 'easy',
-    version: 1,
+    // Version 2 (Step 2a, Bill 1 Jan 2027): slippery/bouncy/step/
+    // narrow cleaned out — all normal blocks, wild orientations
+    // including a full 90-degree wall. Old records mark old version.
+    version: 2,
     descriptionKey: 'levels.E3.description',
     objectiveKey: 'levels.E3.objective',
     introKey: 'levels.E3.intro',
@@ -240,17 +415,19 @@ const levelThree = {
     spawn: {x: 0, y: 2, z: 3},
     blocks: [
         {id: 'start', x: 0,   z: 3,    width: 9, depth: 9, top: 0, type: 'start'},
-        {id: 'normal-1', x: -6,  z: -10,  width: 7, depth: 7, top: 0, type: 'normal', rotationZ: 6},
-        {id: 'step-1', x: -12, z: -19,  width: 6, depth: 6, top: 1, type: 'step', rotationX: -6},
-        {id: 'narrow-1', x: -6,  z: -28,  width: 5, depth: 5, top: 2, type: 'narrow'},
+        {id: 'normal-1', x: -6,  z: -10,  width: 7, depth: 7, top: 0, type: 'normal', rotationZ: 25},
+        {id: 'normal-2', x: -12, z: -19,  width: 6, depth: 6, top: 1, type: 'normal', rotationX: -40},
+        {id: 'normal-3', x: -6,  z: -28,  width: 5, depth: 5, top: 2, type: 'normal', rotationZ: -55},
         {id: 'checkpoint-1', x: 2,   z: -37,  width: 6, depth: 6, top: 2, type: 'checkpoint'},
-        {id: 'slippery-1', x: 9,   z: -46,  width: 5, depth: 5, top: 3, type: 'slippery', rotationZ: -8},
-        {id: 'step-2', x: 3,   z: -55,  width: 6, depth: 6, top: 4, type: 'step', rotationX: 7},
-        {id: 'bouncy-1', x: -4,  z: -64,  width: 6, depth: 6, top: 4, type: 'bouncy'},
-        {id: 'narrow-2', x: -11, z: -73,  width: 5, depth: 5, top: 5, type: 'narrow', rotationZ: 8},
+        {id: 'normal-4', x: 9,   z: -46,  width: 5, depth: 5, top: 3, type: 'normal', rotationX: 65},
+        // Full 90 degrees: a wall across the route to thrust over.
+        // Centre y = top - 1, so the wall spans y -2..4, top edge 4.
+        {id: 'normal-5', x: 3,   z: -55,  width: 6, depth: 6, top: 2, type: 'normal', rotationZ: 90},
+        {id: 'normal-6', x: -4,  z: -64,  width: 6, depth: 6, top: 4, type: 'normal', rotationX: -70},
+        {id: 'normal-7', x: -11, z: -73,  width: 5, depth: 5, top: 5, type: 'normal', rotationZ: 45},
         {id: 'checkpoint-2', x: -4,  z: -82,  width: 6, depth: 6, top: 5, type: 'checkpoint'},
-        {id: 'normal-2', x: 4,   z: -91,  width: 6, depth: 6, top: 6, type: 'normal', rotationX: -7},
-        {id: 'step-3', x: 10,  z: -100, width: 6, depth: 6, top: 7, type: 'step'},
+        {id: 'normal-8', x: 4,   z: -91,  width: 6, depth: 6, top: 6, type: 'normal', rotationX: 35},
+        {id: 'normal-9', x: 10,  z: -100, width: 6, depth: 6, top: 7, type: 'normal', rotationZ: -80},
         {id: 'finish', x: 4,   z: -111, width: 9, depth: 9, top: 7, type: 'finish'},
     ],
 };
@@ -301,7 +478,7 @@ const levelFour = {
 };
 
 const catalogue = [
-    tutorialOne, tutorialTwo,
+    tutorialOne, tutorialTwo, tutorialThree, tutorialFour, tutorialFive,
     levelOne, levelTwo, levelThree, levelFour,
 ];
 
@@ -390,6 +567,32 @@ function spawnDropForLevel(level, defaults) {
         heightOffset: defaults.heightOffset,
         downwardVelocity: defaults.downwardVelocity,
     };
+}
+
+// Which player-centred HUD elements a level shows (Bill, 30 Dec
+// 2026): thrust meter, combo, rotations, trick notifications, and
+// the time/score row under the thrust bar. Everything defaults on;
+// a level declares hudElements overrides to switch elements on
+// gradually through the tutorials. The resolved set is copied into
+// gameState.hudElements on level reset.
+const hudElementNames = [
+    'thrust', 'combo', 'rotations', 'notifications', 'time', 'score',
+];
+
+function hudElementsForLevel(level) {
+    const elements = {};
+    for (const name of hudElementNames) {
+        elements[name] = true;
+    }
+    const declared = level && level.hudElements;
+    if (declared && typeof declared === 'object') {
+        for (const name of hudElementNames) {
+            if (typeof declared[name] === 'boolean') {
+                elements[name] = declared[name];
+            }
+        }
+    }
+    return elements;
 }
 
 function validateLevelDefinition(level) {
@@ -494,6 +697,19 @@ function validateLevelDefinition(level) {
             add('spawnDrop must be false, true, or ' +
                 '{heightOffset, downwardVelocity} with non-negative ' +
                 'numbers when declared');
+        }
+    }
+
+    if (level.hudElements !== undefined) {
+        const declared = level.hudElements;
+        const valid = declared && typeof declared === 'object' &&
+            !Array.isArray(declared) &&
+            Object.entries(declared).every(([name, value]) =>
+                hudElementNames.includes(name) &&
+                typeof value === 'boolean');
+        if (!valid) {
+            add('hudElements must be an object of boolean ' +
+                hudElementNames.join('/') + ' flags when declared');
         }
     }
 
@@ -665,6 +881,8 @@ let levels = {
     derivedLevelLabel,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
+    hudElementNames,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -687,6 +905,9 @@ export {
     levels,
     tutorialOne,
     tutorialTwo,
+    tutorialThree,
+    tutorialFour,
+    tutorialFive,
     levelOne,
     levelTwo,
     levelThree,
@@ -704,4 +925,6 @@ export {
     derivedLevelLabel,
     introScreensForLevel,
     spawnDropForLevel,
+    hudElementsForLevel,
+    hudElementNames,
 };

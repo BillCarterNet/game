@@ -5,15 +5,15 @@ let gameConfig = {
         // Build identification, not a release version. Update date/time
         // (Europe/London) and step for each meaningful push so what is on
         // screen can be tracked against GitHub. Base release is the
-        // v0.4 release prepared 29 Dec 2026.
-        baseVersion: '0.4.0',
-        baseRelease: 'v0.4',
-        dateLabel: '29 Dec',
-        timeLabel: '23:41',
-        dateCompact: '20261229',
-        timeCompact: '2341',
-        stepLabel: 'v0.4',
-        stepCompact: 'v04',
+        // v0.5 release prepared 2 Jan 2027.
+        baseVersion: '0.5.0',
+        baseRelease: 'v0.5',
+        dateLabel: '2 Jan',
+        timeLabel: '02:09',
+        dateCompact: '20270102',
+        timeCompact: '0209',
+        stepLabel: 'v0.5',
+        stepCompact: 'v05',
 
     },
 
@@ -103,6 +103,7 @@ let gameConfig = {
         basePoints: 500,
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
+        spinPointsPerRadPerSec: 150,
         triggerHeight: 5,
         // Goal completion (Bill, 29 Dec 2026): whole slab inside
         // the goal's four edges, landed on it, and stationary —
@@ -119,6 +120,15 @@ let gameConfig = {
         goalCentreFalloffDistance: 4.5,
         goalAlignmentMaxPoints: 1000,
         goalAlignmentFalloffDegrees: 45,
+
+    },
+
+    hud: {
+
+        // The time readout under the thrust bar is white until this
+        // many seconds remain, then scales to red at zero (Bill,
+        // 30 Dec 2026). Playtest default.
+        timeWarningSeconds: 15,
 
     },
 

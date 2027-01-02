@@ -2,40 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20261229-2341';
-import { cssSetup } from './cssSetup.js?v=20261229-2341';
-import { keyPresses } from './keyPresses.js?v=20261229-2341';
-import { gameConfig } from './gameConfig.js?v=20261229-2341';
-import { levels } from './levels.js?v=20261229-2341';
-import { skybox } from './skybox.js?v=20261229-2341';
-import { newGround } from './newGround.js?v=20261229-2341';
-import { gameState } from './gameState.js?v=20261229-2341';
-import { debug } from './debug.js?v=20261229-2341';
-import { gameCamera } from './gameCamera.js?v=20261229-2341';
-import { hud } from './hud.js?v=20261229-2341';
-import { t } from './strings.js?v=20261229-2341';
-import { newPlayer } from './newPlayer.js?v=20261229-2341';
-import { eventHandlers } from './eventHandlers.js?v=20261229-2341';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20261229-2341';
-import { createScoringState } from './scoring.js?v=20261229-2341';
-import { createRotationTracker } from './rotation.js?v=20261229-2341';
+import { htmlSetup } from './htmlSetup.js?v=20270102-0209';
+import { cssSetup } from './cssSetup.js?v=20270102-0209';
+import { keyPresses } from './keyPresses.js?v=20270102-0209';
+import { gameConfig } from './gameConfig.js?v=20270102-0209';
+import { levels } from './levels.js?v=20270102-0209';
+import { skybox } from './skybox.js?v=20270102-0209';
+import { newGround } from './newGround.js?v=20270102-0209';
+import { gameState } from './gameState.js?v=20270102-0209';
+import { debug } from './debug.js?v=20270102-0209';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-0209';
+import { hud } from './hud.js?v=20270102-0209';
+import { t } from './strings.js?v=20270102-0209';
+import { newPlayer } from './newPlayer.js?v=20270102-0209';
+import { eventHandlers } from './eventHandlers.js?v=20270102-0209';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0209';
+import { createScoringState } from './scoring.js?v=20270102-0209';
+import { createRotationTracker } from './rotation.js?v=20270102-0209';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20261229-2341';
-import { createAwardTracker } from './awards.js?v=20261229-2341';
-import { createCheckpointTracker } from './checkpoints.js?v=20261229-2341';
-import { createRecordStore, validateLevel } from './records.js?v=20261229-2341';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20261229-2341';
-import { frontend } from './frontend.js?v=20261229-2341';
-import { isFrontendScreen, transition } from './frontendState.js?v=20261229-2341';
-import { createProgressionStore } from './progression.js?v=20261229-2341';
-import { createAchievementStore } from './achievements.js?v=20261229-2341';
-import { createSettingsStore } from './settings.js?v=20261229-2341';
+} from './notifications.js?v=20270102-0209';
+import { createAwardTracker } from './awards.js?v=20270102-0209';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-0209';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-0209';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0209';
+import { frontend } from './frontend.js?v=20270102-0209';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0209';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0209';
+import { createAchievementStore } from './achievements.js?v=20270102-0209';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20261229-2341';
+} from './loadingScreen.js?v=20270102-0209';
 
 // Set up page
 htmlSetup.addHtml();
@@ -69,6 +68,65 @@ sunlight.shadow.bias = -0.001;
 sunlight.shadow.normalBias = 0.05;
 scene.add(sunlight);
 scene.add(sunlight.target);
+
+// Objective arrow (Bill, 1 Jan 2027): one bold red 3D arrow
+// floating above the block, always pointing at the next objective
+// (first unvisited checkpoint, else the goal). Tutorials only for
+// now — E levels are read by eye. Built from boxes/cone to match
+// the blocky look; points along +Z for lookAt.
+const objectiveArrow = new THREE.Group();
+{
+    const material = new THREE.MeshPhongMaterial({
+        color: 0xe02020, emissive: 0x8f0000, emissiveIntensity: 0.55,
+        shininess: 60,
+    });
+    const shaft = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.55, 2.2), material);
+    shaft.position.z = -0.4;
+    const head = new THREE.Mesh(
+        new THREE.ConeGeometry(1.05, 1.7, 4), material);
+    head.rotation.x = Math.PI / 2;
+    head.rotation.y = Math.PI / 4;
+    head.position.z = 1.55;
+    objectiveArrow.add(shaft);
+    objectiveArrow.add(head);
+    objectiveArrow.visible = false;
+    scene.add(objectiveArrow);
+}
+
+function updateObjectiveArrow() {
+
+    const level = currentLevel();
+    const show = Boolean(level && level.category === 'tutorial' &&
+        gameState.gameRunning && !gameState.levelComplete &&
+        !gameState.gameOver);
+    objectiveArrow.visible = show;
+    if (!show) return;
+    const missingId = checkpoints.getState().missingIds[0];
+    const target = (missingId ?
+        level.blocks.find((block) => block.id === missingId) :
+        level.blocks.find((block) => block.type === 'finish'));
+    if (!target) {
+        objectiveArrow.visible = false;
+        return;
+    }
+    const player = newPlayer.getPosVector();
+    const now = performance.now() / 1000;
+    // Same place on every tutorial (Bill, 1 Jan 2027): right of
+    // and above the block. A perpendicular offset put it in a
+    // different spot on T5, where the objective is to the right.
+    objectiveArrow.position.set(
+        player.x + 3.8,
+        player.y + 5.0 + Math.sin(now * 2.4) * 0.35,
+        player.z);
+    // True 3D pointing at the objective. Camera-plane orientation
+    // was tried 1 Jan 2027 and felt wrong (forward read as
+    // straight up); Bill preferred the mid-development version.
+    objectiveArrow.lookAt(target.x, target.top + 1, target.z);
+    const pulse = 1 + Math.sin(now * 4.8) * 0.08;
+    objectiveArrow.scale.set(pulse, pulse, pulse);
+
+}
 
 let renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.shadowMap.enabled = true;
@@ -119,8 +177,8 @@ achievementStore.evaluate({
     catalogue: levels.listLevels(),
     completedLevelIds: progressionStore.getState().completedLevelIds,
 });
-const settingsStore = createSettingsStore(window.localStorage);
-gameState.objectFocus = settingsStore.get().cameraFollow;
+// Camera always follows the player (toggle removed, Bill,
+// 1 Jan 2027); gameState.objectFocus defaults true.
 
 const rotation = createRotationTracker(gameConfig.rotation);
 const notifications = createNotificationPool(gameConfig.notifications);
@@ -213,19 +271,57 @@ gameplayEvents.subscribe((event) => {
     }
 });
 
+// Screen-space bounding box of the slab, from its eight projected
+// corners. HUD elements around the player position against this, not
+// just the centre, so nothing draws over the block even when it is
+// diagonal/tumbling (Bill, 30 Dec 2026).
+function playerScreenBounds(width, height) {
+
+    const centre = newPlayer.getPosVector();
+    const quaternion = newPlayer.getRotQuaternion();
+    const half = {
+        x: gameConfig.player.dimensions.width / 2,
+        y: gameConfig.player.dimensions.height / 2,
+        z: gameConfig.player.dimensions.length / 2,
+    };
+    let left = Infinity, right = -Infinity;
+    let top = Infinity, bottom = -Infinity;
+    for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+            for (const sz of [-1, 1]) {
+                const corner = new THREE.Vector3(
+                    sx * half.x, sy * half.y, sz * half.z
+                ).applyQuaternion(quaternion).add(centre);
+                const projected = gameCamera.projectToScreen(
+                    corner, width, height);
+                left = Math.min(left, projected.x);
+                right = Math.max(right, projected.x);
+                top = Math.min(top, projected.y);
+                bottom = Math.max(bottom, projected.y);
+            }
+        }
+    }
+    return {left, right, top, bottom};
+
+}
+
 function playerScreenPosition() {
 
     const gameArea = document.getElementById('gameArea');
+    const width = gameArea.clientWidth || gameConfig.window.width;
+    const height = gameArea.clientHeight || gameConfig.window.height;
     const projected = gameCamera.projectToScreen(
-        newPlayer.getPosVector(),
-        gameArea.clientWidth || gameConfig.window.width,
-        gameArea.clientHeight || gameConfig.window.height
+        newPlayer.getPosVector(), width, height
     );
+    const bounds = playerScreenBounds(width, height);
     return {
         x: Math.min(0.92, Math.max(0.08, projected.normalizedX)),
-        // Notifications start underneath the player (below the thrust
-        // bar, clear of the slab itself) and drop away below it.
-        y: Math.min(0.9, Math.max(0.15, projected.normalizedY + 0.115)),
+        // Notifications start underneath the player, below the thrust
+        // cluster and clear of the slab itself even when diagonal,
+        // and drop away below it.
+        y: Math.min(0.9, Math.max(0.15,
+            projected.normalizedY + 0.135,
+            (bounds.bottom + 62) / height)),
     };
 
 }
@@ -283,6 +379,9 @@ function processScoringOutcomes() {
 function updateNotificationsAndComboHud() {
 
     processScoringOutcomes();
+    // Per-level HUD element switches (Bill, 30 Dec 2026): elements
+    // switch on gradually through the tutorials.
+    const hudElements = gameState.hudElements || {};
     const container = document.getElementById('notifications');
     const gameArea = document.getElementById('gameArea');
     if (container && gameArea) {
@@ -299,9 +398,10 @@ function updateNotificationsAndComboHud() {
             gameArea.clientWidth,
             gameArea.clientHeight
         );
+        container.hidden = !hudElements.notifications;
         notificationElements.forEach((element, index) => {
             const item = active[index];
-            element.hidden = !item;
+            element.hidden = !item || !hudElements.notifications;
             if (!item) {
                 return;
             }
@@ -323,6 +423,10 @@ function updateNotificationsAndComboHud() {
             gameArea.clientHeight || gameConfig.window.height
         );
         const centreX = projected.x;
+        const bounds = playerScreenBounds(
+            gameArea.clientWidth || gameConfig.window.width,
+            gameArea.clientHeight || gameConfig.window.height
+        );
         const centreY = Math.min(
             gameArea.clientHeight - 60,
             Math.max(60, projected.y)
@@ -332,14 +436,14 @@ function updateNotificationsAndComboHud() {
         if (!finishedActive) {
             comboFinishedDisplay = null;
         }
-        if (finishedActive) {
+        if (hudElements.combo && finishedActive) {
             comboSide.hidden = false;
             comboSide.className = 'comboSide finished ' +
                 (comboFinishedDisplay.lost ? 'finishedLost' : 'finishedBanked');
             document.getElementById('comboSideScore').innerText =
                 Math.round(comboFinishedDisplay.points).toLocaleString('en-GB');
             document.getElementById('comboSideMultiplier').innerText = '';
-        } else if (state.comboActive) {
+        } else if (hudElements.combo && state.comboActive) {
             comboSide.hidden = false;
             comboSide.className = 'comboSide';
             document.getElementById('comboSideScore').innerText =
@@ -354,40 +458,57 @@ function updateNotificationsAndComboHud() {
         } else {
             comboSide.hidden = true;
         }
-        comboSide.style.left = `${Math.max(4, centreX - 150)}px`;
+        comboSide.style.left = `${Math.max(4,
+            Math.min(centreX - 150, bounds.left - 84))}px`;
         comboSide.style.top = `${centreY}px`;
         comboSide.style.width = '76px';
 
         const rotationState = rotation.getState();
-        rotationSide.hidden = rotationState.pendingRotations <= 0;
+        rotationSide.hidden = !hudElements.rotations ||
+            rotationState.pendingRotations <= 0;
         if (!rotationSide.hidden) {
             document.getElementById('rotationSideCount').innerText =
                 t('completion.multiplier', {value: rotationState.pendingRotations});
             document.getElementById('rotationSidePoints').innerText =
                 Math.round(rotationState.pendingBasePoints).toLocaleString('en-GB');
             rotationSide.style.left = `${Math.min(
-                gameArea.clientWidth - 84, centreX + 74
+                gameArea.clientWidth - 84,
+                Math.max(centreX + 74, bounds.right + 8)
             )}px`;
             rotationSide.style.top = `${centreY}px`;
         }
 
-        // Thrust meter below the player, immediately above where trick
-        // notifications spawn (playerScreenPosition puts those about
-        // 11.5% of the height below centre). Offset enough that the bar
-        // never draws over the slab. Only while playing.
+        // Thrust meter below the player, with session score (left
+        // end) and time (right end) underneath it, immediately above
+        // where trick notifications spawn. Shifted down a bit and
+        // kept below the slab's screen bounding box, so the bar
+        // never draws over the block even when it is diagonal
+        // (Bill, 30 Dec 2026). Only while playing, and each element
+        // only when the level switches it on.
         const thrustIndicator = document.getElementById('thrustIndicator');
         if (thrustIndicator) {
-            thrustIndicator.hidden = !gameState.gameRunning;
-            if (gameState.gameRunning) {
+            const showCluster = gameState.gameRunning &&
+                (hudElements.thrust || hudElements.time ||
+                    hudElements.score);
+            thrustIndicator.hidden = !showCluster;
+            if (showCluster) {
                 const halfWidth = 90;
                 thrustIndicator.style.left = `${Math.min(
                     gameArea.clientWidth - halfWidth,
                     Math.max(halfWidth, centreX)
                 )}px`;
                 thrustIndicator.style.top = `${Math.min(
-                    gameArea.clientHeight - 24,
-                    Math.max(24, projected.y + 46)
+                    gameArea.clientHeight - 44,
+                    Math.max(24, projected.y + 58, bounds.bottom + 12)
                 )}px`;
+                document.getElementById('thrustBarContainer').hidden =
+                    !hudElements.thrust;
+                document.getElementById('hudStats').hidden =
+                    !(hudElements.time || hudElements.score);
+                document.getElementById('timeRemaining').hidden =
+                    !hudElements.time;
+                document.getElementById('playerScore').hidden =
+                    !hudElements.score;
             }
         }
     }
@@ -501,6 +622,27 @@ window.addEventListener('block:teleport-goal', function() {
     gameCamera.follow(newPlayer.getPosVector(), 0, true);
 });
 
+// Debug skip to next checkpoint (Bill, 30 Dec 2026): drop the slab
+// above the first unvisited checkpoint in level order, so its
+// trigger, scoring and respawn update all happen normally. Levels
+// may have several checkpoints (checkpoint tutorial, future levels):
+// each press advances to the next unvisited one, and once none are
+// missing a further press goes to the goal, so repeated presses walk
+// the whole level. Same surfaces as teleport-to-goal: desktop debug
+// Tuning tab and ?teleport=1.
+window.addEventListener('block:skip-checkpoint', function() {
+    if (!gameState.gameRunning) return;
+    const level = currentLevel();
+    const missingId = checkpoints.getState().missingIds[0];
+    const target = missingId ?
+        level.blocks.find((block) => block.id === missingId) :
+        level.blocks.find((block) => block.type === 'finish');
+    if (!target) return;
+    newPlayer.reset(
+        {x: target.x, y: target.top + 2, z: target.z}, false);
+    gameCamera.follow(newPlayer.getPosVector(), 0, true);
+});
+
 function frontendContext() {
 
     const catalogue = levels.listLevels();
@@ -517,18 +659,19 @@ function frontendContext() {
                     level,
                     completed: completed.includes(level.id),
                     unlocked: progressionStore.isUnlocked(level),
-                    record: recordStore.loadAnyVersion(
-                        level.number, level.version),
+                    requirement: unlockRequirement(level, catalogue),
+                    record: level.category === 'tutorial' &&
+                            !progressionStore.isHighScoresUnlocked() ?
+                        null : recordStore.loadAnyVersion(
+                            level.number, level.version),
                 })),
         })),
         achievements: achievementStore.list({
             catalogue,
             completedLevelIds: completed,
         }),
-        settings: settingsStore.get(),
         allUnlocked: progressionStore.getState().allUnlocked,
         confirmResetProgress: Boolean(gameState.confirmResetProgress),
-        thrustMode: gameConfig.player.thrust.mode,
     };
 
 }
@@ -614,24 +757,8 @@ window.addEventListener('block:reset-progress', function() {
 
 function handleFrontendAction(action, dataset = {}) {
 
-    if (action === 'toggleCameraFollow') {
-        const settings = settingsStore.update({
-            cameraFollow: !settingsStore.get().cameraFollow,
-        });
-        gameState.objectFocus = settings.cameraFollow;
-        gameState.frontendVersion++;
-        return;
-    }
     if (action === 'unlockAll') {
         progressionStore.unlockAll();
-        gameState.confirmResetProgress = false;
-        gameState.frontendVersion++;
-        return;
-    }
-    if (action === 'thrustMode') {
-        gameConfig.player.thrust.mode =
-            gameConfig.player.thrust.mode === 'impulse' ?
-                'velocity' : 'impulse';
         gameState.confirmResetProgress = false;
         gameState.frontendVersion++;
         return;
@@ -685,14 +812,84 @@ frontend.setup((action, dataset) => {
 function recordCountedCompletion(level, result) {
 
     if (!result || !result.counts) {
-        return;
+        return {highScoresJustUnlocked: false};
     }
-    progressionStore.completeLevel(level.id);
+    const completion = progressionStore.completeLevel(level.id);
     achievementStore.evaluate({
         catalogue: levels.listLevels(),
         completedLevelIds: progressionStore.getState().completedLevelIds,
         result,
     });
+    return completion;
+
+}
+
+// Simple tutorial completion (plan Step 2 Pass 2): until the
+// high-score latch flips, tutorial runs register no records and
+// show one simple screen instead of the breakdown/bonus/records
+// pages. The run that finishes the last tutorial announces the
+// unlock and itself registers no record; replays do.
+function prepareCompletion(level, result) {
+
+    const simple = level.category === 'tutorial' &&
+        !progressionStore.isHighScoresUnlocked();
+    gameState.simpleCompletion = simple;
+    gameState.highScoresJustUnlocked = false;
+    return simple;
+
+}
+
+function storeCompletionRecord(level, result) {
+
+    if (gameState.simpleCompletion) {
+        gameState.record = null;
+        gameState.newRecords = [];
+        gameState.newRecordFields = [];
+        return;
+    }
+    const stored = recordStore.update(level, {
+        ...result,
+        finalScore: gameState.finalBreakdown.totalScore,
+        completionTimeSeconds: gameState.completionTimeSeconds,
+    });
+    gameState.record = stored.record;
+    gameState.newRecords = stored.newRecords;
+    gameState.newRecordFields = stored.newRecordFields || [];
+
+}
+
+// Next level for the final completion screen (Bill, 30 Dec 2026,
+// plan Step 1/D5): catalogue order across categories, offered only
+// when that level exists and is unlocked for this player — so a run
+// that did not meet all criteria (next level still locked) and the
+// final catalogue level both get no Next Level button.
+function refreshCompletionNextLevel(level) {
+
+    const catalogue = levels.listLevels();
+    const nextId = nextLevelId(level, catalogue);
+    const next = nextId ? levels.getLevelById(nextId) : null;
+    gameState.completionNextLevelId =
+        next && progressionStore.isUnlocked(next) ? next.id : null;
+
+}
+
+function handleCompletionAction(action) {
+
+    if (action === 'nextLevel' && gameState.completionNextLevelId) {
+        if (progressionStore.selectLevel(
+                gameState.completionNextLevelId)) {
+            gameState.selectedLevelId = gameState.completionNextLevelId;
+            // Loading cover + intro screens run as normal.
+            launchSelectedLevel();
+            return;
+        }
+    }
+    if (action === 'replay') {
+        // Like Retry: intro screens show again.
+        resetLevel(true);
+        return;
+    }
+    showMainMenu();
 
 }
 
@@ -713,6 +910,7 @@ function resetLevel(startImmediately, options = {}) {
     gameState.gameOver = false;
     gameState.score = 0;
     gameState.levelElapsedSeconds = 0;
+    gameState.timeLimitSeconds = level.timeLimitSeconds;
     gameState.timeRemainingSeconds = level.timeLimitSeconds;
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
@@ -729,25 +927,51 @@ function resetLevel(startImmediately, options = {}) {
     gameState.introNavReadyAt = performance.now() + 350;
     gameState.introLevelLabel = `${level.id} — ${level.name}`;
     const coarse = window.matchMedia('(pointer: coarse)').matches;
-    gameState.introScreens = showIntro ?
+    const challengeMode = level.category === 'tutorial' &&
+        progressionStore.isHighScoresUnlocked();
+    gameState.introScreens = !showIntro ? [] : challengeMode ?
+        // Replay for high scores: one screen, no clicking through
+        // the lesson again (Bill, 2 Jan 2027).
+        [{heading: gameState.introLevelLabel,
+            body: t('completion.challengeIntro'), controls: null}] :
         levels.introScreensForLevel(level, coarse).map((screen) => ({
             heading: screen.headingKey ? t(screen.headingKey) :
                 gameState.introLevelLabel,
             body: t(screen.bodyKey),
             controls: screen.includeControls ? t(coarse ?
                 'title.mobileControls' : 'title.desktopControls') : null,
-        })) : [];
+        }));
     gameState.stepFrames = 0;
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
+    gameState.hudElements = levels.hudElementsForLevel(level);
+    gameState.challengeMode = challengeMode;
+    if (challengeMode) {
+        // High-score mode (Step 3, Bill 2 Jan 2027): full UI back
+        // including T1's thrust button/bar, arbitrary time limit
+        // to bound score farming, normal fall penalty (D4).
+        for (const name of levels.hudElementNames) {
+            gameState.hudElements[name] = true;
+        }
+        gameState.timeLimitSeconds =
+            level.challengeTimeLimitSeconds ?? 30;
+        gameState.timeRemainingSeconds = gameState.timeLimitSeconds;
+    }
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = 0;
+    gameState.completionNextLevelId = null;
+    gameState.simpleCompletion = false;
+    gameState.highScoresJustUnlocked = false;
+    gameState.completionAction = null;
     gameState.finalCrossing = null;
     gameState.record = recordStore.loadAnyVersion(level.number, level.version);
     gameState.newRecords = [];
     gameState.newRecordFields = [];
-    levelFallPenalty = {
+    levelFallPenalty = challengeMode ? {
+        percent: gameConfig.scoring.fallPenaltyPercent,
+        minimum: gameConfig.scoring.fallPenaltyMinimum,
+    } : {
         percent: level.fallPenaltyPercent,
         minimum: level.fallPenaltyMinimum ??
             gameConfig.scoring.fallPenaltyMinimum,
@@ -937,15 +1161,12 @@ function finishLevel() {
     gameState.score = gameState.finalBreakdown.sessionScore;
     gameState.completionScreen = 1;
     gameState.completionNavReadyAt = performance.now() + 700;
-    const stored = recordStore.update(currentLevel(), {
-        ...result,
-        finalScore: gameState.finalBreakdown.totalScore,
-        completionTimeSeconds: gameState.completionTimeSeconds,
-    });
-    gameState.record = stored.record;
-    gameState.newRecords = stored.newRecords;
-    gameState.newRecordFields = stored.newRecordFields || [];
-    recordCountedCompletion(currentLevel(), result);
+    prepareCompletion(currentLevel(), result);
+    storeCompletionRecord(currentLevel(), result);
+    gameState.highScoresJustUnlocked =
+        recordCountedCompletion(currentLevel(), result)
+            .highScoresJustUnlocked;
+    refreshCompletionNextLevel(currentLevel());
     gameState.pausePhysics = true;
     gameState.phase = 'levelComplete';
     gameState.screen = 'levelComplete';
@@ -975,15 +1196,12 @@ function timeOut() {
         gameState.score = gameState.finalBreakdown.sessionScore;
         gameState.completionScreen = 1;
         gameState.completionNavReadyAt = performance.now() + 700;
-        const stored = recordStore.update(level, {
-            ...result,
-            finalScore: gameState.finalBreakdown.totalScore,
-            completionTimeSeconds: gameState.completionTimeSeconds,
-        });
-        gameState.record = stored.record;
-        gameState.newRecords = stored.newRecords;
-    gameState.newRecordFields = stored.newRecordFields || [];
-        recordCountedCompletion(level, result);
+        prepareCompletion(level, result);
+        storeCompletionRecord(level, result);
+        gameState.highScoresJustUnlocked =
+            recordCountedCompletion(level, result)
+                .highScoresJustUnlocked;
+        refreshCompletionNextLevel(level);
         gameState.levelComplete = true;
         gameState.pausePhysics = true;
         gameState.phase = 'levelComplete';
@@ -1035,6 +1253,17 @@ function updateMessageArea() {
 
     const messageArea = document.getElementById('messageArea');
     messageArea.hidden = messageState === null;
+    // Post-level button stack sits under the message panel.
+    const postLevelStack = document.getElementById('postLevelStack');
+    if (postLevelStack) {
+        const showStack = Boolean(gameState.levelComplete ||
+            gameState.gameOver || gameState.screen === 'levelIntro');
+        postLevelStack.hidden = !showStack;
+        if (showStack) {
+            postLevelStack.style.top =
+                `${messageArea.offsetTop + messageArea.offsetHeight + 14}px`;
+        }
+    }
     // Completion/intro buttons must never linger into gameplay (e.g.
     // over the mobile THRUST button after End -> start).
     const showCompletionButtons = Boolean(gameState.levelComplete);
@@ -1055,6 +1284,13 @@ function updateMessageArea() {
             const button = document.getElementById(id);
             if (button) button.hidden = true;
         }
+    }
+    const thrustButton = document.getElementById('touchThrustButton');
+    if (thrustButton) {
+        // No THRUST button on levels that have not taught thrust
+        // yet (T1 Goal Placement, Bill 1 Jan 2027).
+        thrustButton.style.visibility =
+            gameState.hudElements.thrust ? '' : 'hidden';
     }
     const touchControls = document.getElementById('touchControls');
     if (touchControls) {
@@ -1214,7 +1450,18 @@ let renderFrame = function () {
         if (gameState.levelComplete &&
             performance.now() >= (gameState.completionNavReadyAt || 0)) {
             gameState.completionNavReadyAt = performance.now() + 350;
-            if (nav === 'back') {
+            if (gameState.simpleCompletion &&
+                gameState.highScoresJustUnlocked &&
+                (gameState.completionScreen || 1) === 1 &&
+                nav !== 'back') {
+                gameState.completionScreen = 2;
+            } else if (gameState.simpleCompletion &&
+                gameState.highScoresJustUnlocked && nav === 'back') {
+                gameState.completionScreen = 1;
+            } else if (gameState.simpleCompletion) {
+                handleCompletionAction(gameState.completionNextLevelId ?
+                    'nextLevel' : 'mainMenu');
+            } else if (nav === 'back') {
                 gameState.completionScreen = Math.max(
                     1, (gameState.completionScreen || 1) - 1
                 );
@@ -1222,8 +1469,25 @@ let renderFrame = function () {
                 gameState.completionScreen =
                     (gameState.completionScreen || 1) + 1;
             } else {
-                showMainMenu();
+                // Enter/Space on the final screen takes the primary
+                // action: Next Level when offered, else Main Menu.
+                handleCompletionAction(gameState.completionNextLevelId ?
+                    'nextLevel' : 'mainMenu');
             }
+        }
+    }
+
+    if (gameState.completionAction) {
+        const action = gameState.completionAction;
+        gameState.completionAction = null;
+        // Same input guard as completion navigation, so a held
+        // THRUST/Enter cannot click through into the next level.
+        if (gameState.levelComplete &&
+            (gameState.simpleCompletion ||
+                (gameState.completionScreen || 1) === 3) &&
+            performance.now() >= (gameState.completionNavReadyAt || 0)) {
+            gameState.completionNavReadyAt = performance.now() + 350;
+            handleCompletionAction(action);
         }
     }
 
@@ -1264,8 +1528,10 @@ let renderFrame = function () {
         gameState.levelElapsedSeconds += deltaTime;
         // Tutorials have no timer: timeRemaining stays null and the
         // timeout below never fires.
-        gameState.timeRemainingSeconds = level.timeLimitSeconds === null ?
-            null : level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        gameState.timeRemainingSeconds =
+            gameState.timeLimitSeconds == null ?
+            null : gameState.timeLimitSeconds -
+                gameState.levelElapsedSeconds;
         gameState.resetGraceSeconds = Math.max(
             0,
             gameState.resetGraceSeconds - deltaTime
@@ -1348,6 +1614,8 @@ let renderFrame = function () {
             if (result.type === 'checkpoint') {
                 gameState.checkpointReached = true;
                 respawnPosition = result.respawnPosition;
+                // Checkpoints restore thrust (Bill, 2 Jan 2027).
+                newPlayer.restoreThrust();
                 newGround.setCheckpointVisited(result.checkpointId);
                 scoring.addEvent({
                     type: 'checkpoint',
@@ -1357,7 +1625,7 @@ let renderFrame = function () {
                     varietyKey: `checkpoint:${result.checkpointId}`,
                 });
                 notify(
-                    t('notifications.checkpoint', {visited: result.visitedCount, required: result.requiredCount}),
+                    t('notifications.checkpointSpin', {visited: result.visitedCount, required: result.requiredCount, spin: Math.round(result.spinBonus || 0).toLocaleString('en-GB')}),
                     'trick',
                     result.basePoints,
                     `checkpoint:${result.checkpointId}`
@@ -1455,6 +1723,7 @@ let renderFrame = function () {
         scoring.update(gameState.levelElapsedSeconds, {stableLanding});
         gameState.score = scoring.getState().bankedScore;
     }
+    updateObjectiveArrow();
     updateRespawnMessage();
     updateNotificationsAndComboHud();
     debug.write(gameplayEvents, scoring, rotation, awards);

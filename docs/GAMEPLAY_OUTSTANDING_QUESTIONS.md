@@ -1,7 +1,7 @@
 # Block Gameplay Outstanding Questions
 
 **Status:** Living list of unresolved design and tuning decisions  
-**Last updated:** 27 December 2026
+**Last updated:** 30 December 2026
 **Design:** [GAMEPLAY_DESIGN.md](GAMEPLAY_DESIGN.md)  
 **Implementation tracker:** [GAMEPLAY_IMPLEMENTATION_PLAN.md](GAMEPLAY_IMPLEMENTATION_PLAN.md)
 
@@ -156,3 +156,139 @@ or mark it resolved here.
     currently do nothing; contact regen is intended to make landing
     matter, with new block types/levels next. Still needs more level
     variation and feature-by-feature tutorials before final tuning.
+
+## Post-v0.4 ideas under discussion (30 December 2026)
+
+The following are proposals and open questions from Bill and Muse after the
+v0.4 release. None is settled or implemented yet, except item 45 (player-centred
+HUD, implemented 30 December 2026). `docs/POST_V04_IMPLEMENTATION_PLAN.md`
+turns items 43–47 into an ordered implementation plan; Bill clarified
+decisions D1–D8 later on 30 December 2026 (all decided except D3, existing
+players). The decisions are recorded in the plan; the summaries below are
+the original discussion. Bill's current loose plan is
+to build out more levels and block types, with more tutorials in parallel;
+explanations of combos, rotations, edge landings and the post-level screens
+would largely be taught through those tutorials.
+
+43. Tutorial high scores and mandatory tutorials: Bill is leaning towards
+    hiding/not registering tutorial high scores until all current tutorials
+    have been completed, rather than revealing them after each tutorial's
+    first completion. His reasoning: the post-level screens have not been
+    explained yet, the temptation to replay a tutorial for score immediately
+    after completing it may pull the player away from the remaining lessons,
+    and no records are precious while the game is still in development. He is
+    also considering making the tutorials mandatory. This would reverse the
+    24 December decisions recorded in item 41 (E1 open, tutorials skippable),
+    so it needs an explicit decision before implementation. DECIDED
+    30 December 2026 (plan D1/D2): yes, mandatory — every T level is a
+    mandatory core tutorial and a new player must complete all of them
+    before E1 unlocks. Existing players (plan D3) still open: Bill has
+    shared the game with a few friends, possibly the development build by
+    mistake, and is weighing resetting progress on every master deploy
+    (keeping debug/testing unlock options) against leaving it as is.
+    - Muse's suggested form, if adopted: "soft-mandatory" core tutorials. A
+      new player starts with T1 selected and E1 stays locked until the core
+      tutorials are complete, but the menu, options and level-select previews
+      remain reachable and tutorials can be replayed for practice. Tutorial
+      completion screens stay simple (no breakdown/record table, no records
+      registered) until the set is complete; finishing the last one announces
+      that high scores are unlocked, after which tutorial replays show the
+      full post-level screens and level select shows their records.
+    - Open: which tutorials count as the mandatory "core" set as more are
+      added? Muse's suggestion is that only foundational tutorials gate E1,
+      later mechanic tutorials gate the first level that needs that mechanic,
+      and once high scores are unlocked the unlock latches rather than
+      re-locking when a new tutorial is added. Also open: what happens to a
+      player stuck on a tutorial, or returning on a new browser with no saved
+      progress? Options → Testing Unlock all remains the development bypass.
+44. Timed tutorial challenge mode: Bill's idea is that once tutorial high
+    scores are unlocked, the tutorials also gain a timer, to prevent score
+    farming (currently possible because tutorials have no timer and no fall
+    penalty, so impacts/rotations can be repeated before finishing). Muse's
+    framing: learning mode (no timer, no fall penalty, no records) versus
+    challenge mode (timer, full post-level screens, records), announced at
+    unlock so the change reads as a new mode. A timer bounds farming rather
+    than eliminating it, so duration and the 500-points-per-second time bonus
+    need calibrating together; Muse suggested starting around 30 seconds for
+    T1/T2 as a playtest default. DECIDED 30 December 2026 (plan D4): yes to
+    both — challenge mode restores the normal fall penalty and relaxed
+    learning/practice remains selectable after unlocking.
+45. Player-centred HUD: implemented as a prototype 30 December 2026 at
+    Bill's direction. The top HUD (session score / level / time left) is
+    gone; session score sits under the left end of the thrust bar and
+    remaining time under the right end (swapped later that day so a red
+    bar is not misread as the time), in a slightly smaller font than the
+    combo/rotations text, alongside the existing combo display (left),
+    rotations display (right), thrust meter and trick notifications
+    (below). Time is white, scaling to red over the last
+    `gameConfig.hud.timeWarningSeconds` (15s playtest default). Per-level
+    `hudElements` switches (thrust/combo/rotations/notifications/time/
+    score, default all on, resolved into `gameState.hudElements`) let
+    elements arrive gradually through the tutorials; T1/T2 show only the
+    thrust meter. Still open: Bill's mobile playtest verdict on placement
+    and readability, whether score changes should animate, and abbreviating
+    large scores (23K) — Bill's thought for later, full numbers for now.
+46. Next level from the completion screen: IMPLEMENTED 30 December 2026
+    (plan Step 1, badge DEV · 30 Dec 17:04 · v0.4); Bill's playtest
+    verdict pending. Bill was considering loading the
+    next level directly from the completion screen instead of returning to
+    the main menu and pressing PLAY. DECIDED 30 December 2026 (plan D5) for
+    a first implementation, to be fleshed out in playtesting: Next Level
+    (only when unlocked) / Replay / Main Menu, "next" in catalogue order
+    across categories. Original open points: button set on the final screen
+    (Next Level / Replay / Main Menu?), what "next" means at catalogue and
+    difficulty boundaries (last tutorial → E1, last Easy → M1, final level),
+    behaviour when the next level is still locked because completion criteria
+    were not all met, whether the next level's intro screens and loading
+    cover run as normal, and input guards so a held THRUST/Enter cannot click
+    through into the next level.
+47. Tutorial curriculum (Bill's loose plan, 30 December 2026; order
+    DECIDED later that day, plan D6: goal placement → checkpoints → face
+    touching → combos → rotations → edge landings, because combos link
+    tricks together so tricks come first; "edge touching" was a typo for
+    face touching; block types are introduced in the E/M/H levels proper,
+    not tutorials — plan D2/D8, including cleaning slippery/bouncy out of
+    E3 until they are introduced, and E4 probably renamed "Moving
+    blocks"; checkpoint angular-momentum scoring DECIDED, plan D7, to be
+    implemented with the checkpoint tutorial): after T1
+    Thrusting Across and T2 Thrusting Up, the next tutorials might be, in
+    Bill's initial order:
+    - Goal rotation and placement scoring: just a start stand and an end
+      block very close together, teaching the stationary-inside-the-edges
+      completion rule and the goal centre/alignment bonuses.
+    - Checkpoint scoring: start, end and three or four other blocks that are
+      all checkpoints. Bill also floated awarding checkpoint score based on
+      angular momentum; current scoring is base + centre separation + overall
+      speed, so an angular-momentum term would be a new mechanic, not just a
+      tutorial for the existing one.
+    - Edge touching explained. Terminology to settle: the current scoring
+      system has face touches (top/side/underneath, all-six-faces bonus), not
+      literal edge touches, so this may mean face touching.
+    - Combos explained (the per-level spawnDrop setting can stage the opening
+      impact for this).
+    - Rotations explained, and their relation to combos.
+    - Edge landings explained. Bill is not sure the current detection is
+      100% right, so detection/tuning verification may need to come before or
+      alongside teaching it.
+    - Then a tutorial for each block type.
+    Muse's ordering note: combos are the umbrella system that checkpoint,
+    face-touch, rotation and edge-landing points feed into, so teaching
+    combos before those categories may read better than Bill's initial order;
+    and block-type tutorials (slippery/bouncy already in E3, moving in E4)
+    may need to sit just before the first level that uses the type rather
+    than after every scoring tutorial, especially if any tutorials become
+    mandatory (item 43). Each tutorial also needs a completion criterion
+    based on performing the taught event, not only reaching the goal.
+
+48. Interaction-driven moving blocks (Bill, 31 December 2026): blocks
+    that move only when the player interacts with them — e.g. a block
+    rotating on a horizontal axis based on the player's
+    contact/weight/impact, unlike E4's self-moving sliders/spinner.
+    Idea only, not designed or scheduled; recorded in
+    `docs/POST_V04_IMPLEMENTATION_PLAN.md` (parallel track) with the
+    open design questions.
+
+49. Keyboard mapping for menus (Bill, 31 December 2026): revisit
+    keyboard mapping for the new vertical-stack menus later,
+    including a keyboard mapping on the level select screen.
+    Recorded in `docs/POST_V04_IMPLEMENTATION_PLAN.md` (Later).

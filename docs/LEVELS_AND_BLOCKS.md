@@ -1,7 +1,7 @@
 # Adding levels and block types
 
 Authoring guide for the level catalogue and block vocabulary, current as
-of v0.3 (27 Dec 2026). Design decisions live in `GAMEPLAY_DESIGN.md`;
+of 30 Dec 2026 (post-v0.4 development). Design decisions live in `GAMEPLAY_DESIGN.md`;
 this document is the practical checklist.
 
 ## Adding a level
@@ -45,6 +45,13 @@ Each level needs:
   Existing sets: `space` (png, T2/E1), `arid` (png, T1/E2), `wood`
   (jpg, E3), `acid` (base64 jpg, E4).
 - `timeLimitSeconds` — or `null` for no timer (tutorials).
+- `hudElements` (optional) — which player-centred HUD elements the level
+  shows: `{thrust, combo, rotations, notifications, time, score}` booleans,
+  defaulting to all on. Tutorials switch elements on gradually as they are
+  taught (T1/T2 declare everything except `thrust` off, Bill 30 Dec 2026);
+  the resolved set lives in `gameState.hudElements` during play. Session score sits
+  under the left end of the thrust bar, time under the right end
+  (white scaling to red over `gameConfig.hud.timeWarningSeconds`).
 - `completion` — compositional criteria, no level-type field:
   `{requiresGoal, minimumScore, minimumCombo, requiredEvents}`. Every
   declared criterion must be met for the run to count (unlock next level

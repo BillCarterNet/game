@@ -37,15 +37,13 @@ export const strings = {
         resetProgress: 'Reset progress',
         resetProgressConfirm: 'Tap again to reset progress',
         progressReset: 'Progress reset',
-        thrustModeVelocity: 'Thrust: velocity (tap for impulse)',
-        thrustModeImpulse: 'Thrust: impulse (tap for velocity)',
     },
     menu: {
         play: 'PLAY {level}',
         levelSelect: 'LEVEL SELECT',
         achievements: 'ACHIEVEMENTS',
         options: 'OPTIONS',
-        back: 'Back',
+        back: 'Main Menu',
         selectedLevel: '{level} — {name}',
     },
     levelSelect: {
@@ -62,6 +60,12 @@ export const strings = {
         highScore: 'High score: {score}',
         bestTime: 'Best time: {seconds}s',
         noRecord: 'No record yet',
+        requirementCompleteAllTutorials:
+            'Complete all tutorials to unlock',
+        requirementCompleteAllEasy: 'Complete all Easy levels to unlock',
+        requirementCompleteAllMedium:
+            'Complete all Medium levels to unlock',
+        requirementCompleteLevel: 'Complete {level} to unlock',
     },
     achievements: {
         title: 'ACHIEVEMENTS',
@@ -79,7 +83,6 @@ export const strings = {
     },
     options: {
         title: 'OPTIONS',
-        cameraFollow: 'Camera follow',
         on: 'On',
         off: 'Off',
         audioLater: 'Music and sound options will arrive with the audio.',
@@ -91,8 +94,6 @@ export const strings = {
         resetProgress: 'Reset progress',
         resetProgressConfirm: 'Tap again to reset progress',
         progressReset: 'Progress reset',
-        thrustModeVelocity: 'Thrust: velocity (tap for impulse)',
-        thrustModeImpulse: 'Thrust: impulse (tap for velocity)',
     },
     gameOverMenu: {
         retry: 'Retry',
@@ -112,7 +113,7 @@ export const strings = {
         desktopStart: '<strong>Press Enter to start</strong>',
     },
     levels: {
-        T1: {
+        T2: {
             description: 'Tutorial: cross the gap to the gold finish block.',
             objective: 'Reach the gold finish block. No timer — take your time.',
             intro: 'Move towards the gold finish and tap thrust to maintain your height. Each tap costs thrust; landing refills it faster.',
@@ -125,13 +126,44 @@ export const strings = {
             introThrustMeterHeading: 'Thrust meter',
             introThrustMeter: 'Make sure to keep an eye on how much thrust you have in the segmented bar under the block. Thrust always regens but is faster when you are landed.',
             introObjectiveHeading: 'Objective',
+            completion: 'Well done!|You thrust across to the goal.',
             introObjective: 'Cross the gap to the gold finish block, tapping thrust to maintain your height. There is no timer and falling only respawns you, so take your time.',
         },
-        T2: {
+        T3: {
             description: 'Tutorial: thrust up to the high gold finish block.',
             objective: 'Reach the gold finish block. No timer — take your time.',
             introHeading: 'Thrusting Up',
             intro: 'Rapidly tap thrust to climb vertically. Once high enough move forward onto the goal.',
+            completion: 'Great!|You thrust up to the goal.',
+        },
+        T1: {
+            introControlsMobile: 'Use the joystick to move the block, pushing it further to move faster.',
+            introControlsDesktop: 'Use WASD or the arrow keys to move the block.',
+            description: 'Tutorial: placing the block on the goal.',
+            objective: 'Settle on the gold finish block. No timer — take your time.',
+            introHeading: 'Goal Placement',
+            intro: 'To finish a level, the whole block must be inside the edges of the gold goal, landed and stationary. Sliding through does not count.',
+            introBonusHeading: 'Placement Bonuses',
+            completion: 'Good job!|You were {distance} from the centre and scored {centrePoints} points.|Your alignment was {degrees} and scored {alignmentPoints} points.',
+            introBonus: 'You score a bonus for how close to the centre of the goal you settle, and another for how squarely aligned the block is. Each is worth up to 1,000 points.',
+        },
+        T4: {
+            description: 'Tutorial: checkpoints — spin, speed and height.',
+            objective: 'Pass all three checkpoints, then settle on the gold finish block.',
+            introHeading: 'Checkpoints',
+            intro: 'Blue checkpoint blocks must all be passed before the goal counts. Passing one restores your thrust and makes it your respawn point.',
+            introScoringHeading: 'Checkpoint Scoring',
+            completion: 'Excellent!|You passed all three checkpoints.',
+            introScoring: 'Each checkpoint scores for how far from its centre you pass, how fast you are moving, and how much spin you have. Doing well in all three beats focusing on one.',
+        },
+        T5: {
+            description: 'Tutorial: your first trick — an impact landing.',
+            objective: 'Fall onto the gold finish block. No timer — take your time.',
+            introHeading: 'First Trick',
+            intro: 'Interacting with blocks allows you to perform tricks. If you hit a block hard enough, you will perform an Impact trick.',
+            introImpactHeading: 'Impact',
+            completion: 'Nice!|Your impact scored {points} points.',
+            introImpact: 'When you perform a trick, you will see the name of the trick and the points awarded below you. Fall off the block to the right and perform an Impact on the goal.',
         },
         E1: {
             description: 'Three flat blocks in space. A gentle start.',
@@ -151,7 +183,7 @@ export const strings = {
         E3: {
             description: 'A sideways route through the woodland skybox, with two checkpoints.',
             objective: 'Reach the gold finish block before the timer runs out.',
-            intro: 'The route swings left and right this time. Watch the slippery block after the first checkpoint.',
+            intro: 'The route swings left and right this time, and the blocks are at some wild angles. One of them is a wall.',
         },
     },
     completion: {
@@ -174,6 +206,16 @@ export const strings = {
         totalScore: 'Total score',
         seconds: '{value}s',
         multiplier: 'x{value}',
+        tutorialComplete: 'Tutorial complete!',
+        highScoresUnlocked: 'High scores unlocked!',
+        challengeIntro: 'Set your best high score.',
+        highScoresUnlockedBody:
+            'All tutorials complete.|Tutorial replays now count towards high scores and have time limits.',
+        tutorialsRemaining:
+            'Complete all tutorials to unlock high scores.',
+        nextLevel: 'Next Level',
+        replay: 'Replay',
+        mainMenu: 'Main Menu',
     },
     records: {
         record: 'Record',
@@ -206,6 +248,7 @@ export const strings = {
         rotations: 'Rotations x{count}',
         fallPenalty: 'Fall penalty',
         checkpoint: 'Checkpoint {visited}/{required}',
+        checkpointSpin: 'Checkpoint {visited}/{required} · spin +{spin}',
         checkpointsMissing: 'Checkpoints missing!',
         edgeLanding: 'Edge landing',
         points: '{points} pts',
