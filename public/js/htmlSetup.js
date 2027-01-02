@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-0101';
-import { gameConfig } from './gameConfig.js?v=20270102-0101';
-import { buildLabel } from './buildInfo.js?v=20270102-0101';
-import { createRecordStore } from './records.js?v=20270102-0101';
-import { t } from './strings.js?v=20270102-0101';
+import { gameState } from './gameState.js?v=20270102-0121';
+import { gameConfig } from './gameConfig.js?v=20270102-0121';
+import { buildLabel } from './buildInfo.js?v=20270102-0121';
+import { createRecordStore } from './records.js?v=20270102-0121';
+import { t } from './strings.js?v=20270102-0121';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -551,7 +551,9 @@ function writePlayerArea(state) {
                 // (plan Step 2 Pass 2), customised per tutorial
                 // (Bill, 1 Jan 2027); each sentence on its own
                 // full-width line. The last tutorial also announces.
-                h1.innerText = gameState.highScoresJustUnlocked ?
+                const announce = gameState.highScoresJustUnlocked &&
+                    screen === 2;
+                h1.innerText = announce ?
                     t('completion.highScoresUnlocked') :
                     t('completion.tutorialComplete');
                 const levelId = gameState.loadedLevelId ||
@@ -576,7 +578,8 @@ function writePlayerArea(state) {
                 const lines = (message && !message.includes('.completion') ?
                     message.split('|') :
                     [t('completion.tutorialsRemaining')]);
-                if (gameState.highScoresJustUnlocked) {
+                if (announce) {
+                    lines.length = 0;
                     lines.push(t('completion.highScoresUnlockedBody'));
                 }
                 text = lines.map((sentence) =>
@@ -646,22 +649,31 @@ function writePlayerArea(state) {
                 }
             }
             const simple = Boolean(gameState.simpleCompletion);
+            // Unlock announcement is its own second screen
+            // (Bill, 2 Jan 2027): screen 1 Next only, screen 2
+            // final stack with Back.
+            const announcePending = simple &&
+                gameState.highScoresJustUnlocked && screen === 1;
+            const finalScreen = simple ? !announcePending :
+                screen === 3;
             const back = document.getElementById('completionBackButton');
             const next = document.getElementById('completionNextButton');
-            if (back) back.hidden = simple || screen === 1;
+            if (back) back.hidden = announcePending ||
+                (simple && !gameState.highScoresJustUnlocked) ||
+                (!simple && screen === 1);
             if (next) {
-                next.hidden = simple || screen === 3;
+                next.hidden = finalScreen;
                 next.innerText = t('controls.next');
             }
             for (const id of ['completionReplayButton',
                     'completionMenuButton']) {
                 const button = document.getElementById(id);
-                if (button) button.hidden = !simple && screen !== 3;
+                if (button) button.hidden = !finalScreen;
             }
             const nextLevel = document.getElementById(
                 'completionNextLevelButton');
             if (nextLevel) {
-                nextLevel.hidden = (!simple && screen !== 3) ||
+                nextLevel.hidden = !finalScreen ||
                     !gameState.completionNextLevelId;
             }
             break;

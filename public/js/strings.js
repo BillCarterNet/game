@@ -199,9 +199,9 @@ export const strings = {
         multiplier: 'x{value}',
         tutorialComplete: 'Tutorial complete!',
         highScoresUnlocked: 'High scores unlocked!',
+        challengeIntro: 'Set your best high score.',
         highScoresUnlockedBody:
-            'All tutorials complete. Tutorial replays now count ' +
-            'towards high scores.',
+            'All tutorials complete.|Tutorial replays now count towards high scores and have time limits.',
         tutorialsRemaining:
             'Complete all tutorials to unlock high scores.',
         nextLevel: 'Next Level',

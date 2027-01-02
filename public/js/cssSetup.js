@@ -1,4 +1,4 @@
-import {gameConfig} from './gameConfig.js?v=20270102-0101';
+import {gameConfig} from './gameConfig.js?v=20270102-0121';
 
 function addRule(selector, rule) {
 
