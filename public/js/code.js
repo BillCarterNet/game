@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270102-0059';
-import { cssSetup } from './cssSetup.js?v=20270102-0059';
-import { keyPresses } from './keyPresses.js?v=20270102-0059';
-import { gameConfig } from './gameConfig.js?v=20270102-0059';
-import { levels } from './levels.js?v=20270102-0059';
-import { skybox } from './skybox.js?v=20270102-0059';
-import { newGround } from './newGround.js?v=20270102-0059';
-import { gameState } from './gameState.js?v=20270102-0059';
-import { debug } from './debug.js?v=20270102-0059';
-import { gameCamera, camera } from './gameCamera.js?v=20270102-0059';
-import { hud } from './hud.js?v=20270102-0059';
-import { t } from './strings.js?v=20270102-0059';
-import { newPlayer } from './newPlayer.js?v=20270102-0059';
-import { eventHandlers } from './eventHandlers.js?v=20270102-0059';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0059';
-import { createScoringState } from './scoring.js?v=20270102-0059';
-import { createRotationTracker } from './rotation.js?v=20270102-0059';
+import { htmlSetup } from './htmlSetup.js?v=20270102-0101';
+import { cssSetup } from './cssSetup.js?v=20270102-0101';
+import { keyPresses } from './keyPresses.js?v=20270102-0101';
+import { gameConfig } from './gameConfig.js?v=20270102-0101';
+import { levels } from './levels.js?v=20270102-0101';
+import { skybox } from './skybox.js?v=20270102-0101';
+import { newGround } from './newGround.js?v=20270102-0101';
+import { gameState } from './gameState.js?v=20270102-0101';
+import { debug } from './debug.js?v=20270102-0101';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-0101';
+import { hud } from './hud.js?v=20270102-0101';
+import { t } from './strings.js?v=20270102-0101';
+import { newPlayer } from './newPlayer.js?v=20270102-0101';
+import { eventHandlers } from './eventHandlers.js?v=20270102-0101';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0101';
+import { createScoringState } from './scoring.js?v=20270102-0101';
+import { createRotationTracker } from './rotation.js?v=20270102-0101';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270102-0059';
-import { createAwardTracker } from './awards.js?v=20270102-0059';
-import { createCheckpointTracker } from './checkpoints.js?v=20270102-0059';
-import { createRecordStore, validateLevel } from './records.js?v=20270102-0059';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0059';
-import { frontend } from './frontend.js?v=20270102-0059';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0059';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0059';
-import { createAchievementStore } from './achievements.js?v=20270102-0059';
+} from './notifications.js?v=20270102-0101';
+import { createAwardTracker } from './awards.js?v=20270102-0101';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-0101';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-0101';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0101';
+import { frontend } from './frontend.js?v=20270102-0101';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0101';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0101';
+import { createAchievementStore } from './achievements.js?v=20270102-0101';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270102-0059';
+} from './loadingScreen.js?v=20270102-0101';
 
 // Set up page
 htmlSetup.addHtml();
@@ -910,6 +910,7 @@ function resetLevel(startImmediately, options = {}) {
     gameState.gameOver = false;
     gameState.score = 0;
     gameState.levelElapsedSeconds = 0;
+    gameState.timeLimitSeconds = level.timeLimitSeconds;
     gameState.timeRemainingSeconds = level.timeLimitSeconds;
     gameState.completionTimeSeconds = 0;
     gameState.checkpointReached = false;
@@ -948,8 +949,9 @@ function resetLevel(startImmediately, options = {}) {
         for (const name of levels.hudElementNames) {
             gameState.hudElements[name] = true;
         }
-        gameState.timeRemainingSeconds =
+        gameState.timeLimitSeconds =
             level.challengeTimeLimitSeconds ?? 30;
+        gameState.timeRemainingSeconds = gameState.timeLimitSeconds;
     }
     gameState.finalBreakdown = null;
     gameState.completionScreen = 1;
@@ -1514,8 +1516,10 @@ let renderFrame = function () {
         gameState.levelElapsedSeconds += deltaTime;
         // Tutorials have no timer: timeRemaining stays null and the
         // timeout below never fires.
-        gameState.timeRemainingSeconds = level.timeLimitSeconds === null ?
-            null : level.timeLimitSeconds - gameState.levelElapsedSeconds;
+        gameState.timeRemainingSeconds =
+            gameState.timeLimitSeconds == null ?
+            null : gameState.timeLimitSeconds -
+                gameState.levelElapsedSeconds;
         gameState.resetGraceSeconds = Math.max(
             0,
             gameState.resetGraceSeconds - deltaTime
