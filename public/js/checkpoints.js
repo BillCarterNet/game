@@ -219,6 +219,7 @@ function createCheckpointTracker(level, options = {}) {
     const basePoints = options.basePoints ?? 500;
     const heightPointsPerUnit = options.heightPointsPerUnit ?? 20;
     const speedPointsPerUnit = options.speedPointsPerUnit ?? 50;
+    const spinPointsPerRadPerSec = options.spinPointsPerRadPerSec ?? 150;
     const thickness = options.tileThickness ?? 2;
     const ordinary = level.blocks
         .filter((block) => block.type === 'checkpoint')
@@ -285,6 +286,9 @@ function createCheckpointTracker(level, options = {}) {
             const speedBonus = Math.round(
                 overallSpeed * speedPointsPerUnit
             );
+            const spinBonus = Math.round(
+                (sample.angularSpeed ?? 0) * spinPointsPerRadPerSec
+            );
             results.push({
                 type: 'checkpoint',
                 checkpointId: checkpoint.id,
@@ -292,10 +296,11 @@ function createCheckpointTracker(level, options = {}) {
                 crossingPoint: hit.point,
                 centreSeparation,
                 overallSpeed,
-                basePoints: basePoints + heightBonus + speedBonus,
+                basePoints: basePoints + heightBonus + speedBonus + spinBonus,
                 checkpointBasePoints: basePoints,
                 heightBonus,
                 speedBonus,
+                spinBonus,
                 respawnPosition: {
                     x: checkpoint.block.x,
                     y: checkpoint.block.top + 2,

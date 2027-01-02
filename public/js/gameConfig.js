@@ -9,9 +9,9 @@ let gameConfig = {
         baseVersion: '0.4.0',
         baseRelease: 'v0.4',
         dateLabel: '2 Jan',
-        timeLabel: '01:47',
+        timeLabel: '01:55',
         dateCompact: '20270102',
-        timeCompact: '0147',
+        timeCompact: '0155',
         stepLabel: 'v0.4',
         stepCompact: 'v04',
 
@@ -103,6 +103,7 @@ let gameConfig = {
         basePoints: 500,
         heightPointsPerUnit: 20,
         speedPointsPerUnit: 50,
+        spinPointsPerRadPerSec: 150,
         triggerHeight: 5,
         // Goal completion (Bill, 29 Dec 2026): whole slab inside
         // the goal's four edges, landed on it, and stationary —

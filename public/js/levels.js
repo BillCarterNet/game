@@ -209,6 +209,62 @@ const tutorialOne = {
 // the right because straight ahead only the top of its detection
 // area is visible. The hard landing scores an Impact trick;
 // notifications/score HUD switch on here, combos not mentioned yet.
+// Checkpoints (Bill, 2 Jan 2027): three checkpoints, spin then
+// speed then height, joined by diagonal tapered bridges like T1.
+// A tumble ramp before the first, a long downhill run to the
+// second, a climb to the third. Checkpoints restore thrust.
+const tutorialFour = {
+    id: 'T4',
+    number: 9,
+    name: 'Checkpoints',
+    category: 'tutorial',
+    difficulty: 'tutorial',
+    version: 1,
+    descriptionKey: 'levels.T4.description',
+    objectiveKey: 'levels.T4.objective',
+    introKey: 'levels.T4.intro',
+    introScreens: [
+        {
+            headingKey: 'levels.T4.introHeading',
+            bodyKey: 'levels.T4.intro',
+        },
+        {
+            headingKey: 'levels.T4.introScoringHeading',
+            bodyKey: 'levels.T4.introScoring',
+        },
+    ],
+    environment: 'arid',
+    environmentFormat: 'png',
+    timeLimitSeconds: null,
+    challengeTimeLimitSeconds: 60,
+    completion: {
+        requiresGoal: true,
+        minimumScore: null,
+        minimumCombo: null,
+        requiredEvents: ['checkpointCrossed'],
+    },
+    fallPenaltyPercent: 0,
+    fallPenaltyMinimum: 0,
+    spawnDrop: false,
+    hudElements: {
+        thrust: true, combo: false, rotations: false,
+        notifications: true, time: false, score: true,
+    },
+    spawn: {x: 0, y: 0.5, z: 6},
+    blocks: [
+        {id: 'start', x: 0, z: 6, width: 9, depth: 9, top: 0, type: 'start'},
+        {id: 'bridge-1', x: -2.25, xFar: 4.5, z: -6, width: 4.5, widthFar: 3, depth: 14, top: 0, type: 'normal'},
+        {id: 'tumble-ramp', x: 4, z: -16, width: 6, depth: 8, top: 1, rotationX: -30, type: 'normal'},
+        {id: 'checkpoint-spin', x: 7, z: -26, width: 9, depth: 9, top: 0, type: 'checkpoint'},
+        {id: 'bridge-2', x: 5, xFar: -9, z: -40, width: 5, widthFar: 3.5, depth: 18, top: -2, rotationX: 12, type: 'normal'},
+        {id: 'checkpoint-speed', x: -7, z: -54, width: 9, depth: 9, top: -6, type: 'checkpoint'},
+        {id: 'climb-ramp', x: -3, z: -64, width: 6, depth: 10, top: 0, rotationX: -35, type: 'normal'},
+        {id: 'checkpoint-height', x: 4, z: -76, width: 9, depth: 9, top: 8, type: 'checkpoint'},
+        {id: 'bridge-3', x: 3, xFar: -4, z: -86, width: 4.5, widthFar: 3, depth: 10, top: 8, type: 'normal'},
+        {id: 'finish', x: -2, z: -96, width: 9, depth: 9, top: 8, type: 'finish'},
+    ],
+};
+
 const tutorialFive = {
     id: 'T5',
     number: 7,
@@ -422,7 +478,7 @@ const levelFour = {
 };
 
 const catalogue = [
-    tutorialOne, tutorialTwo, tutorialThree, tutorialFive,
+    tutorialOne, tutorialTwo, tutorialThree, tutorialFour, tutorialFive,
     levelOne, levelTwo, levelThree, levelFour,
 ];
 
@@ -850,6 +906,7 @@ export {
     tutorialOne,
     tutorialTwo,
     tutorialThree,
+    tutorialFour,
     tutorialFive,
     levelOne,
     levelTwo,

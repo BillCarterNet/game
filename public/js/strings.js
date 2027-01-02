@@ -147,6 +147,15 @@ export const strings = {
             completion: 'Good job!|You were {distance} from the centre and scored {centrePoints} points.|Your alignment was {degrees} and scored {alignmentPoints} points.',
             introBonus: 'You score a bonus for how close to the centre of the goal you settle, and another for how squarely aligned the block is. Each is worth up to 1,000 points.',
         },
+        T4: {
+            description: 'Tutorial: checkpoints — spin, speed and height.',
+            objective: 'Pass all three checkpoints, then settle on the gold finish block.',
+            introHeading: 'Checkpoints',
+            intro: 'Blue checkpoint blocks must all be passed before the goal counts. Passing one restores your thrust and makes it your respawn point.',
+            introScoringHeading: 'Checkpoint Scoring',
+            completion: 'Excellent!|You passed all three checkpoints.',
+            introScoring: 'Each checkpoint scores for how far from its centre you pass, how fast you are moving, and how much spin you have. Doing well in all three beats focusing on one.',
+        },
         T5: {
             description: 'Tutorial: your first trick — an impact landing.',
             objective: 'Fall onto the gold finish block. No timer — take your time.',
@@ -239,6 +248,7 @@ export const strings = {
         rotations: 'Rotations x{count}',
         fallPenalty: 'Fall penalty',
         checkpoint: 'Checkpoint {visited}/{required}',
+        checkpointSpin: 'Checkpoint {visited}/{required} · spin +{spin}',
         checkpointsMissing: 'Checkpoints missing!',
         edgeLanding: 'Edge landing',
         points: '{points} pts',
