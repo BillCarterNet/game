@@ -36,6 +36,10 @@ let gameState = {
         thrust: true, combo: true, rotations: true,
         notifications: true, time: true, score: true,
     },
+    // Which trick notifications show; null means all of them.
+    // Resolved from the level on reset
+    // (levels.visibleNotificationsForLevel).
+    visibleNotifications: null,
 
     gameTime: 0,
     gameTimeDelta: 0,

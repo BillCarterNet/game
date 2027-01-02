@@ -48,10 +48,20 @@ Each level needs:
 - `hudElements` (optional) — which player-centred HUD elements the level
   shows: `{thrust, combo, rotations, notifications, time, score}` booleans,
   defaulting to all on. Tutorials switch elements on gradually as they are
-  taught (T1/T2 declare everything except `thrust` off, Bill 30 Dec 2026);
+  taught (Bill, 2 Jan 2027: T1 movement/placement only, no thrust UI, score
+  or notifications; T2/T3 thrust only; T4/T5 thrust plus their one skill's
+  notifications, still no score/combo/rotations);
   the resolved set lives in `gameState.hudElements` during play. Session score sits
   under the left end of the thrust bar, time under the right end
   (white scaling to red over `gameConfig.hud.timeWarningSeconds`).
+- `visibleNotifications` (optional) — which trick-notification categories
+  the level shows (`faceTouch`, `allSixFaces`, `impact`, `rotations`,
+  `fallPenalty`, `checkpoint`, `checkpointsMissing`, `edgeLanding`).
+  Undeclared means all of them. A tutorial declares only the skill it
+  teaches (T4: `checkpoint` + `checkpointsMissing`; T5: `impact`), so
+  other skills the physics awards stay invisible until their lesson.
+  Resolved into `gameState.visibleNotifications` on reset; high-score
+  challenge mode clears it (full UI).
 - `completion` — compositional criteria, no level-type field:
   `{requiresGoal, minimumScore, minimumCombo, requiredEvents}`. Every
   declared criterion must be met for the run to count (unlock next level

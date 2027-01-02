@@ -188,9 +188,12 @@ const tutorialOne = {
     fallPenaltyPercent: 0,
     fallPenaltyMinimum: 0,
     spawnDrop: false,
+    // Movement and placement only (Bill, 2 Jan 2027): no thrust UI,
+    // and no score or trick notifications — skills are not taught
+    // yet. Placement bonuses arrive on the completion message.
     hudElements: {
         thrust: false, combo: false, rotations: false,
-        notifications: true, time: false, score: true,
+        notifications: false, time: false, score: false,
     },
     spawn: {x: 0, y: 0.5, z: 6},
     blocks: [
@@ -208,7 +211,7 @@ const tutorialOne = {
 // Start high, fall off to the right onto the goal below — goal to
 // the right because straight ahead only the top of its detection
 // area is visible. The hard landing scores an Impact trick;
-// notifications/score HUD switch on here, combos not mentioned yet.
+// only the Impact notification shows here, combos not mentioned yet.
 // Checkpoints (Bill, 2 Jan 2027): three checkpoints, spin then
 // speed then height, joined by diagonal tapered bridges like T1.
 // A tumble ramp before the first, a long downhill run to the
@@ -246,10 +249,14 @@ const tutorialFour = {
     fallPenaltyPercent: 0,
     fallPenaltyMinimum: 0,
     spawnDrop: false,
+    // Only checkpoint skills show (Bill, 2 Jan 2027): checkpoint
+    // notifications (plus the checkpoints-missing warning), no
+    // score, combo, rotations or other trick notifications.
     hudElements: {
         thrust: true, combo: false, rotations: false,
-        notifications: true, time: false, score: true,
+        notifications: true, time: false, score: false,
     },
+    visibleNotifications: ['checkpoint', 'checkpointsMissing'],
     spawn: {x: 0, y: 0.5, z: 6},
     blocks: [
         {id: 'start', x: 0, z: 6, width: 9, depth: 9, top: 0, type: 'start'},
@@ -298,10 +305,14 @@ const tutorialFive = {
     fallPenaltyPercent: 0,
     fallPenaltyMinimum: 0,
     spawnDrop: false,
+    // Only the Impact shows (Bill, 2 Jan 2027): impact
+    // notifications, no score, combo, rotations or other trick
+    // notifications.
     hudElements: {
         thrust: true, combo: false, rotations: false,
-        notifications: true, time: false, score: true,
+        notifications: true, time: false, score: false,
     },
+    visibleNotifications: ['impact'],
     spawn: {x: 0, y: 15.5, z: 3},
     blocks: [
         {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 15, type: 'start'},
@@ -595,6 +606,26 @@ function hudElementsForLevel(level) {
     return elements;
 }
 
+// Which trick notifications a level shows (Bill, 2 Jan 2027): a
+// tutorial shows only the skill it teaches — T4 checkpoints, T5
+// Impact — not every skill the physics happens to award. A level
+// declares visibleNotifications to restrict them; undeclared means
+// all of them (null). Copied into gameState on level reset, and
+// cleared in high-score challenge mode, where the full UI returns.
+const notificationCategories = [
+    'faceTouch', 'allSixFaces', 'impact', 'rotations',
+    'fallPenalty', 'checkpoint', 'checkpointsMissing', 'edgeLanding',
+];
+
+function visibleNotificationsForLevel(level) {
+    const declared = level && level.visibleNotifications;
+    if (!Array.isArray(declared)) {
+        return null;
+    }
+    return declared.filter((name) =>
+        notificationCategories.includes(name));
+}
+
 function validateLevelDefinition(level) {
     const errors = [];
     const add = (message) => errors.push(message);
@@ -710,6 +741,18 @@ function validateLevelDefinition(level) {
         if (!valid) {
             add('hudElements must be an object of boolean ' +
                 hudElementNames.join('/') + ' flags when declared');
+        }
+    }
+
+    if (level.visibleNotifications !== undefined) {
+        const declared = level.visibleNotifications;
+        const valid = Array.isArray(declared) &&
+            declared.every((name) =>
+                notificationCategories.includes(name));
+        if (!valid) {
+            add('visibleNotifications must be an array of ' +
+                notificationCategories.join('/') +
+                ' categories when declared');
         }
     }
 
@@ -883,6 +926,8 @@ let levels = {
     spawnDropForLevel,
     hudElementsForLevel,
     hudElementNames,
+    visibleNotificationsForLevel,
+    notificationCategories,
 
     // Legacy numeric lookup for existing callers/records. Unknown levels
     // return null rather than silently substituting First Steps.
@@ -927,4 +972,6 @@ export {
     spawnDropForLevel,
     hudElementsForLevel,
     hudElementNames,
+    visibleNotificationsForLevel,
+    notificationCategories,
 };

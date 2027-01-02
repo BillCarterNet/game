@@ -26,6 +26,7 @@ import {
     introScreensForLevel,
     spawnDropForLevel,
     hudElementsForLevel,
+    visibleNotificationsForLevel,
 } from '../public/js/levels.js';
 import {
     createThrustState,
@@ -654,8 +655,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 02:09 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.0209.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 15:52 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1552.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -1891,6 +1892,33 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
             notifications: false, time: false, score: false,
         });
     }
+    // Tutorial staging (Bill, 2 Jan 2027): T1 shows no score or
+    // skills at all; T4 shows only checkpoint notifications and
+    // T5 only Impact, both without score/combo/rotations.
+    assert.deepEqual(hudElementsForLevel(tutorialOne), {
+        thrust: false, combo: false, rotations: false,
+        notifications: false, time: false, score: false,
+    });
+    for (const tutorial of [tutorialFour, tutorialFive]) {
+        assert.deepEqual(hudElementsForLevel(tutorial), {
+            thrust: true, combo: false, rotations: false,
+            notifications: true, time: false, score: false,
+        });
+    }
+    assert.deepEqual(visibleNotificationsForLevel(tutorialFour),
+        ['checkpoint', 'checkpointsMissing']);
+    assert.deepEqual(visibleNotificationsForLevel(tutorialFive),
+        ['impact']);
+    assert.equal(visibleNotificationsForLevel(levelOne), null);
+    assert.ok(validateLevelDefinition(
+        {...levelOne, visibleNotifications: ['bogus']}).some(
+        (error) => error.includes('visibleNotifications')));
+    // notify() filters by category, and challenge mode lifts the
+    // restriction along with the rest of the staged HUD.
+    assert.ok(code.includes('visible.includes(category)'));
+    assert.ok(code.includes(
+        'levels.visibleNotificationsForLevel(level)'));
+    assert.ok(code.includes('gameState.visibleNotifications = null;'));
     assert.equal(hudElementsForLevel(
         {...levelOne, hudElements: {combo: false}}).combo, false);
     assert.equal(hudElementsForLevel(

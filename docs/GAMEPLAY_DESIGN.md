@@ -740,7 +740,8 @@ top HUD is gone; banked session score sits under the left end of the
 thrust bar and remaining time under the right end (white, scaling to red
 over the last 15 seconds; swapped so a red bar is not misread as the time), slightly smaller than the combo/rotations text beside
 the player. Per-level `hudElements` switches let tutorials reveal elements
-gradually (T1/T2: thrust meter only). Abbreviating large scores (23K) is a
+gradually (T1: none of it; T2/T3: thrust meter only; T4/T5: thrust plus
+only the taught skill's notifications via `visibleNotifications`, no score). Abbreviating large scores (23K) is a
 later thought.
 
 **Proposal:**

@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270102-0209';
-import { cssSetup } from './cssSetup.js?v=20270102-0209';
-import { keyPresses } from './keyPresses.js?v=20270102-0209';
-import { gameConfig } from './gameConfig.js?v=20270102-0209';
-import { levels } from './levels.js?v=20270102-0209';
-import { skybox } from './skybox.js?v=20270102-0209';
-import { newGround } from './newGround.js?v=20270102-0209';
-import { gameState } from './gameState.js?v=20270102-0209';
-import { debug } from './debug.js?v=20270102-0209';
-import { gameCamera, camera } from './gameCamera.js?v=20270102-0209';
-import { hud } from './hud.js?v=20270102-0209';
-import { t } from './strings.js?v=20270102-0209';
-import { newPlayer } from './newPlayer.js?v=20270102-0209';
-import { eventHandlers } from './eventHandlers.js?v=20270102-0209';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-0209';
-import { createScoringState } from './scoring.js?v=20270102-0209';
-import { createRotationTracker } from './rotation.js?v=20270102-0209';
+import { htmlSetup } from './htmlSetup.js?v=20270102-1552';
+import { cssSetup } from './cssSetup.js?v=20270102-1552';
+import { keyPresses } from './keyPresses.js?v=20270102-1552';
+import { gameConfig } from './gameConfig.js?v=20270102-1552';
+import { levels } from './levels.js?v=20270102-1552';
+import { skybox } from './skybox.js?v=20270102-1552';
+import { newGround } from './newGround.js?v=20270102-1552';
+import { gameState } from './gameState.js?v=20270102-1552';
+import { debug } from './debug.js?v=20270102-1552';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-1552';
+import { hud } from './hud.js?v=20270102-1552';
+import { t } from './strings.js?v=20270102-1552';
+import { newPlayer } from './newPlayer.js?v=20270102-1552';
+import { eventHandlers } from './eventHandlers.js?v=20270102-1552';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-1552';
+import { createScoringState } from './scoring.js?v=20270102-1552';
+import { createRotationTracker } from './rotation.js?v=20270102-1552';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270102-0209';
-import { createAwardTracker } from './awards.js?v=20270102-0209';
-import { createCheckpointTracker } from './checkpoints.js?v=20270102-0209';
-import { createRecordStore, validateLevel } from './records.js?v=20270102-0209';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-0209';
-import { frontend } from './frontend.js?v=20270102-0209';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270102-0209';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-0209';
-import { createAchievementStore } from './achievements.js?v=20270102-0209';
+} from './notifications.js?v=20270102-1552';
+import { createAwardTracker } from './awards.js?v=20270102-1552';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-1552';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-1552';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-1552';
+import { frontend } from './frontend.js?v=20270102-1552';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-1552';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-1552';
+import { createAchievementStore } from './achievements.js?v=20270102-1552';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270102-0209';
+} from './loadingScreen.js?v=20270102-1552';
 
 // Set up page
 htmlSetup.addHtml();
@@ -235,11 +235,11 @@ gameplayEvents.subscribe((event) => {
                 t('notifications.faceTouch', {category: t(`notifications.face${award.category[0].toUpperCase()}${award.category.slice(1)}`), count: award.facesOnBlock}),
                 'trick',
                 award.basePoints,
-                `face:${award.blockId}:${award.face}`
+                `face:${award.blockId}:${award.face}`, 'faceTouch'
             );
             if (award.completedAllSix) {
                 notify(t('notifications.allSixFaces'), 'banked', null,
-                    `allSix:${award.blockId}`);
+                    `allSix:${award.blockId}`, 'allSixFaces');
             }
         }
     } else if (event.type === 'impact') {
@@ -254,11 +254,11 @@ gameplayEvents.subscribe((event) => {
                 varietyKey: 'impact',
             });
             notify(t('notifications.impact'), 'trick', award.basePoints,
-                `impact:${event.sequence}`);
+                `impact:${event.sequence}`, 'impact');
         }
     } else if (event.type === 'rotationSequenceScored') {
         notify(t('notifications.rotations', {count: event.count}), 'trick', event.basePoints,
-            `rotation:${event.sequence}`);
+            `rotation:${event.sequence}`, 'rotations');
     } else if (event.type === 'topSurfaceContact') {
         addPendingRotationsToCombo('topSurfaceContact');
     } else if (
@@ -326,8 +326,16 @@ function playerScreenPosition() {
 
 }
 
-function notify(label, kind, points, key) {
+function notify(label, kind, points, key, category) {
 
+    // A tutorial shows only the skill it teaches (Bill, 2 Jan
+    // 2027): when the level restricts visibleNotifications, other
+    // categories never reach the pool. Unrestricted (null) shows
+    // everything, as in high-score challenge mode.
+    const visible = gameState.visibleNotifications;
+    if (visible && !visible.includes(category)) {
+        return;
+    }
     const position = playerScreenPosition();
     notifications.add({
         label,
@@ -367,7 +375,7 @@ function processScoringOutcomes() {
             };
         } else if (outcome.type === 'fallPenalty' && outcome.penalty > 0) {
             notify(t('notifications.fallPenalty'), 'penalty', -outcome.penalty,
-                `fall:${outcome.timeSeconds}`);
+                `fall:${outcome.timeSeconds}`, 'fallPenalty');
         }
     }
     if (outcomes.length) {
@@ -945,6 +953,8 @@ function resetLevel(startImmediately, options = {}) {
     gameState.levelMode = level.mode;
     gameState.levelVersion = level.version;
     gameState.hudElements = levels.hudElementsForLevel(level);
+    gameState.visibleNotifications =
+        levels.visibleNotificationsForLevel(level);
     gameState.challengeMode = challengeMode;
     if (challengeMode) {
         // High-score mode (Step 3, Bill 2 Jan 2027): full UI back
@@ -953,6 +963,7 @@ function resetLevel(startImmediately, options = {}) {
         for (const name of levels.hudElementNames) {
             gameState.hudElements[name] = true;
         }
+        gameState.visibleNotifications = null;
         gameState.timeLimitSeconds =
             level.challengeTimeLimitSeconds ?? 30;
         gameState.timeRemainingSeconds = gameState.timeLimitSeconds;
@@ -1628,7 +1639,7 @@ let renderFrame = function () {
                     t('notifications.checkpointSpin', {visited: result.visitedCount, required: result.requiredCount, spin: Math.round(result.spinBonus || 0).toLocaleString('en-GB')}),
                     'trick',
                     result.basePoints,
-                    `checkpoint:${result.checkpointId}`
+                    `checkpoint:${result.checkpointId}`, 'checkpoint'
                 );
             } else if (result.type === 'finalCheckpoint') {
                 gameState.finalCrossing = result;
@@ -1644,7 +1655,7 @@ let renderFrame = function () {
                 rotation.discard();
                 newPlayer.stop();
                 notify(t('notifications.checkpointsMissing'), 'penalty', null,
-                    'earlyFinal');
+                    'earlyFinal', 'checkpointsMissing');
             }
         }
         if (finished) {
@@ -1708,7 +1719,7 @@ let renderFrame = function () {
                 varietyKey: 'edgeLanding',
             });
             notify(t('notifications.edgeLanding'), 'trick', edgeLanding.basePoints,
-                `edgeLanding:${gameState.levelElapsedSeconds}`);
+                `edgeLanding:${gameState.levelElapsedSeconds}`, 'edgeLanding');
         }
         const stableLanding = awards.observeStability({
             hasContact: !gameplayEvents.isAirborne(),

@@ -40,7 +40,8 @@ so a red bar is not misread as the time);
 combo and pending rotations sit beside the player. There is no top HUD.
 Levels can switch individual HUD elements off (`hudElements` in the
 level definition) so they arrive gradually through the tutorials —
-T1/T2 show only the thrust meter.
+T1 shows none of it, T2/T3 only the thrust meter, and T4/T5
+only their own skill's notifications (`visibleNotifications`).
 
 ## Loading screen
 
