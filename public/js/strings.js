@@ -213,6 +213,10 @@ export const strings = {
             'All tutorials complete.|Tutorial replays now count towards high scores and have time limits.',
         tutorialsRemaining:
             'Complete all tutorials to unlock high scores.',
+        checkpointLine: 'Checkpoint {visited}/{required}: +{points}',
+        checkpointContributions:
+            'Base {base} · Distance {distance} · Speed {speed} · Spin {spin}',
+        checkpointTotal: 'Total checkpoint points: +{points}',
         nextLevel: 'Next Level',
         replay: 'Replay',
         mainMenu: 'Main Menu',
@@ -248,7 +252,6 @@ export const strings = {
         rotations: 'Rotations x{count}',
         fallPenalty: 'Fall penalty',
         checkpoint: 'Checkpoint {visited}/{required}',
-        checkpointSpin: 'Checkpoint {visited}/{required} · spin +{spin}',
         checkpointsMissing: 'Checkpoints missing!',
         edgeLanding: 'Edge landing',
         points: '{points} pts',

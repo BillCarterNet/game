@@ -2,39 +2,39 @@
 // Main Execution //
 ////////////////////
 
-import { htmlSetup } from './htmlSetup.js?v=20270102-1552';
-import { cssSetup } from './cssSetup.js?v=20270102-1552';
-import { keyPresses } from './keyPresses.js?v=20270102-1552';
-import { gameConfig } from './gameConfig.js?v=20270102-1552';
-import { levels } from './levels.js?v=20270102-1552';
-import { skybox } from './skybox.js?v=20270102-1552';
-import { newGround } from './newGround.js?v=20270102-1552';
-import { gameState } from './gameState.js?v=20270102-1552';
-import { debug } from './debug.js?v=20270102-1552';
-import { gameCamera, camera } from './gameCamera.js?v=20270102-1552';
-import { hud } from './hud.js?v=20270102-1552';
-import { t } from './strings.js?v=20270102-1552';
-import { newPlayer } from './newPlayer.js?v=20270102-1552';
-import { eventHandlers } from './eventHandlers.js?v=20270102-1552';
-import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-1552';
-import { createScoringState } from './scoring.js?v=20270102-1552';
-import { createRotationTracker } from './rotation.js?v=20270102-1552';
+import { htmlSetup } from './htmlSetup.js?v=20270102-1603';
+import { cssSetup } from './cssSetup.js?v=20270102-1603';
+import { keyPresses } from './keyPresses.js?v=20270102-1603';
+import { gameConfig } from './gameConfig.js?v=20270102-1603';
+import { levels } from './levels.js?v=20270102-1603';
+import { skybox } from './skybox.js?v=20270102-1603';
+import { newGround } from './newGround.js?v=20270102-1603';
+import { gameState } from './gameState.js?v=20270102-1603';
+import { debug } from './debug.js?v=20270102-1603';
+import { gameCamera, camera } from './gameCamera.js?v=20270102-1603';
+import { hud } from './hud.js?v=20270102-1603';
+import { t } from './strings.js?v=20270102-1603';
+import { newPlayer } from './newPlayer.js?v=20270102-1603';
+import { eventHandlers } from './eventHandlers.js?v=20270102-1603';
+import { createGameplayEventTracker } from './gameplayEvents.js?v=20270102-1603';
+import { createScoringState } from './scoring.js?v=20270102-1603';
+import { createRotationTracker } from './rotation.js?v=20270102-1603';
 import {
     createNotificationPool,
     layoutNotifications
-} from './notifications.js?v=20270102-1552';
-import { createAwardTracker } from './awards.js?v=20270102-1552';
-import { createCheckpointTracker } from './checkpoints.js?v=20270102-1552';
-import { createRecordStore, validateLevel } from './records.js?v=20270102-1552';
-import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-1552';
-import { frontend } from './frontend.js?v=20270102-1552';
-import { isFrontendScreen, transition } from './frontendState.js?v=20270102-1552';
-import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-1552';
-import { createAchievementStore } from './achievements.js?v=20270102-1552';
+} from './notifications.js?v=20270102-1603';
+import { createAwardTracker } from './awards.js?v=20270102-1603';
+import { createCheckpointTracker } from './checkpoints.js?v=20270102-1603';
+import { createRecordStore, validateLevel } from './records.js?v=20270102-1603';
+import { disposeEnvironmentMap, whenEnvironmentReady } from './environmentMap.js?v=20270102-1603';
+import { frontend } from './frontend.js?v=20270102-1603';
+import { isFrontendScreen, transition } from './frontendState.js?v=20270102-1603';
+import { createProgressionStore, nextLevelId, unlockRequirement } from './progression.js?v=20270102-1603';
+import { createAchievementStore } from './achievements.js?v=20270102-1603';
 import {
     hideLoadingScreenWhenReady,
     showLoadingError
-} from './loadingScreen.js?v=20270102-1552';
+} from './loadingScreen.js?v=20270102-1603';
 
 // Set up page
 htmlSetup.addHtml();
@@ -973,6 +973,7 @@ function resetLevel(startImmediately, options = {}) {
     gameState.completionNavReadyAt = 0;
     gameState.completionNextLevelId = null;
     gameState.simpleCompletion = false;
+    gameState.checkpointBreakdown = [];
     gameState.highScoresJustUnlocked = false;
     gameState.completionAction = null;
     gameState.finalCrossing = null;
@@ -1635,8 +1636,20 @@ let renderFrame = function () {
                     checkpointId: result.checkpointId,
                     varietyKey: `checkpoint:${result.checkpointId}`,
                 });
+                // Keep each contribution for the tutorial
+                // completion breakdown (Bill, 2 Jan 2027); the
+                // live notification shows only the total.
+                gameState.checkpointBreakdown.push({
+                    visitedCount: result.visitedCount,
+                    requiredCount: result.requiredCount,
+                    basePoints: result.checkpointBasePoints,
+                    distancePoints: result.heightBonus,
+                    speedPoints: result.speedBonus,
+                    spinPoints: result.spinBonus,
+                    totalPoints: result.basePoints,
+                });
                 notify(
-                    t('notifications.checkpointSpin', {visited: result.visitedCount, required: result.requiredCount, spin: Math.round(result.spinBonus || 0).toLocaleString('en-GB')}),
+                    t('notifications.checkpoint', {visited: result.visitedCount, required: result.requiredCount}),
                     'trick',
                     result.basePoints,
                     `checkpoint:${result.checkpointId}`, 'checkpoint'

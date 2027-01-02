@@ -40,6 +40,10 @@ let gameState = {
     // Resolved from the level on reset
     // (levels.visibleNotificationsForLevel).
     visibleNotifications: null,
+    // Per-checkpoint scoring contributions this run, in the order
+    // passed, for the tutorial completion breakdown (Bill,
+    // 2 Jan 2027). Cleared on level reset.
+    checkpointBreakdown: [],
 
     gameTime: 0,
     gameTimeDelta: 0,

@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-1552';
-import { gameConfig } from './gameConfig.js?v=20270102-1552';
-import { buildLabel } from './buildInfo.js?v=20270102-1552';
-import { createRecordStore } from './records.js?v=20270102-1552';
-import { t } from './strings.js?v=20270102-1552';
+import { gameState } from './gameState.js?v=20270102-1603';
+import { gameConfig } from './gameConfig.js?v=20270102-1603';
+import { buildLabel } from './buildInfo.js?v=20270102-1603';
+import { createRecordStore } from './records.js?v=20270102-1603';
+import { t } from './strings.js?v=20270102-1603';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -581,6 +581,32 @@ function writePlayerArea(state) {
                 if (announce) {
                     lines.length = 0;
                     lines.push(...t('completion.highScoresUnlockedBody').split('|'));
+                } else if (gameState.checkpointBreakdown &&
+                        gameState.checkpointBreakdown.length) {
+                    // Tutorial mode checkpoint breakdown (Bill,
+                    // 2 Jan 2027): each checkpoint in the order
+                    // passed, with every contribution, reconciling
+                    // to the +NNN its notification showed.
+                    let checkpointTotal = 0;
+                    for (const entry of
+                            gameState.checkpointBreakdown) {
+                        checkpointTotal += entry.totalPoints;
+                        lines.push(t('completion.checkpointLine', {
+                            visited: entry.visitedCount,
+                            required: entry.requiredCount,
+                            points: fmt(entry.totalPoints),
+                        }));
+                        lines.push(t(
+                            'completion.checkpointContributions', {
+                                base: fmt(entry.basePoints),
+                                distance: fmt(entry.distancePoints),
+                                speed: fmt(entry.speedPoints),
+                                spin: fmt(entry.spinPoints),
+                            }));
+                    }
+                    lines.push(t('completion.checkpointTotal', {
+                        points: fmt(checkpointTotal),
+                    }));
                 }
                 text = lines.map((sentence) =>
                     '<div class="simpleCompletionLine">' +
