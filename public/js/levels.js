@@ -156,7 +156,7 @@ const tutorialOne = {
     name: 'Goal Placement',
     category: 'tutorial',
     difficulty: 'tutorial',
-    version: 1,
+    version: 2,
     descriptionKey: 'levels.T1.description',
     objectiveKey: 'levels.T1.objective',
     introKey: 'levels.T1.intro',
@@ -192,10 +192,14 @@ const tutorialOne = {
         thrust: false, combo: false, rotations: false,
         notifications: true, time: false, score: true,
     },
-    spawn: {x: 0, y: 0.5, z: 3},
+    spawn: {x: 0, y: 0.5, z: 6},
     blocks: [
-        {id: 'start', x: 0, z: 3, width: 9, depth: 9, top: 0, type: 'start'},
-        {id: 'finish', x: 0, z: -8, width: 9, depth: 9, top: 0, type: 'finish'},
+        {id: 'start', x: 0, z: 6, width: 9, depth: 9, top: 0, type: 'start'},
+        // Narrow bridge (Bill, 2 Jan 2027): twice as long and half
+        // as wide as start/goal, 2-unit gaps either side, so the
+        // placement lesson has a journey with some care needed.
+        {id: 'bridge', x: 0, z: -8, width: 4.5, depth: 18, top: 0, type: 'normal'},
+        {id: 'finish', x: 0, z: -23.5, width: 9, depth: 9, top: 0, type: 'finish'},
     ],
 };
 
