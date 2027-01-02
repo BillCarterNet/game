@@ -273,14 +273,17 @@ function createCheckpointTracker(level, options = {}) {
             }
             checkpoint.visited = true;
             respawnCheckpointId = checkpoint.id;
-            const centreSeparation = Math.hypot(
-                hit.point.x - checkpoint.centre.x,
-                hit.point.y - checkpoint.centre.y,
-                hit.point.z - checkpoint.centre.z
-            );
+            // Height is vertical only (Bill, 2 Jan 2027): how
+            // high the player's centre is above the checkpoint
+            // block's top surface at the crossing, not the 3D
+            // distance from its centre — horizontal offset earns
+            // nothing.
+            const centreY = from.y + (to.y - from.y) * hit.t;
+            const height = Math.max(0,
+                centreY - checkpoint.block.top);
             const overallSpeed = sample.overallSpeed ?? 0;
             const heightBonus = Math.round(
-                centreSeparation * heightPointsPerUnit
+                height * heightPointsPerUnit
             );
             const speedBonus = Math.round(
                 overallSpeed * speedPointsPerUnit
@@ -293,7 +296,7 @@ function createCheckpointTracker(level, options = {}) {
                 checkpointId: checkpoint.id,
                 kind: 'ordinary',
                 crossingPoint: hit.point,
-                centreSeparation,
+                height,
                 overallSpeed,
                 basePoints: heightBonus + speedBonus + spinBonus,
                 heightBonus,

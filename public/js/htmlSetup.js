@@ -1,8 +1,8 @@
-import { gameState } from './gameState.js?v=20270102-1609';
-import { gameConfig } from './gameConfig.js?v=20270102-1609';
-import { buildLabel } from './buildInfo.js?v=20270102-1609';
-import { createRecordStore } from './records.js?v=20270102-1609';
-import { t } from './strings.js?v=20270102-1609';
+import { gameState } from './gameState.js?v=20270102-1622';
+import { gameConfig } from './gameConfig.js?v=20270102-1622';
+import { buildLabel } from './buildInfo.js?v=20270102-1622';
+import { createRecordStore } from './records.js?v=20270102-1622';
+import { t } from './strings.js?v=20270102-1622';
 
 const tuningDefaults = JSON.parse(JSON.stringify({
     thrust: gameConfig.player.thrust,
@@ -590,7 +590,7 @@ function writePlayerArea(state) {
                     // notification showed; totals row sums each
                     // column.
                     const totals = {
-                        distancePoints: 0, speedPoints: 0,
+                        heightPoints: 0, speedPoints: 0,
                         spinPoints: 0, totalPoints: 0,
                     };
                     const rows = gameState.checkpointBreakdown
@@ -601,7 +601,7 @@ function writePlayerArea(state) {
                             return '<tr>' +
                                 `<td>${entry.visitedCount}/` +
                                 `${entry.requiredCount}</td>` +
-                                `<td>${fmt(entry.distancePoints)}</td>` +
+                                `<td>${fmt(entry.heightPoints)}</td>` +
                                 `<td>${fmt(entry.speedPoints)}</td>` +
                                 `<td>${fmt(entry.spinPoints)}</td>` +
                                 `<td>+${fmt(entry.totalPoints)}</td>` +
@@ -611,14 +611,14 @@ function writePlayerArea(state) {
                         '<table class="checkpointBreakdown">' +
                         '<thead><tr>' +
                         `<th>${t('completion.checkpointColumn')}</th>` +
-                        `<th>${t('completion.distanceColumn')}</th>` +
+                        `<th>${t('completion.heightColumn')}</th>` +
                         `<th>${t('completion.speedColumn')}</th>` +
                         `<th>${t('completion.spinColumn')}</th>` +
                         `<th>${t('completion.totalColumn')}</th>` +
                         '</tr></thead><tbody>' + rows +
                         '<tr class="checkpointBreakdownTotal">' +
                         `<td>${t('completion.totalColumn')}</td>` +
-                        `<td>${fmt(totals.distancePoints)}</td>` +
+                        `<td>${fmt(totals.heightPoints)}</td>` +
                         `<td>${fmt(totals.speedPoints)}</td>` +
                         `<td>${fmt(totals.spinPoints)}</td>` +
                         `<td>+${fmt(totals.totalPoints)}</td>` +

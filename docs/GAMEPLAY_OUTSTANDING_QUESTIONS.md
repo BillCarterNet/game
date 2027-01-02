@@ -258,8 +258,9 @@ would largely be taught through those tutorials.
       completion rule and the goal centre/alignment bonuses.
     - Checkpoint scoring: start, end and three or four other blocks that are
       all checkpoints. Bill also floated awarding checkpoint score based on
-      angular momentum; current scoring is base + centre separation + overall
-      speed, so an angular-momentum term would be a new mechanic, not just a
+      angular momentum; scoring at the time was base + centre separation +
+      overall speed (since changed, 2 Jan 2027, to height + speed + spin
+      with no base), so an angular-momentum term would be a new mechanic, not just a
       tutorial for the existing one.
     - Edge touching explained. Terminology to settle: the current scoring
       system has face touches (top/side/underneath, all-six-faces bonus), not

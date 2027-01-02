@@ -655,8 +655,8 @@ test('build label identifies environment for v0.5', () => {
         gameConfig.build,
         'development.block-8mx.pages.dev'
     );
-    assert.equal(label.badgeText, 'DEV · 2 Jan 16:09 · v0.5');
-    assert.equal(label.buildId, '0.5.0+dev.20270102.1609.v05');
+    assert.equal(label.badgeText, 'DEV · 2 Jan 16:22 · v0.5');
+    assert.equal(label.buildId, '0.5.0+dev.20270102.1622.v05');
     assert.ok(label.detailLines.includes('Base release: v0.5'));
 
     // Every module import carries the build stamp as a cache-busting
@@ -959,9 +959,13 @@ test('checkpoints are any-order, once-only and score bonuses', () => {
     // Contributions reconcile to the notified total (Bill,
     // 2 Jan 2027: notification shows only Checkpoint x/y +NNN,
     // the tutorial completion message breaks it down).
-    // No base value (Bill, 2 Jan 2027): distance/speed/spin only.
+    // No base value (Bill, 2 Jan 2027): height/speed/spin only.
     assert.equal(first[0].heightBonus + first[0].speedBonus +
         first[0].spinBonus, first[0].basePoints);
+    // Height is vertical only: centre 4 above the checkpoint top
+    // at 20/unit, however far horizontally from its centre.
+    assert.equal(first[0].height, 4);
+    assert.equal(first[0].heightBonus, 80);
     assert.equal(gameConfig.checkpoints.basePoints, undefined);
     assert.equal(tracker.getState().respawnCheckpointId, 'checkpoint-2');
     // Once only.
@@ -1934,7 +1938,7 @@ test('player-centred HUD: time/score under thrust bar, per-level switches', () =
     assert.ok(code.includes('gameState.checkpointBreakdown = [];'));
     assert.ok(htmlSetup.includes('checkpointBreakdown'));
     assert.ok(htmlSetup.includes(
-        "t('completion.distanceColumn')"));
+        "t('completion.heightColumn')"));
     assert.ok(!htmlSetup.includes('Checkpoint base'));
     assert.equal(hudElementsForLevel(
         {...levelOne, hudElements: {combo: false}}).combo, false);

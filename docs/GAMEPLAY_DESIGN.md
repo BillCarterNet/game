@@ -941,6 +941,7 @@ Trick-timer expiry loses an active combo; successful goal completion banks
 it. Rotations count regardless of axis and normally need top-surface contact
 or a checkpoint to enter the combo. Normal-block faces score once per level,
 with all-six completion in the final breakdown. All checkpoints are required
-in any order and score once into the combo with uncapped centre-separation
-and overall-speed bonuses. Early final-checkpoint entry ends the go with no
+in any order and score once into the combo with uncapped height (vertical
+height of the player's centre above the checkpoint top, Bill 2 Jan 2027 —
+not 3D centre separation), overall-speed and spin bonuses, no base value. Early final-checkpoint entry ends the go with no
 score counted. Goal levels add a hard timer and multiplied time bonus.

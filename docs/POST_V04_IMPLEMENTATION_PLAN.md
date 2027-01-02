@@ -242,9 +242,10 @@ neither trivial nor difficult.
 - **Step 6 — T4 Checkpoints:** start, goal and 3–4 checkpoint
   blocks; teaches checkpoint scoring and respawn updating, and
   implements the angular-momentum term (D7): the tutorial explains
-  everything that counts — centre separation, overall speed and spin
+  everything that counts — height, overall speed and spin (height is
+  vertical height above the checkpoint, no base value, Bill 2 Jan 2027)
   — and the formula is tuned so doing well on all three beats
-  focussing on one. Feedback must show spin contributed.
+  focussing on one. The tutorial completion table shows each contribution.
 - **Step 7 — T5 Face touching:** top/side/underneath touches and the
   all-six-faces bonus.
 - **Step 8 — T6 Combos:** now that tricks are known, link them:

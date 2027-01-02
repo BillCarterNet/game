@@ -154,7 +154,7 @@ export const strings = {
             intro: 'Blue checkpoint blocks must all be passed before the goal counts. Passing one restores your thrust and makes it your respawn point.',
             introScoringHeading: 'Checkpoint Scoring',
             completion: 'Excellent!|You passed all three checkpoints.',
-            introScoring: 'Each checkpoint scores for how far from its centre you pass, how fast you are moving, and how much spin you have. Doing well in all three beats focusing on one.',
+            introScoring: 'Each checkpoint scores for how high above it you pass, how fast you are moving, and how much spin you have. Doing well in all three beats focusing on one.',
         },
         T5: {
             description: 'Tutorial: your first trick — an impact landing.',
@@ -214,7 +214,7 @@ export const strings = {
         tutorialsRemaining:
             'Complete all tutorials to unlock high scores.',
         checkpointColumn: 'Checkpoint',
-        distanceColumn: 'Distance',
+        heightColumn: 'Height',
         speedColumn: 'Speed',
         spinColumn: 'Spin',
         totalColumn: 'Total',
